@@ -4,7 +4,8 @@ import { useAuth } from '../store';
 import Tabs from '../components/Tabs';
 import SessionList from '../components/SessionList';
 import Report from '../components/Report';
-import { currentMonth, fmtDate, methodAr, progressTypeAr, subStatusAr } from '../helpers';
+import NotifyCard from '../components/NotifyCard';
+import { compressImage, currentMonth, fmtDate, methodAr, progressTypeAr, subStatusAr } from '../helpers';
 
 function Sessions() {
   const [sessions, setSessions] = useState([]);
@@ -17,10 +18,18 @@ function Sessions() {
 }
 
 function Subscription() {
-  const [config, setConfig] = useState({});
+  const [config, setConfig] = useState({ planPrices: {} });
   const [subs, setSubs] = useState([]);
-  const [form, setForm] = useState({ month: currentMonth(), plan: 'شهري', amount: '', method: 'vodafone_cash' });
-  const [file, setFile] = useState(null);
+  const [form, setForm] = useState({
+    month: currentMonth(),
+    plan: 'شهري',
+    amount: '',
+    method: 'vodafone_cash',
+    senderNumber: '',
+    paidAt: '',
+    reference: '',
+  });
+  const [shot, setShot] = useState(null); // { dataUrl, bytes, width, height }
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -37,31 +46,38 @@ function Subscription() {
     return (e) => setForm({ ...form, [k]: e.target.value });
   }
 
-  function onFile(e) {
+  async function onFile(e) {
     const f = e.target.files[0];
     setError('');
-    if (!f) return setFile(null);
+    setShot(null);
+    if (!f) return;
     if (!f.type.startsWith('image/')) return setError('اختار صورة السكرين شوت');
-    if (f.size > 4 * 1024 * 1024) return setError('الصورة أكبر من 4 ميجا');
-    const reader = new FileReader();
-    reader.onload = () => setFile(reader.result);
-    reader.readAsDataURL(f);
+    try {
+      const out = await compressImage(f);
+      setShot(out);
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   async function submit(e) {
     e.preventDefault();
-    if (!file) return setError('ارفع سكرين شوت التحويل');
+    if (!shot) return setError('ارفع سكرين شوت التحويل');
     setError('');
     setMsg('');
     setBusy(true);
     try {
       await api('/api/subscriptions', {
         method: 'POST',
-        body: { ...form, amount: Number(form.amount), screenshot: file },
+        body: {
+          ...form,
+          amount: Number(form.amount),
+          screenshot: shot.dataUrl,
+        },
       });
-      setMsg('اتبعتت للمراجعة. الإدارة هتأكد الاشتراك بعد ما تراجع التحويل.');
-      setFile(null);
-      setForm({ ...form, amount: '' });
+      setMsg('اتبعتت للمراجعة. الإدارة هتأكد الاشتراك وتوصلك رسالة.');
+      setShot(null);
+      setForm({ ...form, amount: '', senderNumber: '', paidAt: '', reference: '' });
       load();
     } catch (err) {
       setError(err.message);
@@ -69,6 +85,9 @@ function Subscription() {
       setBusy(false);
     }
   }
+
+  const planNames = Object.keys(config.planPrices || {});
+  const expected = config.planPrices?.[form.plan];
 
   return (
     <div>
@@ -86,7 +105,14 @@ function Subscription() {
             <input type="month" value={form.month} onChange={set('month')} required />
           </label>
           <label>الباقة
-            <input value={form.plan} onChange={set('plan')} />
+            {planNames.length ? (
+              <select value={form.plan} onChange={set('plan')}>
+                {planNames.map((p) => <option key={p} value={p}>{p}</option>)}
+                {!planNames.includes(form.plan) && <option value={form.plan}>{form.plan}</option>}
+              </select>
+            ) : (
+              <input value={form.plan} onChange={set('plan')} />
+            )}
           </label>
           <label>المبلغ (جنيه)
             <input type="number" min="1" value={form.amount} onChange={set('amount')} required />
@@ -97,11 +123,28 @@ function Subscription() {
               <option value="instapay">انستاباي</option>
             </select>
           </label>
+          <label>الرقم اللي حوّلت منه
+            <input value={form.senderNumber} onChange={set('senderNumber')} dir="ltr" placeholder="01xxxxxxxxx" />
+          </label>
+          <label>وقت التحويل
+            <input type="datetime-local" value={form.paidAt} onChange={set('paidAt')} />
+          </label>
+          <label>رقم العملية (اختياري)
+            <input value={form.reference} onChange={set('reference')} dir="ltr" />
+          </label>
         </div>
+        {expected ? <p className="muted">سعر الباقة "{form.plan}": {expected} جنيه</p> : null}
         <label>سكرين شوت التحويل
-          <input type="file" accept="image/*" onChange={onFile} required={!file} />
+          <input type="file" accept="image/*" onChange={onFile} required={!shot} />
         </label>
-        {file && <img className="preview" src={file} alt="معاينة السكرين شوت" />}
+        {shot && (
+          <div className="shot-preview">
+            <img className="preview" src={shot.dataUrl} alt="معاينة السكرين شوت" />
+            <span className="muted">
+              الصورة اتصغّرت لـ {shot.width}×{shot.height} ({Math.round(shot.bytes / 1024)} كيلوبايت) قبل الرفع.
+            </span>
+          </div>
+        )}
         {error && <div className="error">{error}</div>}
         {msg && <div className="success">{msg}</div>}
         <button className="btn primary" disabled={busy}>{busy ? 'جاري الإرسال...' : 'إرسال للمراجعة'}</button>
@@ -117,7 +160,12 @@ function Subscription() {
                 <span className="muted">{s.amount} جنيه - {methodAr[s.method]}</span>
                 {s.adminNote && <span className="muted">ملاحظة الإدارة: {s.adminNote}</span>}
               </div>
-              <div className="row-side"><span className={`badge ${s.status}`}>{subStatusAr[s.status]}</span></div>
+              <div className="row-side">
+                <span className={`badge ${s.status}`}>{subStatusAr[s.status]}</span>
+                {(s.screenshotUrl || s.screenshot) && (
+                  <a className="btn small" href={s.screenshotUrl || s.screenshot} target="_blank" rel="noreferrer">الصورة</a>
+                )}
+              </div>
             </div>
           ))}
         </div>
@@ -159,6 +207,7 @@ export default function Student() {
       { label: 'الاشتراك', content: <Subscription /> },
       { label: 'تقدمي', content: <Progress /> },
       { label: 'تقريري الشهري', content: <Report fixedStudentId={user.id || user._id} /> },
+      { label: 'الإشعارات', content: <NotifyCard /> },
     ]} />
   );
 }

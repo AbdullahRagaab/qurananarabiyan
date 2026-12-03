@@ -1,6 +1,11 @@
+import { useState } from 'react';
 import { fmtDate, fmtTime, sessionStatusAr } from '../helpers';
+import { useAuth } from '../store';
+import VideoRoom from './VideoRoom';
 
 export default function SessionList({ sessions, actions }) {
+  const { user } = useAuth();
+  const [openSession, setOpenSession] = useState(null);
   if (!sessions.length) return <p className="muted">مفيش حصص هنا.</p>;
   return (
     <div className="list">
@@ -19,13 +24,16 @@ export default function SessionList({ sessions, actions }) {
           </div>
           <div className="row-side">
             <span className={`badge ${s.status}`}>{sessionStatusAr[s.status]}</span>
-            {s.status === 'scheduled' && s.meetingLink && (
-              <a className="btn small primary" href={s.meetingLink} target="_blank" rel="noreferrer">دخول الحصة</a>
+            {s.status === 'scheduled' && (
+              <button className="btn small primary" onClick={() => setOpenSession(s)}>دخول الحصة</button>
             )}
             {actions && actions(s)}
           </div>
         </div>
       ))}
+      {openSession && (
+        <VideoRoom session={openSession} displayName={user?.name} onClose={() => setOpenSession(null)} />
+      )}
     </div>
   );
 }

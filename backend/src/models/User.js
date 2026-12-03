@@ -9,6 +9,8 @@ const userSchema = new mongoose.Schema(
     phone: { type: String, trim: true, default: '' },
     teacher: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     active: { type: Boolean, default: true },
+    // Email notifications on/off (push devices are tracked separately).
+    emailNotifications: { type: Boolean, default: true },
   },
   { timestamps: true }
 );

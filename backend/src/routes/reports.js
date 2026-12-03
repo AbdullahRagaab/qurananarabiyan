@@ -46,22 +46,4 @@ router.get('/monthly', async (req, res) => {
   });
 });
 
-// Upcoming sessions (next 48h) with student phones, for WhatsApp reminders.
-router.get('/reminders/upcoming', async (req, res) => {
-  if (req.user.role === 'student') return res.status(403).json({ message: 'ليس لديك صلاحية' });
-  const now = new Date();
-  const pad = (n) => String(n).padStart(2, '0');
-  const dayStr = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  const today = dayStr(now);
-  const after = new Date(now.getTime() + 48 * 3600 * 1000);
-  const endDay = dayStr(after);
-  const filter = { status: 'scheduled', date: { $gte: today, $lte: endDay } };
-  if (req.user.role === 'teacher') filter.teacher = req.user._id;
-  const sessions = await Session.find(filter)
-    .populate('teacher', 'name')
-    .populate('students', 'name phone')
-    .sort({ date: 1, time: 1 });
-  res.json({ sessions });
-});
-
 export default router;

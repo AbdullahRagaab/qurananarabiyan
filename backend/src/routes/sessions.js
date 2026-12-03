@@ -29,13 +29,15 @@ router.get('/', async (req, res) => {
 router.post('/', requireRole('admin', 'teacher'), async (req, res) => {
   try {
     const { title, date, time, durationMin, meetingLink, studentIds, notes } = req.body || {};
-    if (!title || !date || !time || !meetingLink) {
-      return res.status(400).json({ message: 'العنوان والتاريخ والوقت ولينك الحصة مطلوبين' });
+    if (!title || !date || !time) {
+      return res.status(400).json({ message: 'العنوان والتاريخ والوقت مطلوبين' });
     }
     const teacherId = req.user.role === 'teacher' ? req.user._id : (req.body.teacherId || req.user._id);
     const session = await Session.create({
       title: title.trim(), teacher: teacherId, date, time,
-      durationMin: durationMin || 60, meetingLink: meetingLink.trim(),
+      durationMin: durationMin || 60,
+      meetingLink: meetingLink ? String(meetingLink).trim() : '',
+      room: `quran-academy-${Math.random().toString(36).slice(2, 8)}${Date.now().toString(36).slice(-4)}`,
       students: Array.isArray(studentIds) ? studentIds : [], notes: notes || '',
     });
     const full = await session.populate([{ path: 'teacher', select: 'name' }, { path: 'students', select: 'name phone' }]);
@@ -53,6 +55,7 @@ router.patch('/:id', requireRole('admin', 'teacher'), async (req, res) => {
       return res.status(403).json({ message: 'ليس لديك صلاحية' });
     }
     const fields = ['title', 'date', 'time', 'durationMin', 'meetingLink', 'status', 'notes'];
+    if (!session.room) session.room = `quran-academy-${Math.random().toString(36).slice(2, 8)}`;
     for (const f of fields) if (req.body[f] !== undefined) session[f] = req.body[f];
     if (Array.isArray(req.body.studentIds)) session.students = req.body.studentIds;
     if (req.user.role === 'admin' && req.body.teacherId) session.teacher = req.body.teacherId;
