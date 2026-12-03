@@ -2,7 +2,7 @@ import { Router } from 'express';
 import Subscription from '../models/Subscription.js';
 import User from '../models/User.js';
 import { authRequired, requireRole } from '../middleware/auth.js';
-import { uploadReceipt } from '../services/cloudinary.js';
+import { uploadReceipt, receiptSignedUrl } from '../services/cloudinary.js';
 import { getPlanPrices, expectedForPlan } from '../services/settings.js';
 import { notifyUser, emailShell, siteUrl } from '../services/notify.js';
 import { methodAr } from '../helpers/labels.js';
@@ -42,7 +42,8 @@ router.post('/', requireRole('student'), async (req, res) => {
       plan: planName,
       amount: amountNum,
       method,
-      screenshotUrl: upload.ok ? upload.url : '',
+      receiptPublicId: upload.ok ? upload.publicId : '',
+      screenshotUrl: '',
       screenshot: upload.ok ? '' : screenshot,
       screenshotBytes: upload.ok ? upload.bytes || null : screenshot.length,
       senderNumber: String(senderNumber || '').trim(),
@@ -78,16 +79,53 @@ router.post('/', requireRole('student'), async (req, res) => {
       });
     }
 
-    res.status(201).json({ subscription: sub, uploaded: upload.ok, uploadSkipped: Boolean(upload.skipped) });
+    res.status(201).json({ subscription: publicSub(sub), uploaded: upload.ok, uploadSkipped: Boolean(upload.skipped) });
   } catch (e) {
     console.error('[subscriptions] create failed:', e.message);
     res.status(500).json({ message: 'حصل خطأ' });
   }
 });
 
+// What the client is allowed to see: never the raw receipt bytes or a public image URL.
+function publicSub(sub) {
+  const doc = sub.toObject ? sub.toObject() : { ...sub };
+  const hasReceipt = Boolean(doc.receiptPublicId || doc.screenshotUrl || doc.screenshot);
+  delete doc.screenshot;
+  delete doc.screenshotUrl;
+  delete doc.receiptPublicId;
+  return { ...doc, hasReceipt };
+}
+
+// The only way to see a transfer screenshot: signed in, and either the admin or the student who owns it.
+router.get('/:id/receipt', async (req, res) => {
+  const sub = await Subscription.findById(req.params.id).select(
+    'student receiptPublicId screenshot screenshotUrl'
+  );
+  if (!sub) return res.status(404).json({ message: 'الاشتراك مش موجود' });
+  const owns = String(sub.student) === String(req.user._id);
+  if (!owns && req.user.role !== 'admin') return res.status(403).json({ message: 'ليس لديك صلاحية' });
+
+  res.set('Cache-Control', 'private, no-store');
+  res.set('X-Robots-Tag', 'noindex, nofollow');
+
+  if (sub.receiptPublicId) {
+    const url = receiptSignedUrl(sub.receiptPublicId, 300);
+    if (!url) return res.status(503).json({ message: 'التخزين مش متاح دلوقتي' });
+    return res.redirect(302, url);
+  }
+  if (sub.screenshot && sub.screenshot.startsWith('data:image/')) {
+    const m = sub.screenshot.match(/^data:(image\/[a-z0-9.+-]+);base64,([\s\S]+)$/i);
+    if (!m) return res.status(500).json({ message: 'الصورة مش سليمة' });
+    res.set('Content-Type', m[1]);
+    return res.send(Buffer.from(m[2], 'base64'));
+  }
+  if (sub.screenshotUrl) return res.redirect(302, sub.screenshotUrl); // legacy public upload
+  return res.status(404).json({ message: 'مفيش صورة مرفقة' });
+});
+
 router.get('/mine', requireRole('student'), async (req, res) => {
   const subs = await Subscription.find({ student: req.user._id }).sort({ month: -1 });
-  res.json({ subscriptions: subs });
+  res.json({ subscriptions: subs.map(publicSub) });
 });
 
 // Admin lists all, optional ?status=pending
@@ -96,7 +134,7 @@ router.get('/', requireRole('admin'), async (req, res) => {
   if (req.query.status) filter.status = req.query.status;
   const subs = await Subscription.find(filter).populate('student', 'name email phone').sort({ createdAt: -1 });
   const prices = await getPlanPrices();
-  res.json({ subscriptions: subs, planPrices: prices });
+  res.json({ subscriptions: subs.map(publicSub), planPrices: prices });
 });
 
 // Admin confirms or rejects.
@@ -142,7 +180,7 @@ router.patch('/:id', requireRole('admin'), async (req, res) => {
     });
   }
 
-  res.json({ subscription: full });
+  res.json({ subscription: publicSub(full) });
 });
 
 export default router;

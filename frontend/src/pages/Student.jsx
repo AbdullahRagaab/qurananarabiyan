@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api } from '../api';
+import { api, fetchReceiptUrl } from '../api';
 import { useAuth } from '../store';
 import Tabs from '../components/Tabs';
 import SessionList from '../components/SessionList';
@@ -162,8 +162,18 @@ function Subscription() {
               </div>
               <div className="row-side">
                 <span className={`badge ${s.status}`}>{subStatusAr[s.status]}</span>
-                {(s.screenshotUrl || s.screenshot) && (
-                  <a className="btn small" href={s.screenshotUrl || s.screenshot} target="_blank" rel="noreferrer">الصورة</a>
+                {s.hasReceipt && (
+                  <button
+                    className="btn small"
+                    onClick={async () => {
+                      try {
+                        const url = await fetchReceiptUrl(s._id);
+                        window.open(url, '_blank');
+                      } catch (e) {
+                        alert(e.message);
+                      }
+                    }}
+                  >الصورة</button>
                 )}
               </div>
             </div>
