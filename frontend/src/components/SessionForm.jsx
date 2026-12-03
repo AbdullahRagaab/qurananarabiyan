@@ -67,8 +67,8 @@ export default function SessionForm({ isAdmin, onCreated }) {
         <label>المدة (دقيقة)
           <input type="number" min="15" step="15" value={form.durationMin} onChange={set('durationMin')} />
         </label>
-        <label>لينك الحصة (ميت / زووم)
-          <input value={form.meetingLink} onChange={set('meetingLink')} required dir="ltr" placeholder="https://meet.google.com/..." />
+        <label>لينك خارجي (اختياري - ميت / زووم)
+          <input value={form.meetingLink} onChange={set('meetingLink')} dir="ltr" placeholder="سيبه فاضي والحصة هتفتح جوه الموقع" />
         </label>
       </div>
       <label>ملاحظات
