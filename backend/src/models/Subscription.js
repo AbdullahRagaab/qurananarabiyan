@@ -7,7 +7,9 @@ const subscriptionSchema = new mongoose.Schema(
     plan: { type: String, default: 'شهري' },
     amount: { type: Number, required: true },
     method: { type: String, enum: ['vodafone_cash', 'instapay'], required: true },
-    // Cloudinary URL of the compressed transfer screenshot (preferred).
+    // Private Cloudinary receipt: only the public id is stored; the API signs short-lived URLs.
+    receiptPublicId: { type: String, default: '' },
+    // Legacy public Cloudinary URL (older uploads, before authenticated delivery).
     screenshotUrl: { type: String, default: '' },
     // Legacy/fallback: inline data URL, used only when Cloudinary is not configured.
     screenshot: { type: String, default: '' },

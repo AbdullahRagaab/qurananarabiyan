@@ -1,11 +1,30 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { fetchReceiptUrl } from '../api';
 import { fmtDateTime, methodAr, subStatusAr } from '../helpers';
 
 // One modal to review a manual transfer: screenshot, sender number, amount, times.
 export default function PaymentReview({ sub, onClose, onReview }) {
   const [note, setNote] = useState(sub.adminNote || '');
   const [busy, setBusy] = useState('');
-  const shot = sub.screenshotUrl || sub.screenshot;
+  const [shot, setShot] = useState('');
+  const [shotError, setShotError] = useState('');
+
+  useEffect(() => {
+    if (!sub.hasReceipt) return;
+    let url = '';
+    let disposed = false;
+    fetchReceiptUrl(sub._id)
+      .then((u) => {
+        url = u;
+        if (disposed) URL.revokeObjectURL(u);
+        else setShot(u);
+      })
+      .catch((e) => !disposed && setShotError(e.message));
+    return () => {
+      disposed = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [sub._id, sub.hasReceipt]);
   const expected = sub.expectedAmount;
   const mismatch = sub.amountMatches === false || (expected != null && Number(sub.amount) !== Number(expected));
 
@@ -42,14 +61,14 @@ export default function PaymentReview({ sub, onClose, onReview }) {
         <div className="review-grid">
           <div className="review-shot">
             {shot ? (
-              <a href={shot} target="_blank" rel="noreferrer">
-                <img src={shot} alt="سكرين شوت التحويل" />
-              </a>
+              <img src={shot} alt="سكرين شوت التحويل" onClick={() => window.open(shot, '_blank')} />
+            ) : sub.hasReceipt ? (
+              <p className="muted">{shotError || 'جاري تحميل الصورة...'}</p>
             ) : (
               <p className="muted">مفيش صورة مرفقة.</p>
             )}
             {shot && (
-              <a className="btn small" href={shot} target="_blank" rel="noreferrer">فتح الصورة بحجم كامل</a>
+              <button className="btn small" onClick={() => window.open(shot, '_blank')}>فتح الصورة بحجم كامل</button>
             )}
           </div>
 

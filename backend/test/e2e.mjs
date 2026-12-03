@@ -89,7 +89,8 @@ try {
   const sub = await req('/api/subscriptions', { method: 'POST', token: studentToken, body: { month: new Date().toISOString().slice(0, 7), plan: 'monthly', amount: 500, method: 'vodafone_cash', screenshot: dataUrl, senderNumber: '01099998888', paidAt: '2026-12-03T13:20', reference: '998877' } });
   check('subscription submitted', sub.status === 201, sub.data.message || '');
   check('amount matches plan price', sub.data.subscription?.amountMatches === true, JSON.stringify({ expected: sub.data.subscription?.expectedAmount }));
-  check('no base64 stored when cloudinary configured', sub.data.uploaded === true || sub.data.subscription?.screenshot === '', `uploaded=${sub.data.uploaded} skipped=${sub.data.uploadSkipped}`);
+  const storedSafely = sub.data.subscription?.hasReceipt === true && sub.data.subscription?.screenshot === undefined;
+  check('receipt stored behind the API (cloudinary id, or inline fallback)', storedSafely, `uploaded=${sub.data.uploaded} skipped=${sub.data.uploadSkipped}`);
 
   const student2 = await req('/api/auth/register', { method: 'POST', body: { name: 'Student Two', email: 'student2@test.local', password: 'pass1234' } });
   const sub2 = await req('/api/subscriptions', { method: 'POST', token: student2.data.token, body: { month: new Date().toISOString().slice(0, 7), plan: 'monthly', amount: 300, method: 'instapay', screenshot: dataUrl, senderNumber: '01011112222' } });
@@ -100,6 +101,20 @@ try {
 
   const confirm = await req(`/api/subscriptions/${sub.data.subscription._id}`, { method: 'PATCH', token: adminToken, body: { status: 'confirmed', adminNote: 'ok' } });
   check('admin confirms', confirm.status === 200 && confirm.data.subscription.status === 'confirmed', confirm.data.message || '');
+
+  // Receipt privacy: only the owning student and the admin can read a transfer screenshot.
+  const subId = sub.data.subscription._id;
+  const rawShot = await fetch(`${BASE}/api/subscriptions/${subId}/receipt`, { headers: { Authorization: `Bearer ${studentToken}` }, redirect: 'manual' });
+  check('owner can read own receipt', rawShot.status === 200 || rawShot.status === 302, `status=${rawShot.status} type=${rawShot.headers.get('content-type')}`);
+  const adminShot = await fetch(`${BASE}/api/subscriptions/${subId}/receipt`, { headers: { Authorization: `Bearer ${adminToken}` }, redirect: 'manual' });
+  check('admin can read receipt', adminShot.status === 200 || adminShot.status === 302, `status=${adminShot.status}`);
+  const otherShot = await fetch(`${BASE}/api/subscriptions/${subId}/receipt`, { headers: { Authorization: `Bearer ${student2.data.token}` }, redirect: 'manual' });
+  check('another student is refused the receipt', otherShot.status === 403, `status=${otherShot.status}`);
+  const anonShot = await fetch(`${BASE}/api/subscriptions/${subId}/receipt`, { redirect: 'manual' });
+  check('anonymous is refused the receipt', anonShot.status === 401, `status=${anonShot.status}`);
+  const listLeak = await req('/api/subscriptions?status=pending', { token: adminToken });
+  const firstSub = listLeak.data.subscriptions?.[0] || {};
+  check('list never exposes receipt bytes or public url', firstSub.screenshot === undefined && firstSub.screenshotUrl === undefined && firstSub.receiptPublicId === undefined && firstSub.hasReceipt === true, JSON.stringify(Object.keys(firstSub)));
 
   const pushSub = await req('/api/notifications/subscribe', { method: 'POST', token: studentToken, body: { subscription: { endpoint: 'https://example.invalid/push/1', keys: { p256dh: 'x'.repeat(20), auth: 'y'.repeat(10) } } } });
   check('push subscription stored', pushSub.status === 201 && pushSub.data.devices === 1, JSON.stringify(pushSub.data));
