@@ -1,0 +1,113 @@
+import { useEffect, useState } from 'react';
+import { api } from '../api';
+import { currentMonth, fmtDate, fmtTime, methodAr, progressTypeAr, sessionStatusAr, subStatusAr } from '../helpers';
+
+// Monthly report. If fixedStudentId is null, shows a student picker (teacher/admin).
+export default function Report({ fixedStudentId }) {
+  const [students, setStudents] = useState([]);
+  const [studentId, setStudentId] = useState(fixedStudentId || '');
+  const [month, setMonth] = useState(currentMonth());
+  const [report, setReport] = useState(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!fixedStudentId) {
+      api('/api/users?role=student').then((d) => setStudents(d.users)).catch(() => {});
+    }
+  }, [fixedStudentId]);
+
+  useEffect(() => {
+    if (fixedStudentId) setStudentId(fixedStudentId);
+  }, [fixedStudentId]);
+
+  async function load(e) {
+    e && e.preventDefault();
+    if (!studentId || !month) return;
+    setError('');
+    setBusy(true);
+    try {
+      const d = await api(`/api/reports/monthly?studentId=${studentId}&month=${month}`);
+      setReport(d.report);
+    } catch (err) {
+      setError(err.message);
+      setReport(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div>
+      <form className="card form-card" onSubmit={load}>
+        <h3>التقرير الشهري</h3>
+        <div className="grid2">
+          {!fixedStudentId && (
+            <label>الطالب
+              <select value={studentId} onChange={(e) => setStudentId(e.target.value)} required>
+                <option value="">اختار الطالب</option>
+                {students.map((s) => <option key={s._id} value={s._id}>{s.name}</option>)}
+              </select>
+            </label>
+          )}
+          <label>الشهر
+            <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} required />
+          </label>
+        </div>
+        {error && <div className="error">{error}</div>}
+        <button className="btn primary" disabled={busy}>{busy ? 'جاري التحميل...' : 'عرض التقرير'}</button>
+      </form>
+
+      {report && (
+        <div className="card report">
+          <h3>تقرير {report.student.name} - شهر {report.month}</h3>
+          {report.student.teacher && <p className="muted">المعلم: {report.student.teacher.name}</p>}
+          <div className="stats">
+            <div className="stat"><b>{report.sessionsTotal}</b><span>حصة مجدولة</span></div>
+            <div className="stat"><b>{report.sessionsDone}</b><span>حصة تمت</span></div>
+            <div className="stat"><b>{report.attendanceMarks}</b><span>تسجيل حضور</span></div>
+            <div className="stat"><b>{report.averageGrade ?? '-'}</b><span>متوسط التقييم</span></div>
+            <div className="stat">
+              <b>{report.subscription ? subStatusAr[report.subscription.status] : 'مفيش'}</b>
+              <span>اشتراك الشهر{report.subscription ? ` (${report.subscription.amount} ج - ${methodAr[report.subscription.method]})` : ''}</span>
+            </div>
+          </div>
+
+          <h4>الحصص</h4>
+          {report.sessions.length === 0 ? <p className="muted">مفيش حصص الشهر ده.</p> : (
+            <table>
+              <thead><tr><th>الحصة</th><th>التاريخ</th><th>الوقت</th><th>المعلم</th><th>الحالة</th></tr></thead>
+              <tbody>
+                {report.sessions.map((s) => (
+                  <tr key={s._id}>
+                    <td>{s.title}</td><td>{fmtDate(s.date)}</td><td>{fmtTime(s.time)}</td>
+                    <td>{s.teacher?.name || '-'}</td><td>{sessionStatusAr[s.status]}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          <h4>متابعة التقدم</h4>
+          {report.progress.length === 0 ? <p className="muted">مفيش متابعة مسجلة الشهر ده.</p> : (
+            <table>
+              <thead><tr><th>التاريخ</th><th>النوع</th><th>السورة</th><th>من - إلى</th><th>التقييم</th><th>ملاحظات</th></tr></thead>
+              <tbody>
+                {report.progress.map((p) => (
+                  <tr key={p._id}>
+                    <td>{fmtDate(p.date)}</td>
+                    <td>{progressTypeAr[p.type]}</td>
+                    <td>{p.surah || '-'}</td>
+                    <td>{p.fromAyah != null ? `${p.fromAyah} - ${p.toAyah ?? ''}` : '-'}</td>
+                    <td>{p.grade != null ? `${p.grade}/10` : '-'}</td>
+                    <td>{p.notes || '-'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

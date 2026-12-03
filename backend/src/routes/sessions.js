@@ -1,0 +1,74 @@
+import { Router } from 'express';
+import Session from '../models/Session.js';
+import { authRequired, requireRole } from '../middleware/auth.js';
+
+const router = Router();
+router.use(authRequired);
+
+// List sessions scoped by role. Optional ?from=&to= (YYYY-MM-DD) and ?month=YYYY-MM
+router.get('/', async (req, res) => {
+  const filter = {};
+  if (req.user.role === 'teacher') filter.teacher = req.user._id;
+  if (req.user.role === 'student') {
+    filter.$or = [{ students: req.user._id }, { students: { $size: 0 } }];
+  }
+  if (req.query.month) {
+    filter.date = { $regex: `^${req.query.month}` };
+  } else if (req.query.from || req.query.to) {
+    filter.date = {};
+    if (req.query.from) filter.date.$gte = req.query.from;
+    if (req.query.to) filter.date.$lte = req.query.to;
+  }
+  const sessions = await Session.find(filter)
+    .populate('teacher', 'name')
+    .populate('students', 'name phone')
+    .sort({ date: 1, time: 1 });
+  res.json({ sessions });
+});
+
+router.post('/', requireRole('admin', 'teacher'), async (req, res) => {
+  try {
+    const { title, date, time, durationMin, meetingLink, studentIds, notes } = req.body || {};
+    if (!title || !date || !time || !meetingLink) {
+      return res.status(400).json({ message: 'العنوان والتاريخ والوقت ولينك الحصة مطلوبين' });
+    }
+    const teacherId = req.user.role === 'teacher' ? req.user._id : (req.body.teacherId || req.user._id);
+    const session = await Session.create({
+      title: title.trim(), teacher: teacherId, date, time,
+      durationMin: durationMin || 60, meetingLink: meetingLink.trim(),
+      students: Array.isArray(studentIds) ? studentIds : [], notes: notes || '',
+    });
+    const full = await session.populate([{ path: 'teacher', select: 'name' }, { path: 'students', select: 'name phone' }]);
+    res.status(201).json({ session: full });
+  } catch (e) {
+    res.status(500).json({ message: 'حصل خطأ' });
+  }
+});
+
+router.patch('/:id', requireRole('admin', 'teacher'), async (req, res) => {
+  try {
+    const session = await Session.findById(req.params.id);
+    if (!session) return res.status(404).json({ message: 'الحصة مش موجودة' });
+    if (req.user.role === 'teacher' && String(session.teacher) !== String(req.user._id)) {
+      return res.status(403).json({ message: 'ليس لديك صلاحية' });
+    }
+    const fields = ['title', 'date', 'time', 'durationMin', 'meetingLink', 'status', 'notes'];
+    for (const f of fields) if (req.body[f] !== undefined) session[f] = req.body[f];
+    if (Array.isArray(req.body.studentIds)) session.students = req.body.studentIds;
+    if (req.user.role === 'admin' && req.body.teacherId) session.teacher = req.body.teacherId;
+    await session.save();
+    const full = await session.populate([{ path: 'teacher', select: 'name' }, { path: 'students', select: 'name phone' }]);
+    res.json({ session: full });
+  } catch (e) {
+    res.status(500).json({ message: 'حصل خطأ' });
+  }
+});
+
+router.delete('/:id', requireRole('admin'), async (req, res) => {
+  const session = await Session.findById(req.params.id);
+  if (!session) return res.status(404).json({ message: 'الحصة مش موجودة' });
+  await session.deleteOne();
+  res.json({ ok: true });
+});
+
+export default router;
