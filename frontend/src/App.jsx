@@ -1,0 +1,41 @@
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { useAuth } from './store';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import Student from './pages/Student';
+import Teacher from './pages/Teacher';
+import Admin from './pages/Admin';
+
+function Home() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  if (!user) return <Navigate to="/login" replace />;
+  const roleAr = { student: 'طالب', teacher: 'معلم', admin: 'إدارة' };
+  return (
+    <div className="layout">
+      <header className="topbar">
+        <div className="brand">أكاديمية القرآن</div>
+        <div className="who">
+          <span>{user.name} ({roleAr[user.role] || user.role})</span>
+          <button className="btn ghost" onClick={() => { logout(); navigate('/login'); }}>خروج</button>
+        </div>
+      </header>
+      <main className="content">
+        {user.role === 'admin' ? <Admin /> : user.role === 'teacher' ? <Teacher /> : <Student />}
+      </main>
+    </div>
+  );
+}
+
+export default function App() {
+  const { loading } = useAuth();
+  if (loading) return <div className="center-screen">جاري التحميل...</div>;
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/" element={<Home />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
