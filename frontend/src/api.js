@@ -23,3 +23,14 @@ export async function api(path, { method = 'GET', body } = {}) {
   if (!res.ok) throw new Error(data.message || 'حصل خطأ، جرّب تاني');
   return data;
 }
+
+// Transfer screenshots are private: the API checks the login, then hands back the image bytes.
+export async function fetchReceiptUrl(subId) {
+  const token = getToken();
+  const res = await fetch(`${BASE}/api/subscriptions/${subId}/receipt`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) throw new Error('مش قادر أحمّل صورة التحويل');
+  const blob = await res.blob();
+  return URL.createObjectURL(blob);
+}
