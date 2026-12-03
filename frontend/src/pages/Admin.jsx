@@ -5,27 +5,82 @@ import SessionList from '../components/SessionList';
 import SessionForm from '../components/SessionForm';
 import Reminders from '../components/Reminders';
 import Report from '../components/Report';
-import { methodAr, subStatusAr } from '../helpers';
+import PaymentReview from '../components/PaymentReview';
+import NotifyCard from '../components/NotifyCard';
+import { fmtDateTime, methodAr, subStatusAr } from '../helpers';
+
+function PlanPrices({ prices, onSaved }) {
+  const [rows, setRows] = useState(() => Object.entries(prices || {}).map(([plan, price]) => ({ plan, price: String(price) })));
+  const [msg, setMsg] = useState('');
+  const [error, setError] = useState('');
+
+  function setRow(i, k, v) {
+    const next = rows.slice();
+    next[i] = { ...next[i], [k]: v };
+    setRows(next);
+  }
+
+  async function save() {
+    setError('');
+    setMsg('');
+    const planPrices = {};
+    for (const r of rows) if (r.plan && r.price) planPrices[r.plan.trim()] = Number(r.price);
+    try {
+      const d = await api('/api/settings/plans', { method: 'PUT', body: { planPrices } });
+      setMsg('الأسعار اتحفظت.');
+      onSaved && onSaved(d.planPrices);
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
+  return (
+    <div className="card">
+      <h3>أسعار الباقات</h3>
+      <p className="muted">الأدمن بيقارن بيها مبلغ التحويل، ولو مش مطابق بيظهر تنبيه في نافذة المراجعة.</p>
+      {rows.map((r, i) => (
+        <div className="price-row" key={i}>
+          <input placeholder="اسم الباقة" value={r.plan} onChange={(e) => setRow(i, 'plan', e.target.value)} />
+          <input placeholder="السعر بالجنيه" type="number" min="1" value={r.price} onChange={(e) => setRow(i, 'price', e.target.value)} />
+        </div>
+      ))}
+      <div className="btn-row">
+        <button type="button" className="btn small" onClick={() => setRows([...rows, { plan: '', price: '' }])}>+ باقة</button>
+        <button type="button" className="btn small primary" onClick={save}>حفظ الأسعار</button>
+      </div>
+      {msg && <div className="success">{msg}</div>}
+      {error && <div className="error">{error}</div>}
+    </div>
+  );
+}
 
 function Payments() {
   const [subs, setSubs] = useState([]);
+  const [prices, setPrices] = useState({});
   const [filter, setFilter] = useState('pending');
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
+  const [review, setReview] = useState(null);
+  const [showPrices, setShowPrices] = useState(false);
 
   const load = useCallback(() => {
     const q = filter ? `?status=${filter}` : '';
-    api(`/api/subscriptions${q}`).then((d) => setSubs(d.subscriptions)).catch((e) => setError(e.message));
+    api(`/api/subscriptions${q}`)
+      .then((d) => {
+        setSubs(d.subscriptions);
+        setPrices(d.planPrices || {});
+      })
+      .catch((e) => setError(e.message));
   }, [filter]);
   useEffect(load, [load]);
 
-  async function review(id, status) {
-    const adminNote = status === 'rejected' ? window.prompt('سبب الرفض (اختياري):') || '' : '';
+  async function onReview(sub, status, adminNote) {
     setError('');
     setMsg('');
     try {
-      await api(`/api/subscriptions/${id}`, { method: 'PATCH', body: { status, adminNote } });
-      setMsg(status === 'confirmed' ? 'تم تأكيد الاشتراك' : 'تم رفض الاشتراك');
+      await api(`/api/subscriptions/${sub._id}`, { method: 'PATCH', body: { status, adminNote } });
+      setMsg(status === 'confirmed' ? 'تم تأكيد الاشتراك، والطالب وصله إشعار.' : 'تم رفض الاشتراك، والطالب وصله إشعار.');
+      setReview(null);
       load();
     } catch (e) {
       setError(e.message);
@@ -38,32 +93,30 @@ function Payments() {
         {[['pending', 'قيد المراجعة'], ['confirmed', 'مؤكد'], ['rejected', 'مرفوض'], ['', 'الكل']].map(([v, l]) => (
           <button key={v} className={`chip ${filter === v ? 'on' : ''}`} onClick={() => setFilter(v)}>{l}</button>
         ))}
+        <button className="chip" onClick={() => setShowPrices(!showPrices)}>{showPrices ? 'إخفاء الأسعار' : 'أسعار الباقات'}</button>
       </div>
+      {showPrices && <PlanPrices prices={prices} onSaved={(p) => { setPrices(p); load(); }} />}
       {error && <div className="error">{error}</div>}
       {msg && <div className="success">{msg}</div>}
       {!subs.length && <p className="muted">مفيش اشتراكات هنا.</p>}
       <div className="list">
         {subs.map((s) => (
-          <div className="card sub-card" key={s._id}>
+          <div className="card row-card" key={s._id}>
             <div className="row-main">
               <strong>{s.student?.name || 'طالب'} - شهر {s.month}</strong>
               <span className="muted">{s.amount} جنيه - {methodAr[s.method]} - {s.plan}</span>
               <span className="muted" dir="ltr">{s.student?.phone || s.student?.email}</span>
-              {s.adminNote && <span className="muted">ملاحظة: {s.adminNote}</span>}
+              <span className="muted">{s.createdAt ? fmtDateTime(s.createdAt) : ''}</span>
+              {s.amountMatches === false && <span className="badge rejected">المبلغ مش مطابق</span>}
               <span className={`badge ${s.status}`}>{subStatusAr[s.status]}</span>
             </div>
-            <a className="shot" href={s.screenshot} target="_blank" rel="noreferrer">
-              <img src={s.screenshot} alt="سكرين شوت التحويل" />
-            </a>
-            {s.status === 'pending' && (
-              <div className="btn-row">
-                <button className="btn small primary" onClick={() => review(s._id, 'confirmed')}>تأكيد</button>
-                <button className="btn small danger" onClick={() => review(s._id, 'rejected')}>رفض</button>
-              </div>
-            )}
+            <div className="row-side">
+              <button className="btn small primary" onClick={() => setReview(s)}>مراجعة</button>
+            </div>
           </div>
         ))}
       </div>
+      {review && <PaymentReview sub={review} onClose={() => setReview(null)} onReview={onReview} />}
     </div>
   );
 }
@@ -253,6 +306,7 @@ export default function Admin() {
       { label: 'الحصص', content: <Sessions /> },
       { label: 'تذكيرات', content: <Reminders /> },
       { label: 'التقارير', content: <Report fixedStudentId={null} /> },
+      { label: 'الإشعارات', content: <NotifyCard /> },
     ]} />
   );
 }

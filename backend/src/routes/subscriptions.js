@@ -1,30 +1,86 @@
 import { Router } from 'express';
 import Subscription from '../models/Subscription.js';
+import User from '../models/User.js';
 import { authRequired, requireRole } from '../middleware/auth.js';
+import { uploadReceipt } from '../services/cloudinary.js';
+import { getPlanPrices, expectedForPlan } from '../services/settings.js';
+import { notifyUser, emailShell, siteUrl } from '../services/notify.js';
+import { methodAr } from '../helpers/labels.js';
 
 const router = Router();
 router.use(authRequired);
 
-// Student submits a subscription with the transfer receipt screenshot.
+// Student submits a subscription with the transfer screenshot.
 router.post('/', requireRole('student'), async (req, res) => {
   try {
-    const { month, plan, amount, method, screenshot } = req.body || {};
+    const { month, plan, amount, method, screenshot, senderNumber, paidAt, reference } = req.body || {};
     if (!month || !amount || !method || !screenshot) {
       return res.status(400).json({ message: 'الشهر والمبلغ وطريقة الدفع وسكرين شوت التحويل مطلوبين' });
     }
     if (!['vodafone_cash', 'instapay'].includes(method)) {
       return res.status(400).json({ message: 'طريقة الدفع غلط' });
     }
-    if (typeof screenshot !== 'string' || !screenshot.startsWith('data:image/') || screenshot.length > 6_000_000) {
-      return res.status(400).json({ message: 'السكرين شوت لازم تكون صورة أقل من 4 ميجا تقريباً' });
+    if (typeof screenshot !== 'string' || !screenshot.startsWith('data:image/')) {
+      return res.status(400).json({ message: 'السكرين شوت لازم تكون صورة' });
+    }
+    if (screenshot.length > 2_500_000) {
+      return res.status(400).json({ message: 'الصورة كبيرة، جرّب صورة تانية' });
     }
     const existing = await Subscription.findOne({ student: req.user._id, month });
     if (existing) return res.status(409).json({ message: 'في اشتراك مسجل للشهر ده بالفعل' });
+
+    const planName = (plan || 'شهري').trim();
+    const prices = await getPlanPrices();
+    const expected = expectedForPlan(prices, planName);
+    const amountNum = Number(amount);
+
+    // Screenshots go to Cloudinary (free tier) so the database stays small.
+    const upload = await uploadReceipt(screenshot, { studentId: String(req.user._id), month });
     const sub = await Subscription.create({
-      student: req.user._id, month, plan: plan || 'شهري', amount, method, screenshot,
+      student: req.user._id,
+      month,
+      plan: planName,
+      amount: amountNum,
+      method,
+      screenshotUrl: upload.ok ? upload.url : '',
+      screenshot: upload.ok ? '' : screenshot,
+      screenshotBytes: upload.ok ? upload.bytes || null : screenshot.length,
+      senderNumber: String(senderNumber || '').trim(),
+      reference: String(reference || '').trim(),
+      paidAt: String(paidAt || '').trim(),
+      expectedAmount: expected,
+      amountMatches: expected == null ? null : amountNum === expected,
     });
-    res.status(201).json({ subscription: sub });
+
+    // Tell the admins there is something waiting for review.
+    const admins = await User.find({ role: 'admin', active: true }).select('name email emailNotifications');
+    for (const admin of admins) {
+      await notifyUser(admin, {
+        title: 'اشتراك جديد محتاج مراجعة',
+        body: `${req.user.name} - ${amountNum} جنيه - ${methodAr[method] || method}`,
+        url: '/',
+        emailSubject: `اشتراك جديد محتاج مراجعة: ${req.user.name} (${amountNum} جنيه)`,
+        emailHtml: emailShell({
+          title: 'اشتراك جديد محتاج مراجعة',
+          intro: 'في تحويل جديد مستني تأكيدك من لوحة الإدارة.',
+          rows: [
+            { label: 'الطالب', value: req.user.name },
+            { label: 'الشهر', value: month },
+            { label: 'الباقة', value: planName },
+            { label: 'المبلغ', value: `${amountNum} جنيه` },
+            { label: 'طريقة الدفع', value: methodAr[method] || method },
+            { label: 'الرقم المحوّل منه', value: senderNumber || '-' },
+            { label: 'وقت التحويل', value: paidAt || '-' },
+          ],
+          ctaUrl: siteUrl('/'),
+          ctaText: 'مراجعة الاشتراك',
+        }),
+      });
+    }
+
+    res.status(201).json({ subscription: sub, uploaded: upload.ok, uploadSkipped: Boolean(upload.skipped) });
   } catch (e) {
+    console.error('[subscriptions] create failed:', e.message);
     res.status(500).json({ message: 'حصل خطأ' });
   }
 });
@@ -39,7 +95,8 @@ router.get('/', requireRole('admin'), async (req, res) => {
   const filter = {};
   if (req.query.status) filter.status = req.query.status;
   const subs = await Subscription.find(filter).populate('student', 'name email phone').sort({ createdAt: -1 });
-  res.json({ subscriptions: subs });
+  const prices = await getPlanPrices();
+  res.json({ subscriptions: subs, planPrices: prices });
 });
 
 // Admin confirms or rejects.
@@ -55,7 +112,36 @@ router.patch('/:id', requireRole('admin'), async (req, res) => {
   sub.reviewedBy = req.user._id;
   sub.reviewedAt = new Date();
   await sub.save();
-  const full = await sub.populate('student', 'name email phone');
+  const full = await sub.populate('student', 'name email phone emailNotifications');
+
+  if (full.student) {
+    const confirmed = status === 'confirmed';
+    await notifyUser(full.student, {
+      title: confirmed ? 'تم تأكيد اشتراكك' : 'اشتراكك اترفض',
+      body: confirmed
+        ? `اشتراك شهر ${sub.month} اتأكد. شكراً لك.`
+        : `اشتراك شهر ${sub.month} اترفض. ${adminNote ? 'السبب: ' + adminNote : 'كلم الإدارة.'}`,
+      url: '/',
+      emailSubject: confirmed
+        ? `تم تأكيد اشتراك شهر ${sub.month}`
+        : `اشتراك شهر ${sub.month} محتاج مراجعة`,
+      emailHtml: emailShell({
+        title: confirmed ? 'تم تأكيد اشتراكك' : 'اشتراكك اترفض',
+        intro: confirmed
+          ? `السلام عليكم ${full.student.name}، تم تأكيد اشتراك شهر ${sub.month}.`
+          : `السلام عليكم ${full.student.name}، اشتراك شهر ${sub.month} اترفض.`,
+        rows: [
+          { label: 'الشهر', value: sub.month },
+          { label: 'المبلغ', value: `${sub.amount} جنيه` },
+          { label: 'الحالة', value: confirmed ? 'مؤكد' : 'مرفوض' },
+          ...(adminNote ? [{ label: 'ملاحظة الإدارة', value: adminNote }] : []),
+        ],
+        ctaUrl: siteUrl('/'),
+        ctaText: 'افتح الموقع',
+      }),
+    });
+  }
+
   res.json({ subscription: full });
 });
 

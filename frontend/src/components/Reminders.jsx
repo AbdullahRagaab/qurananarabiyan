@@ -1,43 +1,81 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
-import { fmtDate, fmtTime, waLink } from '../helpers';
+import { fmtDate, fmtTime } from '../helpers';
 
+// Session reminders now go out by email + mobile push (WhatsApp is gone).
 export default function Reminders() {
   const [sessions, setSessions] = useState([]);
+  const [windowHours, setWindowHours] = useState(24);
   const [error, setError] = useState('');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    api('/api/reports/reminders/upcoming').then((d) => setSessions(d.sessions)).catch((e) => setError(e.message));
+  const load = useCallback(() => {
+    api('/api/reminders/upcoming')
+      .then((d) => {
+        setSessions(d.sessions || []);
+        setWindowHours(d.windowHours || 24);
+      })
+      .catch((e) => setError(e.message));
   }, []);
+  useEffect(load, [load]);
 
-  if (error) return <div className="error">{error}</div>;
-  if (!sessions.length) return <p className="muted">مفيش حصص خلال 48 ساعة الجايين.</p>;
+  async function runNow() {
+    setBusy(true);
+    setError('');
+    setMsg('');
+    try {
+      const d = await api('/api/reminders/run', { method: 'POST', body: {} });
+      setMsg(
+        `اتبعت ${d.sent} تذكير. اتفحص ${d.checked} حصة، واتخطى ${d.skipped} تذكير كان اتبعت قبل كده.`
+      );
+      load();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
-    <div className="list">
-      {sessions.map((s) => (
-        <div className="card row-card" key={s._id}>
-          <div className="row-main">
-            <strong>{s.title}</strong>
-            <span className="muted">{fmtDate(s.date)} - {fmtTime(s.time)}</span>
-            <span className="muted">المعلم: {s.teacher?.name || '-'}</span>
-          </div>
-          <div className="row-side wrap">
-            {(s.students || []).length === 0 && <span className="muted">حصة لكل الطلاب</span>}
-            {(s.students || []).map((st) => {
-              const msg = `السلام عليكم ${st.name}، فاكرك بحصة "${s.title}" يوم ${fmtDate(s.date)} الساعة ${fmtTime(s.time)}. لينك الحصة: ${s.meetingLink}`;
-              const link = waLink(st.phone, msg);
-              return link ? (
-                <a key={st._id} className="btn small whats" href={link} target="_blank" rel="noreferrer">
-                  فكّر {st.name} واتساب
-                </a>
-              ) : (
-                <span key={st._id} className="muted">{st.name} (مفيش رقم)</span>
-              );
-            })}
-          </div>
+    <div>
+      <div className="card">
+        <h3>تذكيرات الحصص</h3>
+        <p className="muted">
+          التذكير بيتبعت تلقائي لكل طالب في الحصة قبل بدايتها بـ {windowHours} ساعة، عن طريق الإيميل وإشعار الموبايل.
+          الواتساب اتشال خلاص.
+        </p>
+        <button className="btn primary" onClick={runNow} disabled={busy}>
+          {busy ? 'جاري الإرسال...' : 'ابعت التذكيرات دلوقتي'}
+        </button>
+      </div>
+      {msg && <div className="success">{msg}</div>}
+      {error && <div className="error">{error}</div>}
+      {!sessions.length ? (
+        <p className="muted">مفيش حصص في النافذة الجاية.</p>
+      ) : (
+        <div className="list">
+          {sessions.map((s) => (
+            <div className="card row-card" key={s._id}>
+              <div className="row-main">
+                <strong>{s.title}</strong>
+                <span className="muted">{fmtDate(s.date)} - {fmtTime(s.time)}</span>
+                <span className="muted">
+                  {s.students?.length ? `الطلاب: ${s.students.map((st) => st.name).join('، ')}` : 'لكل الطلاب'}
+                </span>
+                <span className="muted">
+                  اتبعت: إيميل {s.reminders?.email || 0} - موبايل {s.reminders?.push || 0}
+                </span>
+              </div>
+              <div className="row-side">
+                <span className={`badge ${s.minutesUntil <= 60 ? 'pending' : 'scheduled'}`}>
+                  {s.minutesUntil < 0 ? 'بدأت' : s.minutesUntil < 60 ? `بعد ${s.minutesUntil} دقيقة` : `بعد ${Math.round(s.minutesUntil / 60)} ساعة`}
+                </span>
+              </div>
+            </div>
+          ))}
         </div>
-      ))}
+      )}
     </div>
   );
 }

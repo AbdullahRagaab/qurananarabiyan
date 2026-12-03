@@ -1,0 +1,136 @@
+import { MongoMemoryServer } from 'mongodb-memory-server';
+import { spawn, execFileSync } from 'node:child_process';
+import { setTimeout as sleep } from 'node:timers/promises';
+
+const mongo = await MongoMemoryServer.create();
+const uri = mongo.getUri('quran_academy');
+const PORT = 5055;
+const BASE = `http://127.0.0.1:${PORT}`;
+
+const png = execFileSync('python3', ['-c', `
+from PIL import Image, ImageDraw
+im = Image.new('RGB', (600, 800), 'white')
+d = ImageDraw.Draw(im)
+d.rectangle([40,40,560,200], fill='#d1fae5')
+d.text((60,90), 'Vodafone Cash Transfer 500 EGP', fill='black')
+im.save('/tmp/receipt.png')
+import base64
+print(base64.b64encode(open('/tmp/receipt.png','rb').read()).decode())
+`]).toString().trim();
+const dataUrl = 'data:image/png;base64,' + png;
+
+const env = {
+  ...process.env,
+  PORT: String(PORT),
+  MONGO_URI: uri,
+  JWT_SECRET: 'test-secret-123',
+  ADMIN_EMAIL: 'admin@test.local',
+  ADMIN_PASSWORD: 'adminpass1',
+  ADMIN_NAME: 'Admin Test',
+  CORS_ORIGINS: 'http://localhost:5173',
+  VAPID_PUBLIC_KEY: 'BJJXk9rFaN4Ne3bIeEEgMvjyPS9m-bL3d_YJmP92vBKvT-IntFpKuaGtwzan9Qh3WJI5snZiEg4rrSqPKWj7Axw',
+  VAPID_PRIVATE_KEY: 'HYl0tJ2shKo7FJ-HfrGQd0uWdi37IXYXX8Kudsdv5Ig',
+  VAPID_SUBJECT: 'mailto:test@test.local',
+  PUBLIC_SITE_URL: 'http://localhost:5173',
+  APP_TIMEZONE: 'Africa/Cairo',
+  REMINDER_HOURS: '24',
+};
+
+const srv = spawn('node', ['src/index.js'], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+let log = '';
+srv.stdout.on('data', (d) => (log += d));
+srv.stderr.on('data', (d) => (log += d));
+
+const results = [];
+function check(name, cond, extra = '') {
+  results.push({ name, ok: !!cond, extra });
+  console.log(`${cond ? 'PASS' : 'FAIL'} - ${name}${extra ? ' :: ' + extra : ''}`);
+}
+
+async function req(path, { method = 'GET', body, token, headers = {} } = {}) {
+  const res = await fetch(BASE + path, {
+    method,
+    headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...headers },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  return { status: res.status, data };
+}
+
+try {
+  for (let i = 0; i < 60; i++) {
+    try { const h = await req('/api/health'); if (h.data.ok) break; } catch {}
+    await sleep(500);
+  }
+  const health = await req('/api/health');
+  check('health', health.data.ok === true, JSON.stringify(health.data));
+
+  const cfg = await req('/api/config');
+  check('config: plan prices + push key + jitsi', !!cfg.data.planPrices && !!cfg.data.pushPublicKey && cfg.data.video?.provider === 'jitsi', JSON.stringify(cfg.data.video));
+
+  const adminLogin = await req('/api/auth/login', { method: 'POST', body: { email: 'admin@test.local', password: 'adminpass1' } });
+  check('admin seeded + login', adminLogin.status === 200 && !!adminLogin.data.token, adminLogin.data.message || '');
+  const adminToken = adminLogin.data.token;
+
+  const student = await req('/api/auth/register', { method: 'POST', body: { name: 'Student One', email: 'student1@test.local', password: 'pass1234', phone: '01000000001' } });
+  check('student register', student.status === 201 && !!student.data.token, student.data.message || '');
+  const studentToken = student.data.token;
+
+  const teacher = await req('/api/users', { method: 'POST', token: adminToken, body: { name: 'Teacher One', email: 'teacher1@test.local', password: 'pass1234', role: 'teacher', phone: '01000000002' } });
+  check('admin creates teacher', teacher.status === 201, teacher.data.message || '');
+
+  const session = await req('/api/sessions', { method: 'POST', token: adminToken, body: { title: 'Hifz Al-Mulk', date: new Date().toISOString().slice(0, 10), time: '20:00', durationMin: 60 } });
+  check('session created without external link', session.status === 201, session.data.message || '');
+  check('session got in-site room', !!session.data.session?.room, session.data.session?.room || '');
+
+  const setPlans = await req('/api/settings/plans', { method: 'PUT', token: adminToken, body: { planPrices: { 'monthly': 500, 'quarterly': 1400 } } });
+  check('admin sets plan prices', setPlans.status === 200 && setPlans.data.planPrices.monthly === 500, JSON.stringify(setPlans.data));
+
+  const sub = await req('/api/subscriptions', { method: 'POST', token: studentToken, body: { month: new Date().toISOString().slice(0, 7), plan: 'monthly', amount: 500, method: 'vodafone_cash', screenshot: dataUrl, senderNumber: '01099998888', paidAt: '2026-12-03T13:20', reference: '998877' } });
+  check('subscription submitted', sub.status === 201, sub.data.message || '');
+  check('amount matches plan price', sub.data.subscription?.amountMatches === true, JSON.stringify({ expected: sub.data.subscription?.expectedAmount }));
+  check('no base64 stored when cloudinary configured', sub.data.uploaded === true || sub.data.subscription?.screenshot === '', `uploaded=${sub.data.uploaded} skipped=${sub.data.uploadSkipped}`);
+
+  const student2 = await req('/api/auth/register', { method: 'POST', body: { name: 'Student Two', email: 'student2@test.local', password: 'pass1234' } });
+  const sub2 = await req('/api/subscriptions', { method: 'POST', token: student2.data.token, body: { month: new Date().toISOString().slice(0, 7), plan: 'monthly', amount: 300, method: 'instapay', screenshot: dataUrl, senderNumber: '01011112222' } });
+  check('mismatch detected (300 vs 500)', sub2.data.subscription?.amountMatches === false, JSON.stringify({ expected: sub2.data.subscription?.expectedAmount }));
+
+  const list = await req('/api/subscriptions?status=pending', { token: adminToken });
+  check('admin pending list + prices', list.data.subscriptions?.length === 2 && list.data.planPrices?.monthly === 500, `n=${list.data.subscriptions?.length}`);
+
+  const confirm = await req(`/api/subscriptions/${sub.data.subscription._id}`, { method: 'PATCH', token: adminToken, body: { status: 'confirmed', adminNote: 'ok' } });
+  check('admin confirms', confirm.status === 200 && confirm.data.subscription.status === 'confirmed', confirm.data.message || '');
+
+  const pushSub = await req('/api/notifications/subscribe', { method: 'POST', token: studentToken, body: { subscription: { endpoint: 'https://example.invalid/push/1', keys: { p256dh: 'x'.repeat(20), auth: 'y'.repeat(10) } } } });
+  check('push subscription stored', pushSub.status === 201 && pushSub.data.devices === 1, JSON.stringify(pushSub.data));
+
+  const me = await req('/api/notifications/me', { token: studentToken });
+  check('notification settings', me.data.devices === 1 && me.data.emailNotifications === true, JSON.stringify(me.data));
+
+  const test = await req('/api/notifications/test', { method: 'POST', token: studentToken });
+  check('test notification channel results', test.data.ok === true && test.data.result.email === 'skipped', JSON.stringify(test.data.result));
+
+  const run = await req('/api/reminders/run', { method: 'POST', token: adminToken, body: {} });
+  check('reminder run works', run.data.ok === true, JSON.stringify({ sent: run.data.sent, checked: run.data.checked }));
+
+  const upcoming = await req('/api/reminders/upcoming', { token: adminToken });
+  check('upcoming reminders endpoint', Array.isArray(upcoming.data.sessions), `n=${upcoming.data.sessions?.length}`);
+
+  const report = await req(`/api/reports/monthly?studentId=${student.data.user.id}&month=${new Date().toISOString().slice(0, 7)}`, { token: adminToken });
+  check('monthly report still works', report.status === 200 && report.data.report?.subscription?.status === 'confirmed', report.data.message || '');
+
+  const forbidden = await req('/api/reminders/run', { method: 'POST', token: studentToken, body: {} });
+  check('student cannot trigger reminders', forbidden.status === 403, String(forbidden.status));
+
+  const cron = await req('/api/reminders/run', { method: 'POST', body: {}, headers: { 'x-cron-key': 'wrong' } });
+  check('bad cron key rejected', cron.status === 401 || cron.status === 403, String(cron.status));
+} catch (e) {
+  console.error('TEST ERROR', e);
+} finally {
+  srv.kill('SIGKILL');
+  await mongo.stop();
+  const failed = results.filter((r) => !r.ok);
+  console.log(`\n${results.length - failed.length}/${results.length} passed`);
+  if (failed.length) console.log('SERVER LOG (tail):\n' + log.split('\n').slice(-40).join('\n'));
+  process.exit(failed.length ? 1 : 0);
+}

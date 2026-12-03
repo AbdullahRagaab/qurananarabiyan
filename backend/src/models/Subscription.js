@@ -7,7 +7,18 @@ const subscriptionSchema = new mongoose.Schema(
     plan: { type: String, default: 'شهري' },
     amount: { type: Number, required: true },
     method: { type: String, enum: ['vodafone_cash', 'instapay'], required: true },
-    screenshot: { type: String, required: true }, // base64 data URL of the transfer receipt
+    // Cloudinary URL of the compressed transfer screenshot (preferred).
+    screenshotUrl: { type: String, default: '' },
+    // Legacy/fallback: inline data URL, used only when Cloudinary is not configured.
+    screenshot: { type: String, default: '' },
+    screenshotBytes: { type: Number, default: null },
+    // What the student says about the transfer.
+    senderNumber: { type: String, default: '' },
+    reference: { type: String, default: '' },
+    paidAt: { type: String, default: '' }, // YYYY-MM-DDTHH:mm as typed by the student
+    // Snapshot of the plan price at submit time, so the admin can see a mismatch.
+    expectedAmount: { type: Number, default: null },
+    amountMatches: { type: Boolean, default: null },
     status: { type: String, enum: ['pending', 'confirmed', 'rejected'], default: 'pending' },
     adminNote: { type: String, default: '' },
     reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },

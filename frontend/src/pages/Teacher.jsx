@@ -5,6 +5,7 @@ import SessionList from '../components/SessionList';
 import SessionForm from '../components/SessionForm';
 import Reminders from '../components/Reminders';
 import Report from '../components/Report';
+import NotifyCard from '../components/NotifyCard';
 import { progressTypeAr } from '../helpers';
 
 function MySessions() {
@@ -145,6 +146,7 @@ export default function Teacher() {
       { label: 'الطلاب', content: <Students /> },
       { label: 'تذكيرات', content: <Reminders /> },
       { label: 'التقارير', content: <Report fixedStudentId={null} /> },
+      { label: 'الإشعارات', content: <NotifyCard /> },
     ]} />
   );
 }

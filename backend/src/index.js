@@ -10,6 +10,14 @@ import sessionRoutes from './routes/sessions.js';
 import subscriptionRoutes from './routes/subscriptions.js';
 import progressRoutes from './routes/progress.js';
 import reportRoutes from './routes/reports.js';
+import notificationRoutes from './routes/notifications.js';
+import reminderRoutes from './routes/reminders.js';
+import settingsRoutes from './routes/settings.js';
+import { initPush, pushConfigured, publicKey } from './config/push.js';
+import { mailConfigured } from './config/mailer.js';
+import { cloudinaryConfigured } from './services/cloudinary.js';
+import { getPlanPrices } from './services/settings.js';
+import { startReminderScheduler } from './services/reminders.js';
 
 dotenv.config();
 
@@ -24,10 +32,18 @@ app.use(express.json({ limit: '8mb' }));
 
 app.get('/api/health', (req, res) => res.json({ ok: true, name: 'quran-academy-api' }));
 
-app.get('/api/config', (req, res) => {
+app.get('/api/config', async (req, res) => {
   res.json({
     vodafoneCashNumber: process.env.VODAFONE_CASH_NUMBER || '',
     instapayHandle: process.env.INSTAPAY_HANDLE || '',
+    planPrices: await getPlanPrices(),
+    pushPublicKey: publicKey(),
+    pushConfigured: pushConfigured(),
+    mailConfigured: mailConfigured(),
+    cloudinaryConfigured: cloudinaryConfigured(),
+    video: { provider: 'jitsi', domain: process.env.JITSI_DOMAIN || 'meet.jit.si' },
+    reminderHours: Number(process.env.REMINDER_HOURS || 24),
+    siteUrl: (process.env.PUBLIC_SITE_URL || 'https://quran-academy-black.vercel.app').replace(/\/$/, ''),
   });
 });
 
@@ -37,6 +53,9 @@ app.use('/api/sessions', sessionRoutes);
 app.use('/api/subscriptions', subscriptionRoutes);
 app.use('/api/progress', progressRoutes);
 app.use('/api/reports', reportRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/reminders', reminderRoutes);
+app.use('/api/settings', settingsRoutes);
 
 app.use((req, res) => res.status(404).json({ message: 'المسار مش موجود' }));
 
@@ -63,6 +82,15 @@ async function seedAdmin() {
 const port = process.env.PORT || 5000;
 connectDB()
   .then(seedAdmin)
+  .then(() => {
+    initPush();
+    console.log(
+      `[channels] push=${pushConfigured() ? 'on' : 'off'} mail=${mailConfigured() ? 'on' : 'off'} cloudinary=${
+        cloudinaryConfigured() ? 'on' : 'off'
+      }`
+    );
+    startReminderScheduler();
+  })
   .then(() => app.listen(port, () => console.log(`API listening on port ${port}`)))
   .catch((e) => {
     console.error('Startup failed:', e.message);
