@@ -1,5 +1,5 @@
 /* Service worker: offline Quran reader + app shell cache, and push notifications. */
-const CACHE = 'qa-v1';
+const CACHE = 'qa-v2';
 const QURAN_FILES = ['/quran/quran-uthmani.txt', '/quran/surahs.json'];
 
 self.addEventListener('install', (event) => {
@@ -28,7 +28,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return; // never touch the API or other sites
 
   // Quran text and built assets never change for a given URL: cache first.
-  if (url.pathname.startsWith('/quran/') || url.pathname.startsWith('/assets/')) {
+  if (url.pathname.startsWith('/quran/') || url.pathname.startsWith('/tafsir/') || url.pathname.startsWith('/assets/')) {
     event.respondWith(
       caches.match(req).then((hit) => hit || net(req).then((res) => {
         if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
