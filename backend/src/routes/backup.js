@@ -3,9 +3,10 @@ import mongoose from 'mongoose';
 
 const router = Router();
 
-// Full JSON export of every collection. Only the shared cron key can call it.
+// Full JSON export of every collection. Only the dedicated backup key can call it
+// (BACKUP_SECRET). The reminder key (CRON_SECRET) must not authorize this route.
 router.get('/export', async (req, res) => {
-  const key = (process.env.CRON_SECRET || '').trim();
+  const key = (process.env.BACKUP_SECRET || '').trim();
   const header = String(req.headers['x-cron-key'] || '').trim();
   if (!key || !header || header !== key) return res.status(403).json({ message: 'ليس لديك صلاحية' });
   try {
