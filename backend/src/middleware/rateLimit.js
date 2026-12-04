@@ -13,7 +13,7 @@ export function rateLimit({ windowMs, max, key, message }) {
     b.count += 1;
     if (b.count > max) {
       res.set('Retry-After', String(Math.ceil((b.reset - now) / 1000)));
-      return res.status(429).json({ message: message || 'محاولات كتير، جرّب بعد شوية' });
+      return res.status(429).json({ message: message || 'محاولات كثيرة، حاول بعد قليل' });
     }
     next();
   };

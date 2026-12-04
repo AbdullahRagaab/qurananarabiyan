@@ -27,7 +27,7 @@ export default function Reminders() {
     try {
       const d = await api('/api/reminders/run', { method: 'POST', body: {} });
       setMsg(
-        `اتبعت ${d.sent} تذكير. اتفحص ${d.checked} حصة، واتخطى ${d.skipped} تذكير كان اتبعت قبل كده.`
+        `تم إرسال ${d.sent} تذكير. تم فحص ${d.checked} حصة، وتم تخطي ${d.skipped} تذكير أُرسل سابقًا.`
       );
       load();
     } catch (e) {
@@ -42,17 +42,17 @@ export default function Reminders() {
       <div className="card">
         <h3>تذكيرات الحصص</h3>
         <p className="muted">
-          التذكير بيتبعت تلقائي لكل طالب في الحصة قبل بدايتها بـ {windowHours} ساعة، عن طريق الإيميل وإشعار الموبايل.
-          الواتساب اتشال خلاص.
+          يُرسَل التذكير تلقائيًا لكل طالب في الحصة قبل بدايتها بـ {windowHours} ساعة، عبر البريد الإلكتروني وإشعار الهاتف.
+          تم إيقاف التذكير عبر واتساب.
         </p>
         <button className="btn primary" onClick={runNow} disabled={busy}>
-          {busy ? 'جاري الإرسال...' : 'ابعت التذكيرات دلوقتي'}
+          {busy ? 'جارٍ الإرسال...' : 'إرسال التذكيرات الآن'}
         </button>
       </div>
       {msg && <div className="success">{msg}</div>}
       {error && <div className="error">{error}</div>}
       {!sessions.length ? (
-        <p className="muted">مفيش حصص في النافذة الجاية.</p>
+        <p className="muted">لا توجد حصص في الفترة القادمة.</p>
       ) : (
         <div className="list">
           {sessions.map((s) => (
@@ -64,7 +64,7 @@ export default function Reminders() {
                   {s.students?.length ? `الطلاب: ${s.students.map((st) => st.name).join('، ')}` : 'لكل الطلاب'}
                 </span>
                 <span className="muted">
-                  اتبعت: إيميل {s.reminders?.email || 0} - موبايل {s.reminders?.push || 0}
+                  أُرسل: بريد إلكتروني {s.reminders?.email || 0} - هاتف {s.reminders?.push || 0}
                 </span>
               </div>
               <div className="row-side">

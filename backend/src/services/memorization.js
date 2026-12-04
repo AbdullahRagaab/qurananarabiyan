@@ -81,18 +81,18 @@ export async function runRevisionTick({ force = false } = {}) {
     if (!user || !user.active) continue;
     if (!force && user.revisionRemindedAt && daysBetween(user.revisionRemindedAt, today) < 3) continue;
     const names = due.sort((a, b) => a.surah - b.surah).map((m) => surahName(m.surah));
-    const list = names.slice(0, 5).join('، ') + (names.length > 5 ? ` و${names.length - 5} كمان` : '');
+    const list = names.slice(0, 5).join('، ') + (names.length > 5 ? ` و${names.length - 5} أخرى` : '');
     const res = await notifyUser(user, {
       title: 'وقت مراجعة الحفظ',
-      body: `محتاج تراجع: ${list}`,
+      body: `تحتاج إلى مراجعة: ${list}`,
       url: '/',
       tag: 'revision',
       emailSubject: 'وقت مراجعة الحفظ',
       emailHtml: emailShell({
         title: 'وقت مراجعة الحفظ',
-        intro: `السلام عليكم ${user.name}، السور دي محتاجة مراجعة: ${list}.`,
+        intro: `السلام عليكم ${user.name}، هذه السور تحتاج إلى مراجعة: ${list}.`,
         ctaUrl: siteUrl('/'),
-        ctaText: 'افتح متابعة الحفظ',
+        ctaText: 'فتح متابعة الحفظ',
       }),
     });
     if (res.push > 0 || res.email === 'sent') {

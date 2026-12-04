@@ -88,7 +88,7 @@ function OfflineButton() {
   const pct = Math.min(100, Math.round((bytes / TOTAL_BYTES) * 100));
   return (
     <div className="info-note offline-box">
-      <div>المصحف كامل بدون إنترنت: اضغط التحميل مرة، وستظهر لك علامة "تم" لما يكتمل.</div>
+      <div>المصحف كاملًا بدون إنترنت: اضغط زر التحميل مرة واحدة، وستظهر علامة "تم" عند اكتمال التحميل.</div>
       {state === 'busy' && (
         <div>
           <div className="progress"><div className="progress-bar" style={{ width: pct + '%' }} /></div>
@@ -96,9 +96,9 @@ function OfflineButton() {
         </div>
       )}
       {state === 'done' && (
-        <div className="offline-done">✔ تم: المصحف كامل ({arNum(info.surahs)} سورة، {arNum(info.ayas)} آية) محفوظ على جهازك ويشتغل بدون إنترنت.</div>
+        <div className="offline-done">✔ تم: المصحف كامل ({arNum(info.surahs)} سورة، {arNum(info.ayas)} آية) محفوظ على جهازك ويعمل بدون إنترنت.</div>
       )}
-      {state === 'fail' && <div className="error">فشل التحميل أو لم يتم الحفظ. اتأكد إنك متصل، حدّث الصفحة وجرّب تاني.</div>}
+      {state === 'fail' && <div className="error">فشل التحميل أو لم يتم الحفظ. تأكد من اتصالك بالإنترنت، ثم حدّث الصفحة وحاول مرة أخرى.</div>}
       {(state === 'idle' || state === 'fail') && <button className="btn small primary" onClick={go}>تحميل المصحف كامل للأوفلاين</button>}
       {state === 'done' && <button className="btn small" onClick={go}>إعادة التحميل</button>}
     </div>
@@ -110,7 +110,7 @@ function Shell({ children }) {
     <div className="layout">
       <header className="topbar">
         <div className="brand">المصحف</div>
-        <div className="who"><Link className="btn ghost" to="/">الرئيسية</Link></div>
+        <div className="who"><Link className="btn ghost" to="/tafsir">المصحف بالتفسير</Link><Link className="btn ghost" to="/">الرئيسية</Link></div>
       </header>
       <main className="content">{children}</main>
     </div>
@@ -136,8 +136,8 @@ export default function Quran() {
     return data.meta.filter((m) => m.name.includes(s) || m.ename.toLowerCase().includes(s) || m.tname.toLowerCase().includes(s) || String(m.i) === s);
   }, [data, q]);
 
-  if (error) return <Shell><div className="error">مش قادر أحمّل المصحف. افتح الصفحة مرة وانت متصل بالإنترنت، وبعدها هتشتغل أوفلاين.</div></Shell>;
-  if (!data) return <Shell><p className="muted">جاري التحميل...</p></Shell>;
+  if (error) return <Shell><div className="error">تعذّر تحميل المصحف. افتح الصفحة مرة وأنت متصل بالإنترنت، وبعدها يعمل بدون إنترنت.</div></Shell>;
+  if (!data) return <Shell><p className="muted">جارٍ التحميل...</p></Shell>;
 
   if (!n) {
     return (
@@ -161,7 +161,7 @@ export default function Quran() {
   const idx = Number(n);
   const meta = data.meta.find((m) => m.i === idx);
   const verses = data.verses[String(idx)];
-  if (!meta || !verses) return <Shell><div className="error">السورة مش موجودة.</div><Link to="/mushaf">رجوع للفهرس</Link></Shell>;
+  if (!meta || !verses) return <Shell><div className="error">السورة غير موجودة.</div><Link to="/mushaf">رجوع للفهرس</Link></Shell>;
 
   // In the Tanzil file the basmala is written at the start of verse 1 of each surah (except Al-Fatiha,
   // where it is verse 1 itself). Show it as a header line; the verse text itself is not changed.

@@ -7,11 +7,12 @@ import Tafsir from './pages/Tafsir';
 import Student from './pages/Student';
 import Teacher from './pages/Teacher';
 import Admin from './pages/Admin';
+import Welcome from './pages/Welcome';
 
 function Home() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to="/" replace />;
   const roleAr = { student: 'طالب', teacher: 'معلم', admin: 'إدارة' };
   return (
     <div className="layout">
@@ -21,7 +22,7 @@ function Home() {
           <Link className="btn ghost" to="/mushaf">المصحف</Link>
           <Link className="btn ghost" to="/tafsir">المصحف بالتفسير</Link>
           <span>{user.name} ({roleAr[user.role] || user.role})</span>
-          <button className="btn ghost" onClick={() => { logout(); navigate('/login'); }}>خروج</button>
+          <button className="btn ghost" onClick={() => { logout(); navigate('/'); }}>خروج</button>
         </div>
       </header>
       <main className="content">
@@ -33,7 +34,7 @@ function Home() {
 
 export default function App() {
   const { loading } = useAuth();
-  if (loading) return <div className="center-screen">جاري التحميل...</div>;
+  if (loading) return <div className="center-screen">جارٍ التحميل...</div>;
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
@@ -42,7 +43,8 @@ export default function App() {
       <Route path="/mushaf/:n" element={<Quran />} />
       <Route path="/tafsir" element={<Tafsir />} />
       <Route path="/tafsir/:n" element={<Tafsir />} />
-      <Route path="/" element={<Home />} />
+      <Route path="/" element={<Welcome />} />
+      <Route path="/home" element={<Home />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

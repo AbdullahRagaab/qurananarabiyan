@@ -64,7 +64,7 @@ router.post('/run', cronOrStaff, async (req, res) => {
     res.json({ ok: true, ...result });
   } catch (e) {
     console.error('[reminders] manual run failed:', e.message);
-    res.status(500).json({ message: 'حصل خطأ في إرسال التذكيرات' });
+    res.status(500).json({ message: 'حدث خطأ في إرسال التذكيرات' });
   }
 });
 

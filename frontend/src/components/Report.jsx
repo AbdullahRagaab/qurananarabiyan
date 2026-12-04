@@ -45,7 +45,7 @@ export default function Report({ fixedStudentId }) {
           {!fixedStudentId && (
             <label>الطالب
               <select value={studentId} onChange={(e) => setStudentId(e.target.value)} required>
-                <option value="">اختار الطالب</option>
+                <option value="">اختر الطالب</option>
                 {students.map((s) => <option key={s._id} value={s._id}>{s.name}</option>)}
               </select>
             </label>
@@ -55,7 +55,7 @@ export default function Report({ fixedStudentId }) {
           </label>
         </div>
         {error && <div className="error">{error}</div>}
-        <button className="btn primary" disabled={busy}>{busy ? 'جاري التحميل...' : 'عرض التقرير'}</button>
+        <button className="btn primary" disabled={busy}>{busy ? 'جارٍ التحميل...' : 'عرض التقرير'}</button>
       </form>
 
       {report && (
@@ -68,13 +68,13 @@ export default function Report({ fixedStudentId }) {
             <div className="stat"><b>{report.attendanceMarks}</b><span>تسجيل حضور</span></div>
             <div className="stat"><b>{report.averageGrade ?? '-'}</b><span>متوسط التقييم</span></div>
             <div className="stat">
-              <b>{report.subscription ? subStatusAr[report.subscription.status] : 'مفيش'}</b>
+              <b>{report.subscription ? subStatusAr[report.subscription.status] : 'لا يوجد'}</b>
               <span>اشتراك الشهر{report.subscription ? ` (${report.subscription.amount} ج - ${methodAr[report.subscription.method]})` : ''}</span>
             </div>
           </div>
 
           <h4>الحصص</h4>
-          {report.sessions.length === 0 ? <p className="muted">مفيش حصص الشهر ده.</p> : (
+          {report.sessions.length === 0 ? <p className="muted">لا توجد حصص هذا الشهر.</p> : (
             <table>
               <thead><tr><th>الحصة</th><th>التاريخ</th><th>الوقت</th><th>المعلم</th><th>الحالة</th></tr></thead>
               <tbody>
@@ -89,7 +89,7 @@ export default function Report({ fixedStudentId }) {
           )}
 
           <h4>متابعة التقدم</h4>
-          {report.progress.length === 0 ? <p className="muted">مفيش متابعة مسجلة الشهر ده.</p> : (
+          {report.progress.length === 0 ? <p className="muted">لا توجد متابعة مسجلة هذا الشهر.</p> : (
             <table>
               <thead><tr><th>التاريخ</th><th>النوع</th><th>السورة</th><th>الصفحات</th><th>من - إلى</th><th>التقييم</th><th>ملاحظات</th></tr></thead>
               <tbody>

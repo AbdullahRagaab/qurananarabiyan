@@ -39,7 +39,7 @@ router.post('/', requireRole('admin', 'teacher'), async (req, res) => {
     }
     const link = String(meetingLink || '').trim();
     if (link && !/^https?:\/\//i.test(link)) {
-      return res.status(400).json({ message: 'لينك الحصة لازم يبدأ بـ https://' });
+      return res.status(400).json({ message: 'رابط الحصة يجب أن يبدأ بـ https://' });
     }
     const teacherId = req.user.role === 'teacher' ? req.user._id : (req.body.teacherId || req.user._id);
     const session = await Session.create({
@@ -51,14 +51,14 @@ router.post('/', requireRole('admin', 'teacher'), async (req, res) => {
     const full = await session.populate([{ path: 'teacher', select: 'name' }, { path: 'students', select: 'name phone' }]);
     res.status(201).json({ session: full });
   } catch (e) {
-    res.status(500).json({ message: 'حصل خطأ' });
+    res.status(500).json({ message: 'حدث خطأ' });
   }
 });
 
 router.patch('/:id', requireRole('admin', 'teacher'), async (req, res) => {
   try {
     const session = await Session.findById(req.params.id);
-    if (!session) return res.status(404).json({ message: 'الحصة مش موجودة' });
+    if (!session) return res.status(404).json({ message: 'الحصة غير موجودة' });
     if (req.user.role === 'teacher' && String(session.teacher) !== String(req.user._id)) {
       return res.status(403).json({ message: 'ليس لديك صلاحية' });
     }
@@ -66,7 +66,7 @@ router.patch('/:id', requireRole('admin', 'teacher'), async (req, res) => {
     if (req.body.meetingLink !== undefined) {
       const link = String(req.body.meetingLink || '').trim();
       if (link && !/^https?:\/\//i.test(link)) {
-        return res.status(400).json({ message: 'لينك الحصة لازم يبدأ بـ https://' });
+        return res.status(400).json({ message: 'رابط الحصة يجب أن يبدأ بـ https://' });
       }
       session.meetingLink = link;
     }
@@ -77,13 +77,13 @@ router.patch('/:id', requireRole('admin', 'teacher'), async (req, res) => {
     const full = await session.populate([{ path: 'teacher', select: 'name' }, { path: 'students', select: 'name phone' }]);
     res.json({ session: full });
   } catch (e) {
-    res.status(500).json({ message: 'حصل خطأ' });
+    res.status(500).json({ message: 'حدث خطأ' });
   }
 });
 
 router.delete('/:id', requireRole('admin'), async (req, res) => {
   const session = await Session.findById(req.params.id);
-  if (!session) return res.status(404).json({ message: 'الحصة مش موجودة' });
+  if (!session) return res.status(404).json({ message: 'الحصة غير موجودة' });
   await session.deleteOne();
   res.json({ ok: true });
 });

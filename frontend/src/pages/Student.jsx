@@ -24,7 +24,7 @@ function Sessions() {
   if (locked) {
     return (
       <div className="info-note">
-        الحصص وروابطها بتظهر بعد تأكيد اشتراك الشهر الحالي. ارفع إثبات التحويل من تبويب الاشتراك، ولما الإدارة تأكده الحصص هتظهر هنا.
+        تظهر الحصص وروابطها بعد تأكيد اشتراك الشهر الحالي. ارفع إثبات التحويل من تبويب الاشتراك، وبعد أن تؤكده الإدارة ستظهر الحصص هنا.
       </div>
     );
   }
@@ -65,7 +65,7 @@ function Subscription() {
     setError('');
     setShot(null);
     if (!f) return;
-    if (!f.type.startsWith('image/')) return setError('اختار صورة السكرين شوت');
+    if (!f.type.startsWith('image/')) return setError('اختر صورة لقطة الشاشة');
     try {
       const out = await compressImage(f);
       setShot(out);
@@ -76,7 +76,7 @@ function Subscription() {
 
   async function submit(e) {
     e.preventDefault();
-    if (!shot) return setError('ارفع سكرين شوت التحويل');
+    if (!shot) return setError('ارفع لقطة شاشة التحويل');
     setError('');
     setMsg('');
     setBusy(true);
@@ -89,7 +89,7 @@ function Subscription() {
           screenshot: shot.dataUrl,
         },
       });
-      setMsg('اتبعتت للمراجعة. الإدارة هتأكد الاشتراك وتوصلك رسالة.');
+      setMsg('تم الإرسال للمراجعة. ستؤكد الإدارة الاشتراك وستصلك رسالة.');
       setShot(null);
       setForm({ ...form, amount: '', senderNumber: '', paidAt: '', reference: '' });
       load();
@@ -108,8 +108,8 @@ function Subscription() {
       <div className="card pay-info">
         <h3>طرق الدفع</h3>
         {config.vodafoneCashNumber && <p>فودافون كاش: <b dir="ltr">{config.vodafoneCashNumber}</b></p>}
-        {config.instapayHandle && <p>انستاباي: <b dir="ltr">{config.instapayHandle}</b></p>}
-        <p className="muted">حوّل المبلغ وارفع سكرين شوت التحويل هنا، والإدارة هتأكد اشتراكك.</p>
+        {config.instapayHandle && <p>إنستاباي: <b dir="ltr">{config.instapayHandle}</b></p>}
+        <p className="muted">حوّل المبلغ وارفع لقطة شاشة التحويل هنا، وستؤكد الإدارة اشتراكك.</p>
       </div>
 
       <form className="card form-card" onSubmit={submit}>
@@ -134,10 +134,10 @@ function Subscription() {
           <label>طريقة الدفع
             <select value={form.method} onChange={set('method')}>
               <option value="vodafone_cash">فودافون كاش</option>
-              <option value="instapay">انستاباي</option>
+              <option value="instapay">إنستاباي</option>
             </select>
           </label>
-          <label>الرقم اللي حوّلت منه
+          <label>الرقم الذي حوّلت منه
             <input value={form.senderNumber} onChange={set('senderNumber')} dir="ltr" placeholder="01xxxxxxxxx" />
           </label>
           <label>وقت التحويل
@@ -148,24 +148,24 @@ function Subscription() {
           </label>
         </div>
         {expected ? <p className="muted">سعر الباقة "{form.plan}": {expected} جنيه</p> : null}
-        <label>سكرين شوت التحويل
+        <label>لقطة شاشة التحويل
           <input type="file" accept="image/*" onChange={onFile} required={!shot} />
         </label>
         {shot && (
           <div className="shot-preview">
-            <img className="preview" src={shot.dataUrl} alt="معاينة السكرين شوت" />
+            <img className="preview" src={shot.dataUrl} alt="معاينة لقطة الشاشة" />
             <span className="muted">
-              الصورة اتصغّرت لـ {shot.width}×{shot.height} ({Math.round(shot.bytes / 1024)} كيلوبايت) قبل الرفع.
+              تم تصغير الصورة إلى {shot.width}×{shot.height} ({Math.round(shot.bytes / 1024)} كيلوبايت) قبل الرفع.
             </span>
           </div>
         )}
         {error && <div className="error">{error}</div>}
         {msg && <div className="success">{msg}</div>}
-        <button className="btn primary" disabled={busy}>{busy ? 'جاري الإرسال...' : 'إرسال للمراجعة'}</button>
+        <button className="btn primary" disabled={busy}>{busy ? 'جارٍ الإرسال...' : 'إرسال للمراجعة'}</button>
       </form>
 
       <h3>اشتراكاتي</h3>
-      {subs.length === 0 ? <p className="muted">لسه مفيش اشتراكات.</p> : (
+      {subs.length === 0 ? <p className="muted">لا توجد اشتراكات بعد.</p> : (
         <div className="list">
           {subs.map((s) => (
             <div className="card row-card" key={s._id}>
@@ -214,7 +214,7 @@ function Progress() {
           <h3>تقدمي</h3>
           <div className="stats">
             <div className="stat"><b>{sum.totalPages}</b><span>صفحة محفوظة</span></div>
-            <div className="stat"><b>{sum.monthPages}</b><span>صفحة الشهر ده</span></div>
+            <div className="stat"><b>{sum.monthPages}</b><span>صفحات هذا الشهر</span></div>
             <div className="stat"><b>{sum.memorized}</b><span>سورة محفوظة</span></div>
             <div className="stat"><b>{sum.reports}</b><span>تقرير حصة</span></div>
           </div>
@@ -229,7 +229,7 @@ function Progress() {
       )}
       <Memorization canEdit={false} />
       <h3>تقارير الحصص</h3>
-      {!entries.length && <p className="muted">لسه مفيش متابعة مسجلة.</p>}
+      {!entries.length && <p className="muted">لا توجد متابعة مسجلة بعد.</p>}
       <div className="list">
         {entries.map((p) => (
           <div className="card row-card" key={p._id}>

@@ -16,7 +16,7 @@ async function resolveStudent(req, res) {
   }
   const student = await User.findOne({ _id: studentId, role: 'student' }).select('_id name');
   if (!student) {
-    res.status(404).json({ message: 'الطالب مش موجود' });
+    res.status(404).json({ message: 'الطالب غير موجود' });
     return null;
   }
   return student;
@@ -42,7 +42,7 @@ router.get('/', async (req, res) => {
 router.put('/:surah', async (req, res) => {
   if (req.user.role === 'student') return res.status(403).json({ message: 'ليس لديك صلاحية' });
   const surah = Number(req.params.surah);
-  if (!Number.isInteger(surah) || surah < 1 || surah > 114) return res.status(400).json({ message: 'رقم السورة غلط' });
+  if (!Number.isInteger(surah) || surah < 1 || surah > 114) return res.status(400).json({ message: 'رقم السورة غير صحيح' });
   const student = await resolveStudent(req, res);
   if (!student) return;
   const { status } = req.body || {};
@@ -50,7 +50,7 @@ router.put('/:surah', async (req, res) => {
     await SurahMemo.deleteOne({ student: student._id, surah });
     return res.json({ ok: true, item: null });
   }
-  if (!['learning', 'memorized'].includes(status)) return res.status(400).json({ message: 'الحالة غلط' });
+  if (!['learning', 'memorized'].includes(status)) return res.status(400).json({ message: 'الحالة غير صحيحة' });
   const today = todayTz();
   const memo = (await SurahMemo.findOne({ student: student._id, surah })) || new SurahMemo({ student: student._id, surah });
   memo.status = status;
@@ -66,11 +66,11 @@ router.put('/:surah', async (req, res) => {
 // "Revised today": the teacher, or the student for their own surahs.
 router.post('/:surah/revised', async (req, res) => {
   const surah = Number(req.params.surah);
-  if (!Number.isInteger(surah) || surah < 1 || surah > 114) return res.status(400).json({ message: 'رقم السورة غلط' });
+  if (!Number.isInteger(surah) || surah < 1 || surah > 114) return res.status(400).json({ message: 'رقم السورة غير صحيح' });
   const student = await resolveStudent(req, res);
   if (!student) return;
   const memo = await SurahMemo.findOne({ student: student._id, surah });
-  if (!memo || memo.status !== 'memorized') return res.status(400).json({ message: 'السورة دي مش متحفظة لسه' });
+  if (!memo || memo.status !== 'memorized') return res.status(400).json({ message: 'هذه السورة غير محفوظة بعد' });
   memo.lastRevisedAt = todayTz();
   await memo.save();
   res.json({ ok: true, item: decorate(memo) });

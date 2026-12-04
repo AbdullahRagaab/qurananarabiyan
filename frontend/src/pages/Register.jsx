@@ -32,7 +32,7 @@ export default function Register() {
       <div className="center-screen">
         <div className="card auth-card">
           <h1>تم استلام طلبك</h1>
-          <div className="info-note">حسابك مستني موافقة الإدارة. هتقدر تدخل أول ما يوافقوا عليه.</div>
+          <div className="info-note">حسابك بانتظار موافقة الإدارة. هتقدر تدخل أول ما يوافقوا عليه.</div>
           <p className="muted"><Link to="/login">رجوع لتسجيل الدخول</Link></p>
         </div>
       </div>
@@ -46,34 +46,34 @@ export default function Register() {
         <label>الاسم
           <input value={form.name} onChange={set('name')} required />
         </label>
-        <label>الإيميل
+        <label>البريد الإلكتروني
           <input type="email" value={form.email} onChange={set('email')} required dir="ltr" />
         </label>
-        <label>رقم الواتساب
+        <label>رقم واتساب
           <input value={form.phone} onChange={set('phone')} placeholder="01xxxxxxxxx" dir="ltr" />
         </label>
-        <label>السن
+        <label>العمر
           <input type="number" min="3" max="100" value={form.age} onChange={set('age')} required dir="ltr" />
         </label>
         <label>مستوى الطالب في القرآن
           <select value={form.quranLevel} onChange={set('quranLevel')} required>
-            <option value="">اختار</option>
+            <option value="">اختر</option>
             <option value="beginner">مبتدئ</option>
             <option value="intermediate">متوسط</option>
             <option value="advanced">متقدم</option>
           </select>
         </label>
-        <label>عرفت الأكاديمية منين؟
+        <label>كيف عرفت الأكاديمية؟
           <input value={form.heardFrom} onChange={set('heardFrom')} required placeholder="صديق، فيسبوك، واتساب..." />
         </label>
         <label>ملاحظات (اختياري)
           <textarea value={form.notes} onChange={set('notes')} rows={3} maxLength={1000} />
         </label>
-        <label>كلمة السر
+        <label>كلمة المرور
           <input type="password" value={form.password} onChange={set('password')} required minLength={6} dir="ltr" />
         </label>
         {error && <div className="error">{error}</div>}
-        <button className="btn primary" disabled={busy}>{busy ? 'لحظة...' : 'تسجيل'}</button>
+        <button className="btn primary" disabled={busy}>{busy ? 'لحظة من فضلك...' : 'تسجيل'}</button>
         <p className="muted">عندك حساب؟ <Link to="/login">سجّل الدخول</Link></p>
       </form>
     </div>

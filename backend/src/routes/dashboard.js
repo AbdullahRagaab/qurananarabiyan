@@ -45,7 +45,7 @@ router.get('/', authRequired, requireRole('admin'), async (req, res) => {
     });
   } catch (e) {
     console.error('[dashboard]', e.message);
-    res.status(500).json({ message: 'حصل خطأ' });
+    res.status(500).json({ message: 'حدث خطأ' });
   }
 });
 

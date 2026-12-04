@@ -25,13 +25,13 @@ export default function NotifyCard() {
         await disablePush();
         await api('/api/notifications/unsubscribe', { method: 'POST', body: {} }).catch(() => {});
         setSubscribed(false);
-        setMsg('اتقفلت الإشعارات على الجهاز ده.');
+        setMsg('تم إيقاف الإشعارات على هذا الجهاز.');
       } else {
         const cfg = await api('/api/notifications/public-key');
         const sub = await enablePush(cfg.publicKey);
         await api('/api/notifications/subscribe', { method: 'POST', body: { subscription: sub.toJSON() } });
         setSubscribed(true);
-        setMsg('الإشعارات اتفعّلت على الجهاز ده.');
+        setMsg('تم تفعيل الإشعارات على هذا الجهاز.');
         const me = await api('/api/notifications/me');
         setState(me);
       }
@@ -48,7 +48,7 @@ export default function NotifyCard() {
       const next = !state.emailNotifications;
       await api('/api/notifications/me', { method: 'PATCH', body: { emailNotifications: next } });
       setState({ ...state, emailNotifications: next });
-      setMsg(next ? 'إشعارات الإيميل اتفعّلت.' : 'إشعارات الإيميل اتقفلت.');
+      setMsg(next ? 'تم تفعيل إشعارات البريد الإلكتروني.' : 'تم إيقاف إشعارات البريد الإلكتروني.');
     } catch (e) {
       setError(e.message);
     } finally {
@@ -63,9 +63,9 @@ export default function NotifyCard() {
     try {
       const d = await api('/api/notifications/test', { method: 'POST', body: {} });
       const parts = [];
-      if (d.result.push) parts.push(`إشعار موبايل (${d.result.push})`);
-      if (d.result.email === 'sent') parts.push('إيميل');
-      setMsg(parts.length ? `اتبعت: ${parts.join(' + ')}. شوف الإشعار أو الإيميل.` : 'مفيش قناة وصلت - اتأكد من الإعدادات.');
+      if (d.result.push) parts.push(`إشعار على الهاتف (${d.result.push})`);
+      if (d.result.email === 'sent') parts.push('بريد إلكتروني');
+      setMsg(parts.length ? `تم الإرسال: ${parts.join(' + ')}. تحقق من الإشعار أو البريد الإلكتروني.` : 'لم تصل أي قناة، تحقق من الإعدادات.');
     } catch (e) {
       setError(e.message);
     } finally {
@@ -79,35 +79,35 @@ export default function NotifyCard() {
     <div className="card notify-card">
       <h3>الإشعارات</h3>
       <p className="muted">
-        {state.mailConfigured ? 'هنبعتلك إيميل وإشعار على الموبايل' : 'هنبعتلك إشعار على الموبايل'} قبل الحصة، ولو الاشتراك اتأكد أو اترفض.
+        {state.mailConfigured ? 'سنرسل لك بريدًا إلكترونيًا وإشعارًا على الهاتف' : 'سنرسل لك إشعارًا على الهاتف'} قبل موعد الحصة، وعند تأكيد الاشتراك أو رفضه.
       </p>
 
-      {!pushSupported() && <div className="info-note">المتصفح ده مش بيدعم إشعارات الموبايل. الإيميل مش متاح دلوقتي، فجرّب متصفح تاني.</div>}
+      {!pushSupported() && <div className="info-note">هذا المتصفح لا يدعم إشعارات الهاتف. والبريد الإلكتروني غير متاح حاليًا، فجرّب متصفحًا آخر.</div>}
       {iosNeedsInstall && (
         <div className="info-note">
-          على الآيفون: من سفاري اضغط زر المشاركة ثم "إضافة إلى الشاشة الرئيسية"، وبعدين افتح الموقع من الأيقونة وفعّل الإشعارات.
+          على الآيفون: من سفاري اضغط زر المشاركة ثم "إضافة إلى الشاشة الرئيسية"، ثم افتح الموقع من الأيقونة وفعّل الإشعارات.
         </div>
       )}
 
       <div className="notify-rows">
         <div className="notify-row">
           <div>
-            <b>إشعارات الموبايل</b>
-            <span className="muted">{subscribed ? 'مفعّلة على الجهاز ده' : state.devices ? `مفعّلة على ${state.devices} جهاز` : 'مقفولة'}</span>
+            <b>إشعارات الهاتف</b>
+            <span className="muted">{subscribed ? 'مفعّلة على هذا الجهاز' : state.devices ? `مفعّلة على ${state.devices} جهاز` : 'متوقفة'}</span>
           </div>
           <button className={`btn small ${subscribed ? '' : 'primary'}`} onClick={togglePush} disabled={!pushSupported() || busy === 'push'}>
-            {busy === 'push' ? 'لحظة...' : subscribed ? 'إيقاف على الجهاز ده' : 'تفعيل الإشعارات'}
+            {busy === 'push' ? 'لحظة من فضلك...' : subscribed ? 'إيقاف على هذا الجهاز' : 'تفعيل الإشعارات'}
           </button>
         </div>
         <div className="notify-row">
           <div>
-            <b>إشعارات الإيميل</b>
+            <b>إشعارات البريد الإلكتروني</b>
             <span className="muted">
-              {!state.mailConfigured ? 'مش متاحة دلوقتي - الإشعارات بتوصل على الموبايل' : state.emailNotifications ? `مفعّلة على ${state.email || 'إيميلك'}` : 'مقفولة'}
+              {!state.mailConfigured ? 'غير متاح حاليًا - تصل الإشعارات على الهاتف' : state.emailNotifications ? `مفعّلة على ${state.email || 'بريدك الإلكتروني'}` : 'متوقفة'}
             </span>
           </div>
           <button className="btn small" onClick={toggleEmail} disabled={busy === 'email' || !state.mailConfigured}>
-            {state.emailNotifications ? 'إيقاف الإيميل' : 'تفعيل الإيميل'}
+            {state.emailNotifications ? 'إيقاف البريد الإلكتروني' : 'تفعيل البريد الإلكتروني'}
           </button>
         </div>
       </div>
@@ -115,7 +115,7 @@ export default function NotifyCard() {
       {msg && <div className="success">{msg}</div>}
       {error && <div className="error">{error}</div>}
       <button className="btn small" onClick={sendTest} disabled={busy === 'test'}>
-        {busy === 'test' ? 'جاري الإرسال...' : 'ابعت إشعار تجريبي'}
+        {busy === 'test' ? 'جارٍ الإرسال...' : 'إرسال إشعار تجريبي'}
       </button>
     </div>
   );

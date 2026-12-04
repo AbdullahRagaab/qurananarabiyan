@@ -50,22 +50,22 @@ export default function PaymentReview({ sub, onClose, onReview }) {
 
         {mismatch && (
           <div className="warn">
-            تنبيه: المبلغ اللي الطالب كتبه ({sub.amount} جنيه) مش مطابق لسعر الباقة
+            تنبيه: المبلغ الذي كتبه الطالب ({sub.amount} جنيه) غير مطابق لسعر الباقة
             {expected != null ? ` (${expected} جنيه)` : ''}. راجع التحويل قبل التأكيد.
           </div>
         )}
         {expected == null && (
-          <div className="info-note">سعر الباقة "{sub.plan}" مش متسجل، فمفيش مطابقة مبلغ تلقائية.</div>
+          <div className="info-note">سعر الباقة "{sub.plan}" غير مسجل، فلا تتم مطابقة المبلغ تلقائيًا.</div>
         )}
 
         <div className="review-grid">
           <div className="review-shot">
             {shot ? (
-              <img src={shot} alt="سكرين شوت التحويل" onClick={() => window.open(shot, '_blank')} />
+              <img src={shot} alt="لقطة شاشة التحويل" onClick={() => window.open(shot, '_blank')} />
             ) : sub.hasReceipt ? (
-              <p className="muted">{shotError || 'جاري تحميل الصورة...'}</p>
+              <p className="muted">{shotError || 'جارٍ تحميل الصورة...'}</p>
             ) : (
-              <p className="muted">مفيش صورة مرفقة.</p>
+              <p className="muted">لا توجد صورة مرفقة.</p>
             )}
             {shot && (
               <button className="btn small" onClick={() => window.open(shot, '_blank')}>فتح الصورة بحجم كامل</button>
@@ -88,15 +88,15 @@ export default function PaymentReview({ sub, onClose, onReview }) {
 
         {sub.status === 'pending' ? (
           <>
-            <label>ملاحظة (بتظهر للطالب لو رفضت)
+            <label>ملاحظة (تظهر للطالب عند الرفض)
               <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="مثال: المبلغ ناقص 50 جنيه" />
             </label>
             <div className="btn-row">
               <button className="btn primary" disabled={!!busy} onClick={() => act('confirmed')}>
-                {busy === 'confirmed' ? 'جاري التأكيد...' : 'تأكيد الاشتراك'}
+                {busy === 'confirmed' ? 'جارٍ التأكيد...' : 'تأكيد الاشتراك'}
               </button>
               <button className="btn danger" disabled={!!busy} onClick={() => act('rejected')}>
-                {busy === 'rejected' ? 'جاري الرفض...' : 'رفض'}
+                {busy === 'rejected' ? 'جارٍ الرفض...' : 'رفض'}
               </button>
             </div>
           </>

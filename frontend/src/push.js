@@ -39,10 +39,10 @@ export async function getSubscription() {
 }
 
 export async function enablePush(publicKey) {
-  if (!pushSupported()) throw new Error('المتصفح ده مش بيدعم الإشعارات');
-  if (!publicKey) throw new Error('الإشعارات مش متظبطة على السيرفر لسه');
+  if (!pushSupported()) throw new Error('هذا المتصفح لا يدعم الإشعارات');
+  if (!publicKey) throw new Error('الإشعارات غير مفعّلة على الخادم بعد');
   const permission = await Notification.requestPermission();
-  if (permission !== 'granted') throw new Error('لازم تسمح بالإشعارات من إعدادات المتصفح');
+  if (permission !== 'granted') throw new Error('يجب السماح بالإشعارات من إعدادات المتصفح');
   const reg = (await navigator.serviceWorker.getRegistration()) || (await registerServiceWorker());
   await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();

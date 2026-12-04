@@ -17,7 +17,7 @@ router.get('/monthly', async (req, res) => {
     return res.status(400).json({ message: 'حدّد الطالب والشهر (YYYY-MM)' });
   }
   const student = await User.findOne({ _id: studentId, role: 'student' }).select('name email phone').populate('teacher', 'name');
-  if (!student) return res.status(404).json({ message: 'الطالب مش موجود' });
+  if (!student) return res.status(404).json({ message: 'الطالب غير موجود' });
 
   const [sessions, progress, subscription] = await Promise.all([
     Session.find({ date: { $regex: `^${month}` }, $or: [{ students: studentId }, { students: { $size: 0 } }] })

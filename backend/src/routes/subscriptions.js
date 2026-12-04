@@ -15,19 +15,19 @@ router.post('/', requireRole('student'), async (req, res) => {
   try {
     const { month, plan, amount, method, screenshot, senderNumber, paidAt, reference } = req.body || {};
     if (!month || !amount || !method || !screenshot) {
-      return res.status(400).json({ message: 'الشهر والمبلغ وطريقة الدفع وسكرين شوت التحويل مطلوبين' });
+      return res.status(400).json({ message: 'الشهر والمبلغ وطريقة الدفع ولقطة شاشة التحويل مطلوبة' });
     }
     if (!['vodafone_cash', 'instapay'].includes(method)) {
-      return res.status(400).json({ message: 'طريقة الدفع غلط' });
+      return res.status(400).json({ message: 'طريقة الدفع غير صحيحة' });
     }
     if (typeof screenshot !== 'string' || !screenshot.startsWith('data:image/')) {
-      return res.status(400).json({ message: 'السكرين شوت لازم تكون صورة' });
+      return res.status(400).json({ message: 'لقطة الشاشة يجب أن تكون صورة' });
     }
     if (screenshot.length > 2_500_000) {
-      return res.status(400).json({ message: 'الصورة كبيرة، جرّب صورة تانية' });
+      return res.status(400).json({ message: 'الصورة كبيرة، جرّب صورة أخرى' });
     }
     const existing = await Subscription.findOne({ student: req.user._id, month });
-    if (existing) return res.status(409).json({ message: 'في اشتراك مسجل للشهر ده بالفعل' });
+    if (existing) return res.status(409).json({ message: 'يوجد اشتراك مسجل لهذا الشهر بالفعل' });
 
     const planName = (plan || 'شهري').trim();
     const prices = await getPlanPrices();
@@ -57,13 +57,13 @@ router.post('/', requireRole('student'), async (req, res) => {
     const admins = await User.find({ role: 'admin', active: true }).select('name email emailNotifications');
     for (const admin of admins) {
       await notifyUser(admin, {
-        title: 'اشتراك جديد محتاج مراجعة',
+        title: 'اشتراك جديد يحتاج إلى مراجعة',
         body: `${req.user.name} - ${amountNum} جنيه - ${methodAr[method] || method}`,
         url: '/',
-        emailSubject: `اشتراك جديد محتاج مراجعة: ${req.user.name} (${amountNum} جنيه)`,
+        emailSubject: `اشتراك جديد يحتاج إلى مراجعة: ${req.user.name} (${amountNum} جنيه)`,
         emailHtml: emailShell({
-          title: 'اشتراك جديد محتاج مراجعة',
-          intro: 'في تحويل جديد مستني تأكيدك من لوحة الإدارة.',
+          title: 'اشتراك جديد يحتاج إلى مراجعة',
+          intro: 'يوجد تحويل جديد بانتظار تأكيدك من لوحة الإدارة.',
           rows: [
             { label: 'الطالب', value: req.user.name },
             { label: 'الشهر', value: month },
@@ -82,7 +82,7 @@ router.post('/', requireRole('student'), async (req, res) => {
     res.status(201).json({ subscription: publicSub(sub), uploaded: upload.ok, uploadSkipped: Boolean(upload.skipped) });
   } catch (e) {
     console.error('[subscriptions] create failed:', e.message);
-    res.status(500).json({ message: 'حصل خطأ' });
+    res.status(500).json({ message: 'حدث خطأ' });
   }
 });
 
@@ -101,7 +101,7 @@ router.get('/:id/receipt', async (req, res) => {
   const sub = await Subscription.findById(req.params.id).select(
     'student receiptPublicId screenshot screenshotUrl'
   );
-  if (!sub) return res.status(404).json({ message: 'الاشتراك مش موجود' });
+  if (!sub) return res.status(404).json({ message: 'الاشتراك غير موجود' });
   const owns = String(sub.student) === String(req.user._id);
   if (!owns && req.user.role !== 'admin') return res.status(403).json({ message: 'ليس لديك صلاحية' });
 
@@ -110,17 +110,17 @@ router.get('/:id/receipt', async (req, res) => {
 
   if (sub.receiptPublicId) {
     const url = receiptSignedUrl(sub.receiptPublicId, 300);
-    if (!url) return res.status(503).json({ message: 'التخزين مش متاح دلوقتي' });
+    if (!url) return res.status(503).json({ message: 'التخزين غير متاح حاليًا' });
     return res.redirect(302, url);
   }
   if (sub.screenshot && sub.screenshot.startsWith('data:image/')) {
     const m = sub.screenshot.match(/^data:(image\/[a-z0-9.+-]+);base64,([\s\S]+)$/i);
-    if (!m) return res.status(500).json({ message: 'الصورة مش سليمة' });
+    if (!m) return res.status(500).json({ message: 'الصورة غير سليمة' });
     res.set('Content-Type', m[1]);
     return res.send(Buffer.from(m[2], 'base64'));
   }
   if (sub.screenshotUrl) return res.redirect(302, sub.screenshotUrl); // legacy public upload
-  return res.status(404).json({ message: 'مفيش صورة مرفقة' });
+  return res.status(404).json({ message: 'لا توجد صورة مرفقة' });
 });
 
 router.get('/mine', requireRole('student'), async (req, res) => {
@@ -141,10 +141,10 @@ router.get('/', requireRole('admin'), async (req, res) => {
 router.patch('/:id', requireRole('admin'), async (req, res) => {
   const { status, adminNote } = req.body || {};
   if (!['confirmed', 'rejected'].includes(status)) {
-    return res.status(400).json({ message: 'الحالة لازم تكون confirmed أو rejected' });
+    return res.status(400).json({ message: 'يجب أن تكون الحالة confirmed أو rejected' });
   }
   const sub = await Subscription.findById(req.params.id);
-  if (!sub) return res.status(404).json({ message: 'الاشتراك مش موجود' });
+  if (!sub) return res.status(404).json({ message: 'الاشتراك غير موجود' });
   sub.status = status;
   sub.adminNote = adminNote || '';
   sub.reviewedBy = req.user._id;
@@ -155,19 +155,19 @@ router.patch('/:id', requireRole('admin'), async (req, res) => {
   if (full.student) {
     const confirmed = status === 'confirmed';
     await notifyUser(full.student, {
-      title: confirmed ? 'تم تأكيد اشتراكك' : 'اشتراكك اترفض',
+      title: confirmed ? 'تم تأكيد اشتراكك' : 'تم رفض اشتراكك',
       body: confirmed
-        ? `اشتراك شهر ${sub.month} اتأكد. شكراً لك.`
-        : `اشتراك شهر ${sub.month} اترفض. ${adminNote ? 'السبب: ' + adminNote : 'كلم الإدارة.'}`,
+        ? `تم تأكيد اشتراك شهر ${sub.month}. شكرًا لك.`
+        : `تم رفض اشتراك شهر ${sub.month}. ${adminNote ? 'السبب: ' + adminNote : 'تواصل مع الإدارة.'}`,
       url: '/',
       emailSubject: confirmed
         ? `تم تأكيد اشتراك شهر ${sub.month}`
-        : `اشتراك شهر ${sub.month} محتاج مراجعة`,
+        : `اشتراك شهر ${sub.month} يحتاج إلى مراجعة`,
       emailHtml: emailShell({
-        title: confirmed ? 'تم تأكيد اشتراكك' : 'اشتراكك اترفض',
+        title: confirmed ? 'تم تأكيد اشتراكك' : 'تم رفض اشتراكك',
         intro: confirmed
           ? `السلام عليكم ${full.student.name}، تم تأكيد اشتراك شهر ${sub.month}.`
-          : `السلام عليكم ${full.student.name}، اشتراك شهر ${sub.month} اترفض.`,
+          : `السلام عليكم ${full.student.name}، تم رفض اشتراك شهر ${sub.month}.`,
         rows: [
           { label: 'الشهر', value: sub.month },
           { label: 'المبلغ', value: `${sub.amount} جنيه` },
@@ -175,7 +175,7 @@ router.patch('/:id', requireRole('admin'), async (req, res) => {
           ...(adminNote ? [{ label: 'ملاحظة الإدارة', value: adminNote }] : []),
         ],
         ctaUrl: siteUrl('/'),
-        ctaText: 'افتح الموقع',
+        ctaText: 'فتح الموقع',
       }),
     });
   }
