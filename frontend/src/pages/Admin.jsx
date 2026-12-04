@@ -300,6 +300,8 @@ function Sessions() {
   );
 }
 
+const levelAr = { beginner: 'مبتدئ', intermediate: 'متوسط', advanced: 'متقدم' };
+
 function Registrations({ onChange }) {
   const [list, setList] = useState([]);
   const [error, setError] = useState('');
@@ -335,12 +337,110 @@ function Registrations({ onChange }) {
             <div className="row-main">
               <strong>{u.name} <span className="badge scheduled">مستني موافقة</span></strong>
               <span className="muted" dir="ltr">{u.email}{u.phone ? ` - ${u.phone}` : ''}</span>
+              <span>السن: {u.age || '-'} | المستوى: {levelAr[u.quranLevel] || '-'}</span>
+              <span>عرف الأكاديمية من: {u.heardFrom || '-'}</span>
+              {u.regNotes && <span className="muted">ملاحظات: {u.regNotes}</span>}
               <span className="muted">سجّل: {new Date(u.createdAt).toLocaleString('ar-EG')}</span>
             </div>
             <div className="row-side">
               <button className="btn small primary" onClick={() => decide(u, 'approved')}>موافقة</button>
               <button className="btn small danger" onClick={() => decide(u, 'rejected')}>رفض</button>
             </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Stat({ label, value, tone }) {
+  return (
+    <div className="stat" style={tone ? { borderColor: tone } : undefined}>
+      <b>{value}</b>
+      <span>{label}</span>
+    </div>
+  );
+}
+
+function Dashboard() {
+  const [d, setD] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    api('/api/dashboard').then(setD).catch((e) => setError(e.message));
+  }, []);
+  if (error) return <div className="error">{error}</div>;
+  if (!d) return <p className="muted">جاري التحميل...</p>;
+  const fmt = (n) => Number(n || 0).toLocaleString('en-US');
+  return (
+    <div>
+      <h3>نظرة عامة - شهر {d.month}</h3>
+      <div className="stats">
+        <Stat label="طلبات تسجيل مستنية" value={d.requests.pending} tone={d.requests.pending ? '#d97706' : undefined} />
+        <Stat label="مدفوعات تحت المراجعة" value={d.money.pendingPayments} tone={d.money.pendingPayments ? '#d97706' : undefined} />
+        <Stat label="طلاب (مفعّلين)" value={d.people.activeStudents} />
+        <Stat label="معلمين" value={d.people.teachers} />
+        <Stat label="طلاب من غير معلم" value={d.people.unassignedStudents} />
+      </div>
+      <div className="stats">
+        <Stat label="إيراد الشهر (مؤكد)" value={fmt(d.money.revenueThisMonth)} />
+        <Stat label="طلاب دافعين الشهر ده" value={d.money.paidStudents} />
+        <Stat label="طلاب لسه ما دفعوش" value={d.money.unpaidStudents} />
+      </div>
+      <div className="stats">
+        <Stat label="حصص النهارده" value={d.classes.today} />
+        <Stat label="حصص جاية" value={d.classes.scheduled} />
+        <Stat label="حصص تمت" value={d.classes.done} />
+        <Stat label="حصص ملغية" value={d.classes.cancelled} />
+      </div>
+
+      <h3>حصص الأسبوع الجاي</h3>
+      {d.classes.upcoming.length === 0 && <p className="muted">مفيش حصص في الأسبوع الجاي.</p>}
+      <div className="list">
+        {d.classes.upcoming.map((s) => (
+          <div className="card row-card" key={s._id}>
+            <div className="row-main">
+              <strong>{s.title}</strong>
+              <span className="muted">{s.date} - {s.time} | المعلم: {s.teacher || '-'} | طلاب: {s.students}</span>
+            </div>
+            <div className="row-side">{!s.hasMeet && <span className="badge cancelled">من غير لينك ميت</span>}</div>
+          </div>
+        ))}
+      </div>
+
+      <h3>طلبات تسجيل جديدة</h3>
+      {d.requests.latest.length === 0 && <p className="muted">مفيش طلبات.</p>}
+      <div className="list">
+        {d.requests.latest.map((u) => (
+          <div className="card row-card" key={u._id}>
+            <div className="row-main">
+              <strong>{u.name}</strong>
+              <span className="muted">سن {u.age || '-'} | {levelAr[u.quranLevel] || '-'} | {u.phone || '-'}</span>
+            </div>
+            <div className="row-side"><span className="badge scheduled">مستني موافقة</span></div>
+          </div>
+        ))}
+      </div>
+
+      <h3>مدفوعات تحت المراجعة</h3>
+      {d.money.latestPending.length === 0 && <p className="muted">مفيش مدفوعات مستنية.</p>}
+      <div className="list">
+        {d.money.latestPending.map((s) => (
+          <div className="card row-card" key={s._id}>
+            <div className="row-main">
+              <strong>{s.student?.name || '-'}</strong>
+              <span className="muted">شهر {s.month} | {fmt(s.amount)} | {s.method === 'instapay' ? 'إنستاباي' : 'فودافون كاش'}</span>
+            </div>
+            <div className="row-side"><span className="badge pending">مستني مراجعة</span></div>
+          </div>
+        ))}
+      </div>
+
+      <h3>طلاب ما دفعوش الشهر ده</h3>
+      {d.money.unpaidList.length === 0 && <p className="muted">الكل دافع.</p>}
+      <div className="list">
+        {d.money.unpaidList.map((u) => (
+          <div className="card row-card" key={u._id}>
+            <div className="row-main"><strong>{u.name}</strong><span className="muted" dir="ltr">{u.phone || ''}</span></div>
           </div>
         ))}
       </div>
@@ -355,6 +455,7 @@ export default function Admin() {
   }, []);
   return (
     <Tabs tabs={[
+      { label: 'الرئيسية', content: <Dashboard /> },
       { label: pendingCount ? `طلبات التسجيل (${pendingCount})` : 'طلبات التسجيل', content: <Registrations onChange={setPendingCount} /> },
       { label: 'المدفوعات', content: <Payments /> },
       { label: 'المستخدمون', content: <Users /> },

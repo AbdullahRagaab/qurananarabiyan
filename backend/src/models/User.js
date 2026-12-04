@@ -11,6 +11,11 @@ const userSchema = new mongoose.Schema(
     active: { type: Boolean, default: true },
     // Self-registered students wait for the admin. Accounts created before this field existed count as approved.
     approval: { type: String, enum: ['approved', 'pending', 'rejected'], default: 'approved' },
+    // Registration answers (shown to the admin before approving).
+    age: { type: Number, default: null },
+    quranLevel: { type: String, enum: ['', 'beginner', 'intermediate', 'advanced'], default: '' },
+    heardFrom: { type: String, trim: true, default: '' },
+    regNotes: { type: String, trim: true, default: '' },
     // Email notifications on/off (push devices are tracked separately).
     emailNotifications: { type: Boolean, default: true },
   },
