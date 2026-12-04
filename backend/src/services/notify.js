@@ -16,7 +16,7 @@ export function emailShell({ title, intro, rows = [], ctaUrl, ctaText }) {
     )
     .join('');
   const cta = ctaUrl
-    ? `<p style="margin:22px 0 0"><a href="${ctaUrl}" style="background:#14532d;color:#fff;text-decoration:none;padding:11px 22px;border-radius:8px;display:inline-block;font-weight:700">${ctaText || 'افتح الموقع'}</a></p>`
+    ? `<p style="margin:22px 0 0"><a href="${ctaUrl}" style="background:#14532d;color:#fff;text-decoration:none;padding:11px 22px;border-radius:8px;display:inline-block;font-weight:700">${ctaText || 'فتح الموقع'}</a></p>`
     : '';
   return `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;background:#f4f6f4;padding:24px">
   <div style="max-width:520px;margin:0 auto;background:#fff;border-radius:12px;padding:24px;border:1px solid #e5e7eb">

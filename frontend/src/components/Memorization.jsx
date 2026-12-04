@@ -48,7 +48,7 @@ export default function Memorization({ studentId, canEdit }) {
       {canEdit && (
         <div className="btn-row" style={{ margin: '8px 0' }}>
           <select value={add.surah} onChange={(e) => setAdd({ ...add, surah: e.target.value })}>
-            <option value="">اختار سورة</option>
+            <option value="">اختر سورة</option>
             {surahs.map((s) => <option key={s.i} value={s.i}>{s.i}. {s.name}</option>)}
           </select>
           <select value={add.status} onChange={(e) => setAdd({ ...add, status: e.target.value })}>
@@ -58,21 +58,21 @@ export default function Memorization({ studentId, canEdit }) {
           <button className="btn small primary" disabled={!add.surah} onClick={() => { call(add.surah, 'PUT', { status: add.status }); setAdd({ ...add, surah: '' }); }}>إضافة</button>
         </div>
       )}
-      {!items.length && <p className="muted">مفيش سور مسجلة لسه.</p>}
+      {!items.length && <p className="muted">لا توجد سور مسجلة بعد.</p>}
       <div className="list">
         {items.map((it) => (
           <div className="card row-card" key={it.surah} data-surah={it.surah}>
             <div className="row-main">
               <strong>سورة {it.name}</strong>
               <span className="muted">
-                {it.status === 'memorized' ? `اتحفظت ${it.memorizedAt ? fmtDate(it.memorizedAt) : ''}` : 'قيد الحفظ'}
+                {it.status === 'memorized' ? `حُفظت ${it.memorizedAt ? fmtDate(it.memorizedAt) : ''}` : 'قيد الحفظ'}
                 {it.lastRevisedAt ? ` - آخر مراجعة ${fmtDate(it.lastRevisedAt)}` : ''}
               </span>
             </div>
             <div className="row-side">
               {it.due ? <span className="badge pending">تحتاج مراجعة</span>
                 : <span className={`badge ${it.status === 'memorized' ? 'done' : ''}`}>{it.status === 'memorized' ? 'محفوظة' : 'قيد الحفظ'}</span>}
-              {it.status === 'memorized' && <button className="btn small" onClick={() => call(`${it.surah}/revised`, 'POST', {})}>راجعتها النهاردة</button>}
+              {it.status === 'memorized' && <button className="btn small" onClick={() => call(`${it.surah}/revised`, 'POST', {})}>تمت مراجعتها اليوم</button>}
               {canEdit && it.status === 'learning' && <button className="btn small" onClick={() => call(it.surah, 'PUT', { status: 'memorized' })}>تم الحفظ</button>}
               {canEdit && <button className="btn small danger" onClick={() => call(it.surah, 'PUT', { status: 'none' })}>حذف</button>}
             </div>

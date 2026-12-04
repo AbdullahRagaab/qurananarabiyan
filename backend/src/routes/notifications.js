@@ -34,7 +34,7 @@ router.post('/subscribe', authRequired, async (req, res) => {
     res.status(201).json({ ok: true, devices });
   } catch (e) {
     console.error('[push] subscribe failed:', e.message);
-    res.status(500).json({ message: 'حصل خطأ في تفعيل الإشعارات' });
+    res.status(500).json({ message: 'حدث خطأ في تفعيل الإشعارات' });
   }
 });
 
@@ -68,7 +68,7 @@ router.patch('/me', authRequired, async (req, res) => {
 router.post('/test', authRequired, async (req, res) => {
   const result = await notifyUser(req.user, {
     title: 'اختبار إشعارات أكاديمية القرآن',
-    body: `إشعار تجريبي لـ ${req.user.name} - لو وصل، الإشعارات شغالة.`,
+    body: `إشعار تجريبي إلى ${req.user.name}. إذا وصلك هذا الإشعار فالإشعارات تعمل.`,
     url: '/',
     emailSubject: 'اختبار إشعارات أكاديمية القرآن',
   });

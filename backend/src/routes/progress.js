@@ -15,17 +15,17 @@ router.post('/', requireRole('teacher', 'admin'), async (req, res) => {
     const { studentId, date, type, surah, fromAyah, toAyah, grade, notes, sessionId, pages, surahNo } = req.body || {};
     if (!studentId || !date || !type) return res.status(400).json({ message: 'الطالب والتاريخ والنوع مطلوبين' });
     if (!['hifz', 'revision', 'tajweed', 'attendance'].includes(type)) {
-      return res.status(400).json({ message: 'نوع المتابعة غلط' });
+      return res.status(400).json({ message: 'نوع المتابعة غير صحيح' });
     }
     const student = await User.findOne({ _id: studentId, role: 'student' });
-    if (!student) return res.status(404).json({ message: 'الطالب مش موجود' });
+    if (!student) return res.status(404).json({ message: 'الطالب غير موجود' });
     const pagesNum = pages === '' || pages == null ? null : Number(pages);
     if (pagesNum != null && (!Number.isFinite(pagesNum) || pagesNum < 0 || pagesNum > 604)) {
-      return res.status(400).json({ message: 'عدد الصفحات غلط' });
+      return res.status(400).json({ message: 'عدد الصفحات غير صحيح' });
     }
     const surahNum = surahNo ? Number(surahNo) : null;
     if (surahNum != null && (!Number.isInteger(surahNum) || surahNum < 1 || surahNum > 114)) {
-      return res.status(400).json({ message: 'رقم السورة غلط' });
+      return res.status(400).json({ message: 'رقم السورة غير صحيح' });
     }
     const entry = await Progress.create({
       student: studentId, teacher: req.user._id, session: sessionId || null,
@@ -56,13 +56,13 @@ router.post('/', requireRole('teacher', 'admin'), async (req, res) => {
             ...(notes ? [{ label: 'ملاحظة المعلم', value: String(notes).replace(/[<>]/g, '') }] : []),
           ],
           ctaUrl: siteUrl('/'),
-          ctaText: 'شوف تقدمك',
+          ctaText: 'اطّلع على تقدمك',
         }),
       }).catch(() => {});
     }
     res.status(201).json({ progress: full });
   } catch (e) {
-    res.status(500).json({ message: 'حصل خطأ' });
+    res.status(500).json({ message: 'حدث خطأ' });
   }
 });
 

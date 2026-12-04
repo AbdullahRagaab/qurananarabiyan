@@ -27,7 +27,7 @@ function PlanPrices({ prices, onSaved }) {
     for (const r of rows) if (r.plan && r.price) planPrices[r.plan.trim()] = Number(r.price);
     try {
       const d = await api('/api/settings/plans', { method: 'PUT', body: { planPrices } });
-      setMsg('الأسعار اتحفظت.');
+      setMsg('تم حفظ الأسعار.');
       onSaved && onSaved(d.planPrices);
     } catch (e) {
       setError(e.message);
@@ -37,7 +37,7 @@ function PlanPrices({ prices, onSaved }) {
   return (
     <div className="card">
       <h3>أسعار الباقات</h3>
-      <p className="muted">الأدمن بيقارن بيها مبلغ التحويل، ولو مش مطابق بيظهر تنبيه في نافذة المراجعة.</p>
+      <p className="muted">تُقارَن بها مبالغ التحويل، وإذا لم يتطابق المبلغ يظهر تنبيه في نافذة المراجعة.</p>
       {rows.map((r, i) => (
         <div className="price-row" key={i}>
           <input placeholder="اسم الباقة" value={r.plan} onChange={(e) => setRow(i, 'plan', e.target.value)} />
@@ -98,7 +98,7 @@ function Payments() {
       {showPrices && <PlanPrices prices={prices} onSaved={(p) => { setPrices(p); load(); }} />}
       {error && <div className="error">{error}</div>}
       {msg && <div className="success">{msg}</div>}
-      {!subs.length && <p className="muted">مفيش اشتراكات هنا.</p>}
+      {!subs.length && <p className="muted">لا توجد اشتراكات هنا.</p>}
       <div className="list">
         {subs.map((s) => (
           <div className="card row-card" key={s._id}>
@@ -107,7 +107,7 @@ function Payments() {
               <span className="muted">{s.amount} جنيه - {methodAr[s.method]} - {s.plan}</span>
               <span className="muted" dir="ltr">{s.student?.phone || s.student?.email}</span>
               <span className="muted">{s.createdAt ? fmtDateTime(s.createdAt) : ''}</span>
-              {s.amountMatches === false && <span className="badge rejected">المبلغ مش مطابق</span>}
+              {s.amountMatches === false && <span className="badge rejected">المبلغ غير مطابق</span>}
               <span className={`badge ${s.status}`}>{subStatusAr[s.status]}</span>
             </div>
             <div className="row-side">
@@ -127,6 +127,9 @@ function Users() {
   const [form, setForm] = useState({ name: '', email: '', password: '', phone: '', role: 'teacher', teacherId: '' });
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
+  const [q, setQ] = useState('');
+  const [roleF, setRoleF] = useState('');
+  const [statusF, setStatusF] = useState('');
 
   const load = useCallback(() => {
     api('/api/users').then((d) => {
@@ -164,7 +167,7 @@ function Users() {
   }
 
   async function remove(u) {
-    if (!window.confirm(`متأكد إنك عايز تمسح ${u.name}؟`)) return;
+    if (!window.confirm(`هل تريد حذف ${u.name}؟`)) return;
     try {
       await api(`/api/users/${u._id}`, { method: 'DELETE' });
       load();
@@ -199,19 +202,19 @@ function Users() {
           <label>الاسم
             <input value={form.name} onChange={set('name')} required />
           </label>
-          <label>الإيميل
+          <label>البريد الإلكتروني
             <input type="email" value={form.email} onChange={set('email')} required dir="ltr" />
           </label>
-          <label>كلمة السر
+          <label>كلمة المرور
             <input value={form.password} onChange={set('password')} required minLength={6} dir="ltr" />
           </label>
-          <label>رقم الواتساب
+          <label>رقم واتساب
             <input value={form.phone} onChange={set('phone')} dir="ltr" />
           </label>
           {form.role === 'student' && (
             <label>المعلم المسؤول
               <select value={form.teacherId} onChange={set('teacherId')}>
-                <option value="">من غير</option>
+                <option value="">بدون</option>
                 {teachers.map((t) => <option key={t._id} value={t._id}>{t.name}</option>)}
               </select>
             </label>
@@ -223,35 +226,73 @@ function Users() {
       </form>
 
       <h3>المستخدمون</h3>
-      <div className="list">
-        {users.map((u) => (
-          <div className="card row-card" key={u._id}>
-            <div className="row-main">
-              <strong>{u.name} <span className="badge role">{roleAr[u.role]}</span></strong>
-              <span className="muted" dir="ltr">{u.email}{u.phone ? ` - ${u.phone}` : ''}</span>
-              {u.role === 'student' && (
-                <label className="inline">المعلم:
-                  <select value={u.teacher?._id || u.teacher || ''} onChange={(e) => assignTeacher(u, e.target.value)}>
-                    <option value="">من غير</option>
-                    {teachers.map((t) => <option key={t._id} value={t._id}>{t.name}</option>)}
-                  </select>
-                </label>
-              )}
-            </div>
-            <div className="row-side">
-              {u.role !== 'admin' && (
-                <>
-                  <button className="btn small" onClick={() => toggleActive(u)}>{u.active ? 'إيقاف' : 'تفعيل'}</button>
-                  <button className="btn small danger" onClick={() => remove(u)}>مسح</button>
-                </>
-              )}
-              {!u.active && <span className="badge cancelled">موقوف</span>}
-              {u.approval === 'pending' && <span className="badge scheduled">مستني موافقة</span>}
-              {u.approval === 'rejected' && <span className="badge cancelled">مرفوض</span>}
-            </div>
-          </div>
-        ))}
+      <div className="filter-bar">
+        <input className="quran-search" placeholder="ابحث بالاسم أو البريد أو الهاتف" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="chips">
+          {[['', 'الكل'], ['student', 'الطلاب'], ['teacher', 'المعلمون'], ['admin', 'الإدارة']].map(([v, l]) => (
+            <button key={v} type="button" className={`chip ${roleF === v ? 'on' : ''}`} onClick={() => setRoleF(v)}>
+              {l} ({v ? users.filter((u) => u.role === v).length : users.length})
+            </button>
+          ))}
+        </div>
+        <div className="chips">
+          {[['', 'كل الحالات'], ['active', 'نشط'], ['suspended', 'موقوف'], ['pending', 'بانتظار الموافقة']].map(([v, l]) => (
+            <button key={v} type="button" className={`chip ${statusF === v ? 'on' : ''}`} onClick={() => setStatusF(v)}>{l}</button>
+          ))}
+        </div>
       </div>
+      {(() => {
+        const s = q.trim().toLowerCase();
+        const shown = users.filter((u) => {
+          if (roleF && u.role !== roleF) return false;
+          if (statusF === 'active' && !(u.active && u.approval !== 'pending')) return false;
+          if (statusF === 'suspended' && u.active) return false;
+          if (statusF === 'pending' && u.approval !== 'pending') return false;
+          if (s && !`${u.name} ${u.email} ${u.phone || ''}`.toLowerCase().includes(s)) return false;
+          return true;
+        });
+        return (
+          <>
+            <p className="muted">{shown.length} من {users.length}</p>
+            {shown.length === 0 && <p className="muted">لا توجد نتائج مطابقة.</p>}
+            <div className="user-cards">
+              {shown.map((u) => (
+                <div className="card user-card" key={u._id}>
+                  <div className="user-head">
+                    <div className={`avatar av-${u.role}`}>{(u.name || '?').trim().charAt(0)}</div>
+                    <div className="user-id">
+                      <strong>{u.name}</strong>
+                      <span className="badge role">{roleAr[u.role]}</span>
+                    </div>
+                  </div>
+                  <div className="user-info muted" dir="ltr">{u.email}</div>
+                  {u.phone && <div className="user-info muted" dir="ltr">{u.phone}</div>}
+                  <div className="user-badges">
+                    {!u.active && <span className="badge cancelled">موقوف</span>}
+                    {u.approval === 'pending' && <span className="badge scheduled">بانتظار الموافقة</span>}
+                    {u.approval === 'rejected' && <span className="badge cancelled">مرفوض</span>}
+                    {u.active && u.approval !== 'pending' && u.approval !== 'rejected' && <span className="badge done">نشط</span>}
+                  </div>
+                  {u.role === 'student' && (
+                    <label className="inline">المعلم:
+                      <select value={u.teacher?._id || u.teacher || ''} onChange={(e) => assignTeacher(u, e.target.value)}>
+                        <option value="">بدون</option>
+                        {teachers.map((t) => <option key={t._id} value={t._id}>{t.name}</option>)}
+                      </select>
+                    </label>
+                  )}
+                  {u.role !== 'admin' && (
+                    <div className="btn-row">
+                      <button className="btn small" onClick={() => toggleActive(u)}>{u.active ? 'إيقاف' : 'تفعيل'}</button>
+                      <button className="btn small danger" onClick={() => remove(u)}>حذف</button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </>
+        );
+      })()}
     </div>
   );
 }
@@ -266,7 +307,7 @@ function Sessions() {
   useEffect(load, [load]);
 
   async function remove(id) {
-    if (!window.confirm('متأكد إنك عايز تمسح الحصة؟')) return;
+    if (!window.confirm('هل تريد حذف الحصة؟')) return;
     try {
       await api(`/api/sessions/${id}`, { method: 'DELETE' });
       load();
@@ -330,14 +371,14 @@ function Registrations({ onChange }) {
     <div>
       <h3>طلبات التسجيل</h3>
       {error && <div className="error">{error}</div>}
-      {loaded && list.length === 0 && <p className="muted">مفيش طلبات مستنية.</p>}
+      {loaded && list.length === 0 && <p className="muted">لا توجد طلبات بانتظار المراجعة.</p>}
       <div className="list">
         {list.map((u) => (
           <div className="card row-card" key={u._id}>
             <div className="row-main">
-              <strong>{u.name} <span className="badge scheduled">مستني موافقة</span></strong>
+              <strong>{u.name} <span className="badge scheduled">بانتظار الموافقة</span></strong>
               <span className="muted" dir="ltr">{u.email}{u.phone ? ` - ${u.phone}` : ''}</span>
-              <span>السن: {u.age || '-'} | المستوى: {levelAr[u.quranLevel] || '-'}</span>
+              <span>العمر: {u.age || '-'} | المستوى: {levelAr[u.quranLevel] || '-'}</span>
               <span>عرف الأكاديمية من: {u.heardFrom || '-'}</span>
               {u.regNotes && <span className="muted">ملاحظات: {u.regNotes}</span>}
               <span className="muted">سجّل: {new Date(u.createdAt).toLocaleString('ar-EG')}</span>
@@ -369,32 +410,32 @@ function Dashboard() {
     api('/api/dashboard').then(setD).catch((e) => setError(e.message));
   }, []);
   if (error) return <div className="error">{error}</div>;
-  if (!d) return <p className="muted">جاري التحميل...</p>;
+  if (!d) return <p className="muted">جارٍ التحميل...</p>;
   const fmt = (n) => Number(n || 0).toLocaleString('en-US');
   return (
     <div>
       <h3>نظرة عامة - شهر {d.month}</h3>
       <div className="stats">
-        <Stat label="طلبات تسجيل مستنية" value={d.requests.pending} tone={d.requests.pending ? '#d97706' : undefined} />
+        <Stat label="طلبات تسجيل بانتظار الموافقة" value={d.requests.pending} tone={d.requests.pending ? '#d97706' : undefined} />
         <Stat label="مدفوعات تحت المراجعة" value={d.money.pendingPayments} tone={d.money.pendingPayments ? '#d97706' : undefined} />
-        <Stat label="طلاب (مفعّلين)" value={d.people.activeStudents} />
+        <Stat label="الطلاب (المفعّلون)" value={d.people.activeStudents} />
         <Stat label="معلمين" value={d.people.teachers} />
-        <Stat label="طلاب من غير معلم" value={d.people.unassignedStudents} />
+        <Stat label="طلاب بدون معلم" value={d.people.unassignedStudents} />
       </div>
       <div className="stats">
         <Stat label="إيراد الشهر (مؤكد)" value={fmt(d.money.revenueThisMonth)} />
-        <Stat label="طلاب دافعين الشهر ده" value={d.money.paidStudents} />
-        <Stat label="طلاب لسه ما دفعوش" value={d.money.unpaidStudents} />
+        <Stat label="طلاب دفعوا هذا الشهر" value={d.money.paidStudents} />
+        <Stat label="طلاب لم يدفعوا بعد" value={d.money.unpaidStudents} />
       </div>
       <div className="stats">
-        <Stat label="حصص النهارده" value={d.classes.today} />
-        <Stat label="حصص جاية" value={d.classes.scheduled} />
+        <Stat label="حصص اليوم" value={d.classes.today} />
+        <Stat label="حصص قادمة" value={d.classes.scheduled} />
         <Stat label="حصص تمت" value={d.classes.done} />
         <Stat label="حصص ملغية" value={d.classes.cancelled} />
       </div>
 
-      <h3>حصص الأسبوع الجاي</h3>
-      {d.classes.upcoming.length === 0 && <p className="muted">مفيش حصص في الأسبوع الجاي.</p>}
+      <h3>حصص الأسبوع القادم</h3>
+      {d.classes.upcoming.length === 0 && <p className="muted">لا توجد حصص في الأسبوع القادم.</p>}
       <div className="list">
         {d.classes.upcoming.map((s) => (
           <div className="card row-card" key={s._id}>
@@ -402,27 +443,27 @@ function Dashboard() {
               <strong>{s.title}</strong>
               <span className="muted">{s.date} - {s.time} | المعلم: {s.teacher || '-'} | طلاب: {s.students}</span>
             </div>
-            <div className="row-side">{!s.hasMeet && <span className="badge cancelled">من غير لينك ميت</span>}</div>
+            <div className="row-side">{!s.hasMeet && <span className="badge cancelled">بدون رابط ميت</span>}</div>
           </div>
         ))}
       </div>
 
       <h3>طلبات تسجيل جديدة</h3>
-      {d.requests.latest.length === 0 && <p className="muted">مفيش طلبات.</p>}
+      {d.requests.latest.length === 0 && <p className="muted">لا توجد طلبات.</p>}
       <div className="list">
         {d.requests.latest.map((u) => (
           <div className="card row-card" key={u._id}>
             <div className="row-main">
               <strong>{u.name}</strong>
-              <span className="muted">سن {u.age || '-'} | {levelAr[u.quranLevel] || '-'} | {u.phone || '-'}</span>
+              <span className="muted">العمر {u.age || '-'} | {levelAr[u.quranLevel] || '-'} | {u.phone || '-'}</span>
             </div>
-            <div className="row-side"><span className="badge scheduled">مستني موافقة</span></div>
+            <div className="row-side"><span className="badge scheduled">بانتظار الموافقة</span></div>
           </div>
         ))}
       </div>
 
       <h3>مدفوعات تحت المراجعة</h3>
-      {d.money.latestPending.length === 0 && <p className="muted">مفيش مدفوعات مستنية.</p>}
+      {d.money.latestPending.length === 0 && <p className="muted">لا توجد مدفوعات بانتظار المراجعة.</p>}
       <div className="list">
         {d.money.latestPending.map((s) => (
           <div className="card row-card" key={s._id}>
@@ -430,13 +471,13 @@ function Dashboard() {
               <strong>{s.student?.name || '-'}</strong>
               <span className="muted">شهر {s.month} | {fmt(s.amount)} | {s.method === 'instapay' ? 'إنستاباي' : 'فودافون كاش'}</span>
             </div>
-            <div className="row-side"><span className="badge pending">مستني مراجعة</span></div>
+            <div className="row-side"><span className="badge pending">بانتظار المراجعة</span></div>
           </div>
         ))}
       </div>
 
-      <h3>طلاب ما دفعوش الشهر ده</h3>
-      {d.money.unpaidList.length === 0 && <p className="muted">الكل دافع.</p>}
+      <h3>طلاب لم يدفعوا هذا الشهر</h3>
+      {d.money.unpaidList.length === 0 && <p className="muted">الجميع دفعوا.</p>}
       <div className="list">
         {d.money.unpaidList.map((u) => (
           <div className="card row-card" key={u._id}>

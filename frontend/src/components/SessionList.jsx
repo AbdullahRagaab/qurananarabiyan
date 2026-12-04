@@ -1,7 +1,7 @@
 import { fmtDate, fmtTime, sessionStatusAr } from '../helpers';
 
 export default function SessionList({ sessions, actions }) {
-  if (!sessions.length) return <p className="muted">مفيش حصص هنا.</p>;
+  if (!sessions.length) return <p className="muted">لا توجد حصص هنا.</p>;
   return (
     <div className="list">
       {sessions.map((s) => (
@@ -22,7 +22,7 @@ export default function SessionList({ sessions, actions }) {
             {s.status === 'scheduled' && (s.meetingLink ? (
               <a className="btn small primary" href={s.meetingLink} target="_blank" rel="noreferrer">دخول الحصة</a>
             ) : (
-              <span className="muted">لينك الحصة لسه مش متحدد</span>
+              <span className="muted">رابط الحصة لم يُحدَّد بعد</span>
             ))}
             {actions && actions(s)}
           </div>

@@ -65,13 +65,13 @@ export async function runReminderTick({ hours, force = false } = {}) {
           const res = await notifyUser(student, {
             title: `تذكير بحصة ${session.title}`,
             body: session.meetingLink
-              ? `الحصة ${fmtSessionWhen(session)} - المعلم ${session.teacher?.name || '-'} - لينك الحصة: ${session.meetingLink}`
+              ? `الحصة ${fmtSessionWhen(session)} - المعلم ${session.teacher?.name || '-'} - رابط الحصة: ${session.meetingLink}`
               : `الحصة ${fmtSessionWhen(session)} - المعلم ${session.teacher?.name || '-'}`,
             url: '/',
             emailSubject: `تذكير: حصة ${session.title} - ${fmtSessionWhen(session)}`,
             emailHtml: emailShell({
               title: `تذكير بحصة ${session.title}`,
-              intro: `السلام عليكم ${student.name}، فاكرك بحصة ${session.title}.`,
+              intro: `السلام عليكم ${student.name}، نذكّرك بحصة ${session.title}.`,
               rows: [
                 { label: 'التاريخ', value: session.date },
                 { label: 'الوقت', value: session.time },
@@ -79,7 +79,7 @@ export async function runReminderTick({ hours, force = false } = {}) {
                 { label: 'المعلم', value: session.teacher?.name || '-' },
               ],
               ctaUrl: session.meetingLink || siteUrl('/'),
-              ctaText: session.meetingLink ? 'افتح لينك الحصة' : 'دخول الحصة من الموقع',
+              ctaText: session.meetingLink ? 'فتح رابط الحصة' : 'دخول الحصة من الموقع',
             }),
             tag: `session-${session._id}`,
           });
@@ -94,7 +94,7 @@ export async function runReminderTick({ hours, force = false } = {}) {
           const res = await notifyUser(student, {
             title: `تذكير بحصة ${session.title}`,
             body: session.meetingLink
-              ? `الحصة ${fmtSessionWhen(session)} - المعلم ${session.teacher?.name || '-'} - لينك الحصة: ${session.meetingLink}`
+              ? `الحصة ${fmtSessionWhen(session)} - المعلم ${session.teacher?.name || '-'} - رابط الحصة: ${session.meetingLink}`
               : `الحصة ${fmtSessionWhen(session)} - المعلم ${session.teacher?.name || '-'}`,
             url: '/',
             tag: `session-${session._id}`,

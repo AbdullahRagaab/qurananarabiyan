@@ -67,7 +67,7 @@ export default function SessionForm({ isAdmin, onCreated }) {
         <label>المدة (دقيقة)
           <input type="number" min="15" step="15" value={form.durationMin} onChange={set('durationMin')} />
         </label>
-        <label>لينك الحصة (جوجل ميت)
+        <label>رابط الحصة (جوجل ميت)
           <input value={form.meetingLink} onChange={set('meetingLink')} dir="ltr" placeholder="https://meet.google.com/xxx-xxxx-xxx" />
         </label>
       </div>
@@ -85,7 +85,7 @@ export default function SessionForm({ isAdmin, onCreated }) {
         </div>
       </div>
       {error && <div className="error">{error}</div>}
-      <button className="btn primary" disabled={busy}>{busy ? 'جاري الحفظ...' : 'إضافة الحصة'}</button>
+      <button className="btn primary" disabled={busy}>{busy ? 'جارٍ الحفظ...' : 'إضافة الحصة'}</button>
     </form>
   );
 }

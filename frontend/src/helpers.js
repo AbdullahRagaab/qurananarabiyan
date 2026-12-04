@@ -1,6 +1,6 @@
 export const sessionStatusAr = { scheduled: 'مجدولة', done: 'تمت', cancelled: 'ملغية' };
 export const subStatusAr = { pending: 'قيد المراجعة', confirmed: 'مؤكد', rejected: 'مرفوض' };
-export const methodAr = { vodafone_cash: 'فودافون كاش', instapay: 'انستاباي' };
+export const methodAr = { vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي' };
 export const progressTypeAr = { hifz: 'حفظ', revision: 'مراجعة', tajweed: 'تجويد', attendance: 'حضور' };
 
 export function fmtDate(d) {
@@ -37,10 +37,10 @@ export function currentMonth() {
 export function compressImage(file, { maxSize = 1400, quality = 0.72 } = {}) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error('مش قادر أقرا الصورة'));
+    reader.onerror = () => reject(new Error('تعذّرت قراءة الصورة'));
     reader.onload = () => {
       const img = new Image();
-      img.onerror = () => reject(new Error('الصورة مش صالحة'));
+      img.onerror = () => reject(new Error('الصورة غير صالحة'));
       img.onload = () => {
         const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
         const w = Math.round(img.width * scale);

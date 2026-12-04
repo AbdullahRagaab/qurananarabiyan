@@ -78,7 +78,7 @@ function Students() {
           notes: form.notes,
         },
       });
-      setMsg(`اتسجلت المتابعة لـ ${target.name}`);
+      setMsg(`تم تسجيل المتابعة لـ ${target.name}`);
       setForm({ ...form, surah: '', pages: '', fromAyah: '', toAyah: '', grade: '', notes: '' });
       setTarget(null);
     } catch (err) {
@@ -101,7 +101,7 @@ function Students() {
             </div>
           </div>
         ))}
-        {!students.length && <p className="muted">مفيش طلاب لسه.</p>}
+        {!students.length && <p className="muted">لا يوجد طلاب بعد.</p>}
       </div>
 
       {target && (

@@ -18,7 +18,7 @@ export default function Login() {
     setBusy(true);
     try {
       await login(email, password);
-      navigate('/');
+      navigate('/home');
     } catch (err) {
       if (err.code === 'pending_approval') setPending(true);
       setError(err.message);
@@ -31,17 +31,17 @@ export default function Login() {
     <div className="center-screen">
       <form className="card auth-card" onSubmit={submit}>
         <h1>أكاديمية القرآن</h1>
-        <p className="muted">سجّل الدخول لحسابك</p>
-        <label>الإيميل
+        <p className="muted">سجّل الدخول إلى حسابك</p>
+        <label>البريد الإلكتروني
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required dir="ltr" />
         </label>
-        <label>كلمة السر
+        <label>كلمة المرور
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required dir="ltr" />
         </label>
         {error && <div className={pending ? 'info-note' : 'error'}>{error}</div>}
-        <button className="btn primary" disabled={busy}>{busy ? 'لحظة...' : 'دخول'}</button>
-        <p className="muted">طالب جديد؟ <Link to="/register">سجّل حساب</Link> وهتستنى موافقة الإدارة.</p>
-        <p className="muted"><Link to="/mushaf">المصحف (بدون إنترنت)</Link></p>
+        <button className="btn primary" disabled={busy}>{busy ? 'لحظة من فضلك...' : 'دخول'}</button>
+        <p className="muted">طالب جديد؟ <Link to="/register">أنشئ حسابًا</Link> وانتظر موافقة الإدارة.</p>
+        <p className="muted"><Link to="/">رجوع للصفحة الرئيسية</Link></p>
       </form>
     </div>
   );

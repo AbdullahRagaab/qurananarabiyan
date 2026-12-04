@@ -84,12 +84,12 @@ function OfflineButton() {
   }
   return (
     <div className="info-note">
-      التفسير بيتحفظ لكل سورة أول ما تفتحها. لو عايز التفسير كله بدون إنترنت (حوالي 1 ميجا بعد الضغط، 4 ميجا بعد الفتح) حمّله مرة:{' '}
+      يُحفظ التفسير لكل سورة عند فتحها لأول مرة. وإذا أردت التفسير كاملًا بدون إنترنت (حوالي 1 ميجا بعد الضغط، 4 ميجا بعد الفتح) فحمّله مرة واحدة:{' '}
       <button className="btn small primary" onClick={go} disabled={state === 'busy'}>
         {state === 'busy' ? `جاري التحميل ${done}/114` : 'تحميل التفسير كامل للأوفلاين'}
       </button>
       {state === 'done' && <span className="success"> تم، التفسير كامل جاهز بدون إنترنت.</span>}
-      {state === 'fail' && <span className="error"> فشل التحميل، جرّب تاني وانت متصل.</span>}
+      {state === 'fail' && <span className="error"> فشل التحميل، حاول مرة أخرى وأنت متصل بالإنترنت.</span>}
     </div>
   );
 }
@@ -118,8 +118,8 @@ export default function Tafsir() {
     return data.meta.filter((m) => m.name.includes(s) || m.ename.toLowerCase().includes(s) || m.tname.toLowerCase().includes(s) || String(m.i) === s);
   }, [data, q]);
 
-  if (error) return <Shell><div className="error">مش قادر أحمّل المصحف. افتح الصفحة مرة وانت متصل بالإنترنت.</div></Shell>;
-  if (!data) return <Shell><p className="muted">جاري التحميل...</p></Shell>;
+  if (error) return <Shell><div className="error">تعذّر تحميل المصحف. افتح الصفحة مرة وأنت متصل بالإنترنت.</div></Shell>;
+  if (!data) return <Shell><p className="muted">جارٍ التحميل...</p></Shell>;
 
   if (!n) {
     return (
@@ -143,7 +143,7 @@ export default function Tafsir() {
   const idx = Number(n);
   const meta = data.meta.find((m) => m.i === idx);
   const verses = data.verses[String(idx)];
-  if (!meta || !verses) return <Shell><div className="error">السورة مش موجودة.</div><Link to="/tafsir">رجوع للفهرس</Link></Shell>;
+  if (!meta || !verses) return <Shell><div className="error">السورة غير موجودة.</div><Link to="/tafsir">رجوع للفهرس</Link></Shell>;
 
   const basmala = data.verses['1'][0].t;
   const hasBasmalaPrefix = idx !== 1 && idx !== 9 && verses[0].t.startsWith(basmala + ' ');
@@ -163,7 +163,7 @@ export default function Tafsir() {
         <button className="btn small" onClick={() => setOpen(allOpen ? {} : Object.fromEntries(shown.map((v) => [v.n, true])))}>
           {allOpen ? 'قفل كل التفاسير' : 'فتح كل التفاسير'}
         </button>
-        {tError && <div className="error">التفسير مش متاح دلوقتي. افتح السورة مرة وانت متصل بالإنترنت.</div>}
+        {tError && <div className="error">التفسير غير متاح حاليًا. افتح السورة مرة وأنت متصل بالإنترنت.</div>}
         {shown.map((v) => {
           const t = tafsir && tafsir[v.n];
           return (
@@ -174,7 +174,7 @@ export default function Tafsir() {
               </button>
               {open[v.n] && (
                 <div className="tafsir-box">
-                  {t ? <p>{t.translation}</p> : <p className="muted">{tError ? 'غير متاح' : 'جاري التحميل...'}</p>}
+                  {t ? <p>{t.translation}</p> : <p className="muted">{tError ? 'غير متاح' : 'جارٍ التحميل...'}</p>}
                   {t && t.footnotes ? <p className="muted">{t.footnotes}</p> : null}
                 </div>
               )}

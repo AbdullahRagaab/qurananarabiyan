@@ -64,7 +64,7 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/memorization', memorizationRoutes);
 app.use('/api/settings', settingsRoutes);
 
-app.use((req, res) => res.status(404).json({ message: 'المسار مش موجود' }));
+app.use((req, res) => res.status(404).json({ message: 'المسار غير موجود' }));
 
 async function seedAdmin() {
   const count = await User.countDocuments({ role: 'admin' });

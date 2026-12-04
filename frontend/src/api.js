@@ -21,7 +21,7 @@ export async function api(path, { method = 'GET', body } = {}) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const err = new Error(data.message || 'حصل خطأ، جرّب تاني');
+    const err = new Error(data.message || 'حدث خطأ، حاول مرة أخرى');
     err.code = data.code;
     err.status = res.status;
     throw err;
@@ -35,7 +35,7 @@ export async function fetchReceiptUrl(subId) {
   const res = await fetch(`${BASE}/api/subscriptions/${subId}/receipt`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
-  if (!res.ok) throw new Error('مش قادر أحمّل صورة التحويل');
+  if (!res.ok) throw new Error('تعذّر تحميل صورة التحويل');
   const blob = await res.blob();
   return URL.createObjectURL(blob);
 }

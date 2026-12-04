@@ -22,10 +22,10 @@ router.get('/', async (req, res) => {
 router.post('/', requireRole('admin'), async (req, res) => {
   try {
     const { name, email, password, phone, role, teacherId } = req.body || {};
-    if (!name || !email || !password || !role) return res.status(400).json({ message: 'البيانات ناقصة' });
-    if (!['teacher', 'student', 'admin'].includes(role)) return res.status(400).json({ message: 'نوع الحساب غلط' });
+    if (!name || !email || !password || !role) return res.status(400).json({ message: 'البيانات غير مكتملة' });
+    if (!['teacher', 'student', 'admin'].includes(role)) return res.status(400).json({ message: 'نوع الحساب غير صحيح' });
     const exists = await User.findOne({ email: email.toLowerCase().trim() });
-    if (exists) return res.status(409).json({ message: 'الإيميل ده مسجل قبل كده' });
+    if (exists) return res.status(409).json({ message: 'هذا البريد الإلكتروني مسجل مسبقًا' });
     const passwordHash = await bcrypt.hash(password, 10);
     const user = await User.create({
       name: name.trim(), email, passwordHash, phone: phone || '', role,
@@ -35,7 +35,7 @@ router.post('/', requireRole('admin'), async (req, res) => {
     delete out.passwordHash;
     res.status(201).json({ user: out });
   } catch (e) {
-    res.status(500).json({ message: 'حصل خطأ' });
+    res.status(500).json({ message: 'حدث خطأ' });
   }
 });
 
@@ -44,14 +44,14 @@ router.patch('/:id', requireRole('admin'), async (req, res) => {
   try {
     const { name, phone, teacherId, active, password, approval } = req.body || {};
     const user = await User.findById(req.params.id);
-    if (!user) return res.status(404).json({ message: 'المستخدم مش موجود' });
+    if (!user) return res.status(404).json({ message: 'المستخدم غير موجود' });
     if (name !== undefined) user.name = name.trim();
     if (phone !== undefined) user.phone = phone;
     if (teacherId !== undefined) user.teacher = teacherId || null;
     if (active !== undefined) user.active = !!active;
     if (approval !== undefined) {
-      if (!['approved', 'rejected'].includes(approval)) return res.status(400).json({ message: 'القرار غلط' });
-      if (user.role === 'admin') return res.status(400).json({ message: 'مينفعش تغيّر حالة أدمن' });
+      if (!['approved', 'rejected'].includes(approval)) return res.status(400).json({ message: 'القرار غير صحيح' });
+      if (user.role === 'admin') return res.status(400).json({ message: 'لا يمكن تغيير حالة حساب الإدارة' });
       user.approval = approval;
     }
     if (password) user.passwordHash = await bcrypt.hash(password, 10);
@@ -60,14 +60,14 @@ router.patch('/:id', requireRole('admin'), async (req, res) => {
     delete out.passwordHash;
     res.json({ user: out });
   } catch (e) {
-    res.status(500).json({ message: 'حصل خطأ' });
+    res.status(500).json({ message: 'حدث خطأ' });
   }
 });
 
 router.delete('/:id', requireRole('admin'), async (req, res) => {
   const user = await User.findById(req.params.id);
-  if (!user) return res.status(404).json({ message: 'المستخدم مش موجود' });
-  if (user.role === 'admin') return res.status(400).json({ message: 'مينفعش تمسح حساب أدمن' });
+  if (!user) return res.status(404).json({ message: 'المستخدم غير موجود' });
+  if (user.role === 'admin') return res.status(400).json({ message: 'لا يمكن حذف حساب الإدارة' });
   await user.deleteOne();
   res.json({ ok: true });
 });

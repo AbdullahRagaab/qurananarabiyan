@@ -256,3 +256,26 @@ table { display: block; overflow-x: auto; max-width: 100%; }
 .progress { width: 100%; min-width: 240px; height: 12px; background: #e3e8e4; border-radius: 6px; overflow: hidden; }
 .progress-bar { height: 100%; background: #14532d; transition: width .15s; }
 .offline-done { color: #14532d; font-weight: 700; background: #dcfce7; border: 1px solid #86efac; border-radius: 8px; padding: 8px 12px; }
+
+.filter-bar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.user-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.user-card { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.user-head { display: flex; align-items: center; gap: 10px; }
+.user-id { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.user-id strong { overflow-wrap: anywhere; }
+.avatar { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; color: #fff; background: #14532d; flex: none; }
+.av-teacher { background: #92400e; }
+.av-admin { background: #1e3a8a; }
+.user-info { font-size: 13px; overflow-wrap: anywhere; text-align: right; }
+.user-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.welcome { width: 100%; max-width: 400px; display: flex; flex-direction: column; align-items: stretch; gap: 14px; text-align: center; }
+.welcome h1 { margin: 0; color: var(--green); }
+.welcome-logo { align-self: center; border-radius: 20px; }
+.choice { display: flex; flex-direction: column; gap: 6px; text-align: right; padding: 16px 18px; border-radius: 14px; border: 2px solid #cfd8d1; background: #fff; cursor: pointer; font-family: inherit; color: inherit; }
+.choice strong { font-size: 18px; color: var(--green); }
+.choice span { font-size: 13px; color: #5b6b60; }
+.choice-main { background: var(--green); border-color: var(--green); }
+.choice-main strong, .choice-main span { color: #fff; }
+.small-note { font-size: 13px; margin: 0; }
