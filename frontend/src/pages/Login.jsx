@@ -31,7 +31,7 @@ export default function Login() {
     <div className="center-screen">
       <form className="card auth-card" onSubmit={submit}>
         <h1>أكاديمية القرآن</h1>
-        <p className="muted">سجّل الدخول إلى حسابك</p>
+        <p className="muted">قرآناً عربياً - دخول الأكاديمية</p>
         <label>البريد الإلكتروني
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required dir="ltr" />
         </label>

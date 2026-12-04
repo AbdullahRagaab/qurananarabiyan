@@ -11,7 +11,7 @@ export default function Welcome() {
     <div className="center-screen">
       <div className="welcome">
         <img className="welcome-logo" src="/icon-192.png" alt="" width="84" height="84" />
-        <h1>أكاديمية القرآن</h1>
+        <h1>قرآناً عربياً</h1>
         <p className="muted">اختر طريقة الدخول</p>
         <button className="choice choice-main" onClick={() => navigate('/login')}>
           <strong>دخول الأكاديمية</strong>

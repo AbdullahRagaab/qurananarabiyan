@@ -17,7 +17,7 @@ function Home() {
   return (
     <div className="layout">
       <header className="topbar">
-        <div className="brand">أكاديمية القرآن</div>
+        <div className="brand">قرآناً عربياً</div>
         <div className="who">
           <Link className="btn ghost" to="/mushaf">المصحف</Link>
           <Link className="btn ghost" to="/tafsir">المصحف بالتفسير</Link>

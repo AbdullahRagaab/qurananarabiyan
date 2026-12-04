@@ -24,7 +24,7 @@ export function emailShell({ title, intro, rows = [], ctaUrl, ctaText }) {
     <p style="margin:0 0 14px;color:#374151;font-size:14px;line-height:1.7">${intro || ''}</p>
     ${rowsHtml ? `<table style="width:100%;border-collapse:collapse">${rowsHtml}</table>` : ''}
     ${cta}
-    <p style="margin:22px 0 0;color:#9ca3af;font-size:12px">أكاديمية القرآن</p>
+    <p style="margin:22px 0 0;color:#9ca3af;font-size:12px">قرآناً عربياً</p>
   </div>
 </div>`;
 }
