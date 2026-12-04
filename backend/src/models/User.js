@@ -9,6 +9,8 @@ const userSchema = new mongoose.Schema(
     phone: { type: String, trim: true, default: '' },
     teacher: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     active: { type: Boolean, default: true },
+    // Self-registered students wait for the admin. Accounts created before this field existed count as approved.
+    approval: { type: String, enum: ['approved', 'pending', 'rejected'], default: 'approved' },
     // Email notifications on/off (push devices are tracked separately).
     emailNotifications: { type: Boolean, default: true },
   },

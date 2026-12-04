@@ -11,6 +11,7 @@ router.get('/', async (req, res) => {
   const { role } = req.query;
   const filter = {};
   if (role) filter.role = role;
+  if (req.user.role === 'admin' && req.query.approval) filter.approval = req.query.approval;
   if (req.user.role === 'student') filter.role = 'teacher';
   if (req.user.role === 'teacher') filter.role = 'student';
   const users = await User.find(filter).select('-passwordHash').populate('teacher', 'name').sort({ createdAt: -1 });
@@ -41,13 +42,18 @@ router.post('/', requireRole('admin'), async (req, res) => {
 // Admin edits a user (name/phone/assign teacher/activate-deactivate/reset password).
 router.patch('/:id', requireRole('admin'), async (req, res) => {
   try {
-    const { name, phone, teacherId, active, password } = req.body || {};
+    const { name, phone, teacherId, active, password, approval } = req.body || {};
     const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ message: 'المستخدم مش موجود' });
     if (name !== undefined) user.name = name.trim();
     if (phone !== undefined) user.phone = phone;
     if (teacherId !== undefined) user.teacher = teacherId || null;
     if (active !== undefined) user.active = !!active;
+    if (approval !== undefined) {
+      if (!['approved', 'rejected'].includes(approval)) return res.status(400).json({ message: 'القرار غلط' });
+      if (user.role === 'admin') return res.status(400).json({ message: 'مينفعش تغيّر حالة أدمن' });
+      user.approval = approval;
+    }
     if (password) user.passwordHash = await bcrypt.hash(password, 10);
     await user.save();
     const out = user.toObject();

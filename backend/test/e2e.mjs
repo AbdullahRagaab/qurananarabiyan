@@ -72,8 +72,25 @@ try {
   check('admin seeded + login', adminLogin.status === 200 && !!adminLogin.data.token, adminLogin.data.message || '');
   const adminToken = adminLogin.data.token;
 
-  const closedReg = await req('/api/auth/register', { method: 'POST', body: { name: 'Intruder', email: 'intruder@test.local', password: 'pass1234' } });
-  check('public registration is closed', closedReg.status === 403, String(closedReg.status));
+  const reg = await req('/api/auth/register', { method: 'POST', body: { name: 'Newcomer', email: 'newcomer@test.local', password: 'pass1234', phone: '01055556666' } });
+  check('register creates a pending account with no token', reg.status === 201 && reg.data.pending === true && !reg.data.token, JSON.stringify(reg.data));
+  const dupReg = await req('/api/auth/register', { method: 'POST', body: { name: 'Newcomer', email: 'newcomer@test.local', password: 'pass1234' } });
+  check('duplicate registration rejected', dupReg.status === 409, String(dupReg.status));
+  const pendLogin = await req('/api/auth/login', { method: 'POST', body: { email: 'newcomer@test.local', password: 'pass1234' } });
+  check('pending student cannot log in', pendLogin.status === 403 && pendLogin.data.code === 'pending_approval' && !pendLogin.data.token, JSON.stringify(pendLogin.data));
+  const pendList = await req('/api/users?approval=pending', { token: adminToken });
+  const pendUser = (pendList.data.users || []).find((u) => u.email === 'newcomer@test.local');
+  check('admin sees the pending request', !!pendUser, JSON.stringify((pendList.data.users || []).map((u) => u.email)));
+  const reg2 = await req('/api/auth/register', { method: 'POST', body: { name: 'Turned Down', email: 'rejectme@test.local', password: 'pass1234' } });
+  const pend2 = ((await req('/api/users?approval=pending', { token: adminToken })).data.users || []).find((u) => u.email === 'rejectme@test.local');
+  const rejRes = await req('/api/users/' + pend2._id, { method: 'PATCH', token: adminToken, body: { approval: 'rejected' } });
+  const rejLogin = await req('/api/auth/login', { method: 'POST', body: { email: 'rejectme@test.local', password: 'pass1234' } });
+  check('rejected student cannot log in', rejRes.status === 200 && rejLogin.status === 403 && rejLogin.data.code === 'rejected', JSON.stringify(rejLogin.data));
+  const approve = await req('/api/users/' + pendUser._id, { method: 'PATCH', token: adminToken, body: { approval: 'approved' } });
+  const okLogin = await req('/api/auth/login', { method: 'POST', body: { email: 'newcomer@test.local', password: 'pass1234' } });
+  check('approved student can log in', approve.status === 200 && okLogin.status === 200 && !!okLogin.data.token, JSON.stringify(okLogin.data));
+  const badApproval = await req('/api/users/' + pendUser._id, { method: 'PATCH', token: okLogin.data.token, body: { approval: 'approved' } });
+  check('student cannot approve anyone', badApproval.status === 403, String(badApproval.status));
   const s1 = await req('/api/users', { method: 'POST', token: adminToken, body: { name: 'Student One', email: 'student1@test.local', password: 'pass1234', role: 'student', phone: '01000000001' } });
   check('admin creates student', s1.status === 201, s1.data.message || '');
   const student = await req('/api/auth/login', { method: 'POST', body: { email: 'student1@test.local', password: 'pass1234' } });

@@ -20,7 +20,11 @@ export async function api(path, { method = 'GET', body } = {}) {
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.message || 'حصل خطأ، جرّب تاني');
+  if (!res.ok) {
+    const err = new Error(data.message || 'حصل خطأ، جرّب تاني');
+    err.code = data.code;
+    throw err;
+  }
   return data;
 }
 

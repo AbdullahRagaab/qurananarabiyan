@@ -8,7 +8,7 @@ export async function authRequired(req, res, next) {
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);
     const user = await User.findById(payload.id).select('-passwordHash');
-    if (!user || !user.active) return res.status(401).json({ message: 'الحساب غير متاح' });
+    if (!user || !user.active || (user.approval && user.approval !== 'approved')) return res.status(401).json({ message: 'الحساب غير متاح' });
     req.user = user;
     next();
   } catch {

@@ -28,8 +28,7 @@ export function AuthProvider({ children }) {
 
   async function register(name, email, password, phone) {
     const data = await api('/api/auth/register', { method: 'POST', body: { name, email, password, phone } });
-    setToken(data.token);
-    setUser(data.user);
+    return data;
   }
 
   function logout() {
