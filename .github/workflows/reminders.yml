@@ -13,4 +13,4 @@ jobs:
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          curl -sS -m 120 --retry 3 --retry-delay 20 --retry-all-errors -X POST -H "x-cron-key: $CRON_SECRET" -H "Content-Type: application/json" -d '{}' https://quran-academy-api-9upl.onrender.com/api/reminders/run
+          curl -sS --fail-with-body -m 120 --retry 3 --retry-delay 20 --retry-all-errors -X POST -H "x-cron-key: $CRON_SECRET" -H "Content-Type: application/json" -d '{}' https://quran-academy-api-9upl.onrender.com/api/reminders/run
