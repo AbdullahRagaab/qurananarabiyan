@@ -66,7 +66,7 @@ try {
   check('health', health.data.ok === true, JSON.stringify(health.data));
 
   const cfg = await req('/api/config');
-  check('config: plan prices + push key + jitsi', !!cfg.data.planPrices && !!cfg.data.pushPublicKey && cfg.data.video?.provider === 'jitsi', JSON.stringify(cfg.data.video));
+  check('config: plan prices + push key + meet video', !!cfg.data.planPrices && !!cfg.data.pushPublicKey && cfg.data.video?.provider === 'meet', JSON.stringify(cfg.data.video));
 
   const adminLogin = await req('/api/auth/login', { method: 'POST', body: { email: 'admin@test.local', password: 'adminpass1' } });
   check('admin seeded + login', adminLogin.status === 200 && !!adminLogin.data.token, adminLogin.data.message || '');
@@ -81,7 +81,11 @@ try {
 
   const session = await req('/api/sessions', { method: 'POST', token: adminToken, body: { title: 'Hifz Al-Mulk', date: new Date().toISOString().slice(0, 10), time: '20:00', durationMin: 60 } });
   check('session created without external link', session.status === 201, session.data.message || '');
-  check('session got in-site room', !!session.data.session?.room, session.data.session?.room || '');
+  check('session without a link is allowed', session.data.session?.meetingLink === '', JSON.stringify({ link: session.data.session?.meetingLink }));
+  const meetSession = await req('/api/sessions', { method: 'POST', token: adminToken, body: { title: 'Meet class', date: new Date().toISOString().slice(0, 10), time: '18:00', meetingLink: 'https://meet.google.com/abc-defg-hij' } });
+  check('session stores the Google Meet link', meetSession.status === 201 && meetSession.data.session?.meetingLink === 'https://meet.google.com/abc-defg-hij', meetSession.data.message || '');
+  const badLink = await req('/api/sessions', { method: 'POST', token: adminToken, body: { title: 'Bad link', date: new Date().toISOString().slice(0, 10), time: '19:00', meetingLink: 'javascript:alert(1)' } });
+  check('bad meeting link rejected', badLink.status === 400, String(badLink.status));
 
   const setPlans = await req('/api/settings/plans', { method: 'PUT', token: adminToken, body: { planPrices: { 'monthly': 500, 'quarterly': 1400 } } });
   check('admin sets plan prices', setPlans.status === 200 && setPlans.data.planPrices.monthly === 500, JSON.stringify(setPlans.data));

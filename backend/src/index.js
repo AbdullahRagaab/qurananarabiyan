@@ -41,7 +41,7 @@ app.get('/api/config', async (req, res) => {
     pushConfigured: pushConfigured(),
     mailConfigured: mailConfigured(),
     cloudinaryConfigured: cloudinaryConfigured(),
-    video: { provider: 'jitsi', domain: process.env.JITSI_DOMAIN || 'meet.jit.si' },
+    video: { provider: 'meet' }, // each class carries its own Google Meet link
     reminderHours: Number(process.env.REMINDER_HOURS || 24),
     siteUrl: (process.env.PUBLIC_SITE_URL || 'https://quran-academy-black.vercel.app').replace(/\/$/, ''),
   });
