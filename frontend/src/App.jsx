@@ -17,7 +17,7 @@ function Home() {
       <header className="topbar">
         <div className="brand">أكاديمية القرآن</div>
         <div className="who">
-          <Link className="btn ghost" to="/quran">المصحف</Link>
+          <Link className="btn ghost" to="/mushaf">المصحف</Link>
           <span>{user.name} ({roleAr[user.role] || user.role})</span>
           <button className="btn ghost" onClick={() => { logout(); navigate('/login'); }}>خروج</button>
         </div>
@@ -36,8 +36,8 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
-      <Route path="/quran" element={<Quran />} />
-      <Route path="/quran/:n" element={<Quran />} />
+      <Route path="/mushaf" element={<Quran />} />
+      <Route path="/mushaf/:n" element={<Quran />} />
       <Route path="/" element={<Home />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
