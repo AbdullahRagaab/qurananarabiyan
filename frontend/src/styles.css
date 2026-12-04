@@ -220,3 +220,4 @@ th { color: var(--muted); font-weight: 500; }
 .quran-text { font-family: 'Amiri Quran', 'Scheherazade New', 'Noto Naskh Arabic', 'Traditional Arabic', serif; font-size: 28px; line-height: 2.4; text-align: justify; margin: 0; }
 .ayah-no { color: var(--green); font-size: 0.7em; white-space: nowrap; }
 .quran-credit { font-size: 12px; margin-top: 14px; line-height: 1.7; }
+.quran-basmala { font-family: 'Amiri Quran', 'Scheherazade New', 'Noto Naskh Arabic', serif; font-size: 28px; text-align: center; margin: 0 0 6px; color: var(--green); }

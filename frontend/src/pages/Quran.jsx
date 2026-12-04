@@ -93,6 +93,12 @@ export default function Quran() {
   const verses = data.verses[String(idx)];
   if (!meta || !verses) return <Shell><div className="error">السورة مش موجودة.</div><Link to="/mushaf">رجوع للفهرس</Link></Shell>;
 
+  // In the Tanzil file the basmala is written at the start of verse 1 of each surah (except Al-Fatiha,
+  // where it is verse 1 itself). Show it as a header line; the verse text itself is not changed.
+  const basmala = data.verses['1'][0].t;
+  const hasBasmalaPrefix = idx !== 1 && idx !== 9 && verses[0].t.startsWith(basmala + ' ');
+  const shown = hasBasmalaPrefix ? verses.map((v, i) => (i === 0 ? { ...v, t: v.t.slice(basmala.length + 1) } : v)) : verses;
+
   return (
     <Shell>
       <div className="quran-nav">
@@ -102,8 +108,9 @@ export default function Quran() {
       </div>
       <div className="card quran-page" dir="rtl" lang="ar">
         <h2 className="quran-title">سورة {meta.name}</h2>
+        {hasBasmalaPrefix && <p className="quran-basmala">{basmala}</p>}
         <p className="quran-text">
-          {verses.map((v) => (
+          {shown.map((v) => (
             <span key={v.n}>{v.t} <span className="ayah-no">﴿{arNum(v.n)}﴾</span> </span>
           ))}
         </p>
