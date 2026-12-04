@@ -251,3 +251,8 @@ table { display: block; overflow-x: auto; max-width: 100%; }
   .btn-row select, .btn-row input { max-width: 100%; }
   th, td { padding: 6px 6px; font-size: 13px; }
 }
+
+.offline-box { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.progress { width: 100%; min-width: 240px; height: 12px; background: #e3e8e4; border-radius: 6px; overflow: hidden; }
+.progress-bar { height: 100%; background: #14532d; transition: width .15s; }
+.offline-done { color: #14532d; font-weight: 700; background: #dcfce7; border: 1px solid #86efac; border-radius: 8px; padding: 8px 12px; }
