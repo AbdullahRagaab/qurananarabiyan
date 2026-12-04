@@ -259,7 +259,7 @@ function Users() {
               {shown.map((u) => (
                 <div className="card user-card" key={u._id}>
                   <div className="user-head">
-                    <div className={`avatar av-${u.role}`}>{(u.name || '?').trim().charAt(0)}</div>
+                    <div className={`avatar av-${u.role}`}>{((u.name || '?').replace(/[^\p{L}\p{N}]/gu, '').charAt(0) || '?')}</div>
                     <div className="user-id">
                       <strong>{u.name}</strong>
                       <span className="badge role">{roleAr[u.role]}</span>
