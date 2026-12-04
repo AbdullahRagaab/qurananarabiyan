@@ -208,3 +208,15 @@ th { color: var(--muted); font-weight: 500; }
 .price-row { display: flex; gap: 8px; margin-bottom: 8px; }
 .price-row input { flex: 1; }
 .shot-preview { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* Quran reader */
+.quran-search { width: 100%; margin: 10px 0; }
+.quran-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.quran-surah { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; padding: 10px 14px; }
+.quran-surah .muted { margin-inline-start: auto; font-size: 12px; }
+.quran-nav { display: flex; gap: 8px; justify-content: space-between; margin-bottom: 10px; }
+.quran-page { padding: 18px 20px; }
+.quran-title { text-align: center; color: var(--green); margin: 0 0 14px; }
+.quran-text { font-family: 'Amiri Quran', 'Scheherazade New', 'Noto Naskh Arabic', 'Traditional Arabic', serif; font-size: 28px; line-height: 2.4; text-align: justify; margin: 0; }
+.ayah-no { color: var(--green); font-size: 0.7em; white-space: nowrap; }
+.quran-credit { font-size: 12px; margin-top: 14px; line-height: 1.7; }
