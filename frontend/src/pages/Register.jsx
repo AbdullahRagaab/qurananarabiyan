@@ -4,7 +4,7 @@ import { useAuth } from '../store';
 
 export default function Register() {
   const { register } = useAuth();
-  const [form, setForm] = useState({ name: '', email: '', password: '', phone: '' });
+  const [form, setForm] = useState({ name: '', email: '', password: '', phone: '', age: '', quranLevel: '', heardFrom: '', notes: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -18,7 +18,7 @@ export default function Register() {
     setError('');
     setBusy(true);
     try {
-      await register(form.name, form.email, form.password, form.phone);
+      await register(form);
       setDone(true);
     } catch (err) {
       setError(err.message);
@@ -51,6 +51,23 @@ export default function Register() {
         </label>
         <label>رقم الواتساب
           <input value={form.phone} onChange={set('phone')} placeholder="01xxxxxxxxx" dir="ltr" />
+        </label>
+        <label>السن
+          <input type="number" min="3" max="100" value={form.age} onChange={set('age')} required dir="ltr" />
+        </label>
+        <label>مستوى الطالب في القرآن
+          <select value={form.quranLevel} onChange={set('quranLevel')} required>
+            <option value="">اختار</option>
+            <option value="beginner">مبتدئ</option>
+            <option value="intermediate">متوسط</option>
+            <option value="advanced">متقدم</option>
+          </select>
+        </label>
+        <label>عرفت الأكاديمية منين؟
+          <input value={form.heardFrom} onChange={set('heardFrom')} required placeholder="صديق، فيسبوك، واتساب..." />
+        </label>
+        <label>ملاحظات (اختياري)
+          <textarea value={form.notes} onChange={set('notes')} rows={3} maxLength={1000} />
         </label>
         <label>كلمة السر
           <input type="password" value={form.password} onChange={set('password')} required minLength={6} dir="ltr" />

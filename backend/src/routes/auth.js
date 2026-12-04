@@ -15,20 +15,25 @@ function publicUser(u) {
 const registerPerIp = rateLimit({ windowMs: 60 * 60 * 1000, max: 10, key: (r) => `reg:${r.ip}` });
 router.post('/register', registerPerIp, async (req, res) => {
   try {
-    const { name, email, password, phone } = req.body || {};
+    const { name, email, password, phone, age, quranLevel, heardFrom, notes } = req.body || {};
     if (!name || !email || !password) return res.status(400).json({ message: 'الاسم والإيميل وكلمة السر مطلوبين' });
+    const ageNum = Number(age);
+    if (!age || !Number.isFinite(ageNum) || ageNum < 3 || ageNum > 100) return res.status(400).json({ message: 'اكتب السن صح (من 3 لـ 100)' });
+    if (!['beginner', 'intermediate', 'advanced'].includes(quranLevel)) return res.status(400).json({ message: 'اختار مستوى الطالب في القرآن' });
+    if (!String(heardFrom || '').trim()) return res.status(400).json({ message: 'قولنا عرفت الأكاديمية منين' });
     if (password.length < 6) return res.status(400).json({ message: 'كلمة السر لازم تكون 6 حروف على الأقل' });
     const exists = await User.findOne({ email: String(email).toLowerCase().trim() });
     if (exists) return res.status(409).json({ message: 'الإيميل ده مسجل قبل كده' });
     const passwordHash = await bcrypt.hash(password, 10);
-    const user = await User.create({ name: name.trim(), email, passwordHash, phone: phone || '', role: 'student', approval: 'pending' });
+    const user = await User.create({ name: name.trim(), email, passwordHash, phone: phone || '', role: 'student', approval: 'pending',
+      age: ageNum, quranLevel, heardFrom: String(heardFrom).trim().slice(0, 200), regNotes: String(notes || '').trim().slice(0, 1000) });
     // Push the admin(s): a new student is waiting. Never blocks or fails the sign-up.
     try {
       const admins = await User.find({ role: 'admin', active: true });
       for (const a of admins) {
         await notifyUser(a, {
           title: 'طالب جديد مستني موافقتك',
-          body: `${user.name}${user.phone ? ' - ' + user.phone : ''} سجّل في الأكاديمية. افتح "طلبات التسجيل" للموافقة أو الرفض.`,
+          body: `${user.name}${user.phone ? ' - ' + user.phone : ''} (سن ${ageNum}) سجّل في الأكاديمية. افتح "طلبات التسجيل" للموافقة أو الرفض.`,
           url: '/',
           tag: 'new-registration',
         });

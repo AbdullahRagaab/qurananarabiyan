@@ -11,6 +11,7 @@ import subscriptionRoutes from './routes/subscriptions.js';
 import progressRoutes from './routes/progress.js';
 import reportRoutes from './routes/reports.js';
 import notificationRoutes from './routes/notifications.js';
+import dashboardRoutes from './routes/dashboard.js';
 import reminderRoutes from './routes/reminders.js';
 import settingsRoutes from './routes/settings.js';
 import { initPush, pushConfigured, publicKey } from './config/push.js';
@@ -56,6 +57,7 @@ app.use('/api/progress', progressRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/reminders', reminderRoutes);
+app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/settings', settingsRoutes);
 
 app.use((req, res) => res.status(404).json({ message: 'المسار مش موجود' }));
