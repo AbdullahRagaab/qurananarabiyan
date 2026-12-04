@@ -2,6 +2,7 @@ import Session from '../models/Session.js';
 import User from '../models/User.js';
 import ReminderLog from '../models/ReminderLog.js';
 import { notifyUser, emailShell, siteUrl } from './notify.js';
+import { paidStudentIds } from './access.js';
 
 const TZ = process.env.APP_TIMEZONE || 'Africa/Cairo';
 
@@ -42,14 +43,13 @@ export async function runReminderTick({ hours, force = false } = {}) {
     .populate('teacher', 'name email')
     .populate('students', 'name email emailNotifications');
   out.checked = sessions.length;
+  const paid = await paidStudentIds();
 
   for (const session of sessions) {
     const mins = minutesUntil(session);
     if (mins === null || mins < 0 || mins > windowHours * 60) continue;
-    let recipients = (session.students || []).filter((s) => s && s.email);
-    if (!recipients.length) {
-      recipients = await User.find({ role: 'student', active: true }).select('name email emailNotifications');
-    }
+    // Only assigned students with a confirmed subscription this month get a reminder (and the class link).
+    let recipients = (session.students || []).filter((s) => s && s.email && paid.has(String(s._id)));
     let sentForSession = 0;
     for (const student of recipients) {
       for (const channel of ['push', 'email']) {

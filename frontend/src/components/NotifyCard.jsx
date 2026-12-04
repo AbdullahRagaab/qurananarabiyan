@@ -78,9 +78,11 @@ export default function NotifyCard() {
   return (
     <div className="card notify-card">
       <h3>الإشعارات</h3>
-      <p className="muted">هنبعتلك إيميل وإشعار على الموبايل قبل الحصة، ولو الاشتراك اتأكد أو اترفض.</p>
+      <p className="muted">
+        {state.mailConfigured ? 'هنبعتلك إيميل وإشعار على الموبايل' : 'هنبعتلك إشعار على الموبايل'} قبل الحصة، ولو الاشتراك اتأكد أو اترفض.
+      </p>
 
-      {!pushSupported() && <div className="info-note">المتصفح ده مش بيدعم إشعارات الموبايل. الإيميل شغال عادي.</div>}
+      {!pushSupported() && <div className="info-note">المتصفح ده مش بيدعم إشعارات الموبايل. الإيميل مش متاح دلوقتي، فجرّب متصفح تاني.</div>}
       {iosNeedsInstall && (
         <div className="info-note">
           على الآيفون: من سفاري اضغط زر المشاركة ثم "إضافة إلى الشاشة الرئيسية"، وبعدين افتح الموقع من الأيقونة وفعّل الإشعارات.
@@ -100,9 +102,11 @@ export default function NotifyCard() {
         <div className="notify-row">
           <div>
             <b>إشعارات الإيميل</b>
-            <span className="muted">{state.emailNotifications ? `مفعّلة على ${state.email || 'إيميلك'}` : 'مقفولة'}</span>
+            <span className="muted">
+              {!state.mailConfigured ? 'مش متاحة دلوقتي - الإشعارات بتوصل على الموبايل' : state.emailNotifications ? `مفعّلة على ${state.email || 'إيميلك'}` : 'مقفولة'}
+            </span>
           </div>
-          <button className="btn small" onClick={toggleEmail} disabled={busy === 'email'}>
+          <button className="btn small" onClick={toggleEmail} disabled={busy === 'email' || !state.mailConfigured}>
             {state.emailNotifications ? 'إيقاف الإيميل' : 'تفعيل الإيميل'}
           </button>
         </div>

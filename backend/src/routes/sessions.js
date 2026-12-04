@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import Session from '../models/Session.js';
 import { authRequired, requireRole } from '../middleware/auth.js';
+import { isPaidStudent } from '../services/access.js';
 
 const router = Router();
 router.use(authRequired);
@@ -10,7 +11,11 @@ router.get('/', async (req, res) => {
   const filter = {};
   if (req.user.role === 'teacher') filter.teacher = req.user._id;
   if (req.user.role === 'student') {
-    filter.$or = [{ students: req.user._id }, { students: { $size: 0 } }];
+    // Students only see classes they are assigned to, and only with a confirmed subscription this month.
+    if (!(await isPaidStudent(req.user._id))) {
+      return res.json({ sessions: [], locked: true, reason: 'subscription' });
+    }
+    filter.students = req.user._id;
   }
   if (req.query.month) {
     filter.date = { $regex: `^${req.query.month}` };

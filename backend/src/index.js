@@ -22,6 +22,7 @@ import { startReminderScheduler } from './services/reminders.js';
 dotenv.config();
 
 const app = express();
+app.set('trust proxy', 1); // Render sits behind a proxy; needed for per-IP rate limits
 
 const origins = (process.env.CORS_ORIGINS || '')
   .split(',')

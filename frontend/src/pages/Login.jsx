@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../store';
 
 export default function Login() {
@@ -37,7 +37,7 @@ export default function Login() {
         </label>
         {error && <div className="error">{error}</div>}
         <button className="btn primary" disabled={busy}>{busy ? 'لحظة...' : 'دخول'}</button>
-        <p className="muted">طالب جديد؟ <Link to="/register">اعمل حساب</Link></p>
+        <p className="muted">مفيش تسجيل ذاتي: الحسابات بتتعمل من الإدارة. لو معاكش حساب كلّم الأكاديمية.</p>
       </form>
     </div>
   );
