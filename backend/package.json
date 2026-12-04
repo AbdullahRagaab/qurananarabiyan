@@ -1,7 +1,7 @@
 {
   "name": "quran-academy-backend",
   "version": "1.0.0",
-  "description": "Quran Academy management system - backend API",
+  "description": "قرآناً عربياً (Quran Academy) management system - backend API",
   "type": "module",
   "main": "src/index.js",
   "scripts": {
