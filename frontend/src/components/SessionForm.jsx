@@ -75,7 +75,7 @@ export default function SessionForm({ isAdmin, onCreated }) {
         <input value={form.notes} onChange={set('notes')} />
       </label>
       <div>
-        <span className="muted">الطلاب (لو محددتش حد، الحصة تظهر لكل الطلاب):</span>
+        <span className="muted">الطلاب (إن لم تحدد أحدًا، تظهر الحصة لكل الطلاب):</span>
         <div className="chips">
           {students.map((s) => (
             <button type="button" key={s._id} className={`chip ${selected.includes(s._id) ? 'on' : ''}`} onClick={() => toggleStudent(s._id)}>
