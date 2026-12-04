@@ -8,6 +8,7 @@ import Student from './pages/Student';
 import Teacher from './pages/Teacher';
 import Admin from './pages/Admin';
 import Welcome from './pages/Welcome';
+import ThemeToggle from './ThemeToggle';
 
 function Home() {
   const { user, logout } = useAuth();
@@ -17,13 +18,17 @@ function Home() {
   return (
     <div className="layout">
       <header className="topbar">
-        <div className="brand">قرآناً عربياً</div>
-        <div className="who">
+        <div className="top-row">
+          <div className="brand">قرآناً عربياً</div>
+          <div className="who">
+            <span className="uname">{user.name} ({roleAr[user.role] || user.role})</span>
+            <button className="btn ghost small" onClick={() => { logout(); navigate('/'); }}>خروج</button>
+          </div>
+        </div>
+        <nav className="top-nav">
           <Link className="btn ghost" to="/mushaf">المصحف</Link>
           <Link className="btn ghost" to="/tafsir">المصحف بالتفسير</Link>
-          <span>{user.name} ({roleAr[user.role] || user.role})</span>
-          <button className="btn ghost" onClick={() => { logout(); navigate('/'); }}>خروج</button>
-        </div>
+        </nav>
       </header>
       <main className="content">
         {user.role === 'admin' ? <Admin /> : user.role === 'teacher' ? <Teacher /> : <Student />}
@@ -36,6 +41,8 @@ export default function App() {
   const { loading } = useAuth();
   if (loading) return <div className="center-screen">جارٍ التحميل...</div>;
   return (
+    <>
+    <ThemeToggle />
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
@@ -47,5 +54,6 @@ export default function App() {
       <Route path="/home" element={<Home />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   );
 }

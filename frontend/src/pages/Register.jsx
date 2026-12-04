@@ -32,7 +32,7 @@ export default function Register() {
       <div className="center-screen">
         <div className="card auth-card">
           <h1>تم استلام طلبك</h1>
-          <div className="info-note">حسابك بانتظار موافقة الإدارة. هتقدر تدخل أول ما يوافقوا عليه.</div>
+          <div className="info-note">حسابك بانتظار موافقة الإدارة. ستتمكن من الدخول بمجرد موافقتهم عليه.</div>
           <p className="muted"><Link to="/login">رجوع لتسجيل الدخول</Link></p>
         </div>
       </div>
