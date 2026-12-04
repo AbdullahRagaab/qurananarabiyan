@@ -9,9 +9,9 @@ jobs:
     steps:
       - name: Download export
         env:
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          BACKUP_SECRET: ${{ secrets.BACKUP_SECRET }}
         run: |
-          curl -sS --fail-with-body -m 180 --retry 3 --retry-delay 30 --retry-all-errors -H "x-cron-key: $CRON_SECRET" -o backup.json https://quran-academy-api-9upl.onrender.com/api/backup/export
+          curl -sS --fail-with-body -m 180 --retry 3 --retry-delay 30 --retry-all-errors -H "x-cron-key: $BACKUP_SECRET" -o backup.json https://quran-academy-api-9upl.onrender.com/api/backup/export
           test "$(wc -c < backup.json)" -gt 500
           mv backup.json "quran-academy-backup-$(date -u +%F).json"
           gzip -9 quran-academy-backup-*.json
