@@ -41,7 +41,7 @@ export default function Login() {
         {error && <div className={pending ? 'info-note' : 'error'}>{error}</div>}
         <button className="btn primary" disabled={busy}>{busy ? 'لحظة...' : 'دخول'}</button>
         <p className="muted">طالب جديد؟ <Link to="/register">سجّل حساب</Link> وهتستنى موافقة الإدارة.</p>
-        <p className="muted"><Link to="/quran">المصحف (بدون إنترنت)</Link></p>
+        <p className="muted"><Link to="/mushaf">المصحف (بدون إنترنت)</Link></p>
       </form>
     </div>
   );

@@ -76,7 +76,7 @@ export default function Quran() {
         <input className="quran-search" placeholder="ابحث عن سورة (بالاسم أو الرقم)" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="quran-list">
           {list.map((m) => (
-            <Link key={m.i} to={`/quran/${m.i}`} className="card quran-surah">
+            <Link key={m.i} to={`/mushaf/${m.i}`} className="card quran-surah">
               <span className="badge role">{arNum(m.i)}</span>
               <strong>{m.name}</strong>
               <span className="muted">{m.type === 'Meccan' ? 'مكية' : 'مدنية'} - {arNum(m.ayas)} آية</span>
@@ -91,14 +91,14 @@ export default function Quran() {
   const idx = Number(n);
   const meta = data.meta.find((m) => m.i === idx);
   const verses = data.verses[String(idx)];
-  if (!meta || !verses) return <Shell><div className="error">السورة مش موجودة.</div><Link to="/quran">رجوع للفهرس</Link></Shell>;
+  if (!meta || !verses) return <Shell><div className="error">السورة مش موجودة.</div><Link to="/mushaf">رجوع للفهرس</Link></Shell>;
 
   return (
     <Shell>
       <div className="quran-nav">
-        <button className="btn small" disabled={idx <= 1} onClick={() => navigate(`/quran/${idx - 1}`)}>السورة السابقة</button>
-        <Link className="btn small" to="/quran">الفهرس</Link>
-        <button className="btn small" disabled={idx >= 114} onClick={() => navigate(`/quran/${idx + 1}`)}>السورة التالية</button>
+        <button className="btn small" disabled={idx <= 1} onClick={() => navigate(`/mushaf/${idx - 1}`)}>السورة السابقة</button>
+        <Link className="btn small" to="/mushaf">الفهرس</Link>
+        <button className="btn small" disabled={idx >= 114} onClick={() => navigate(`/mushaf/${idx + 1}`)}>السورة التالية</button>
       </div>
       <div className="card quran-page" dir="rtl" lang="ar">
         <h2 className="quran-title">سورة {meta.name}</h2>
