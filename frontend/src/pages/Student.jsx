@@ -9,11 +9,24 @@ import { compressImage, currentMonth, fmtDate, methodAr, progressTypeAr, subStat
 
 function Sessions() {
   const [sessions, setSessions] = useState([]);
+  const [locked, setLocked] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => {
-    api('/api/sessions').then((d) => setSessions(d.sessions)).catch((e) => setError(e.message));
+    api('/api/sessions')
+      .then((d) => {
+        setSessions(d.sessions);
+        setLocked(Boolean(d.locked));
+      })
+      .catch((e) => setError(e.message));
   }, []);
   if (error) return <div className="error">{error}</div>;
+  if (locked) {
+    return (
+      <div className="info-note">
+        الحصص وروابطها بتظهر بعد تأكيد اشتراك الشهر الحالي. ارفع إثبات التحويل من تبويب الاشتراك، ولما الإدارة تأكده الحصص هتظهر هنا.
+      </div>
+    );
+  }
   return <SessionList sessions={sessions} />;
 }
 

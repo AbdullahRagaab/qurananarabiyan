@@ -72,8 +72,11 @@ try {
   check('admin seeded + login', adminLogin.status === 200 && !!adminLogin.data.token, adminLogin.data.message || '');
   const adminToken = adminLogin.data.token;
 
-  const student = await req('/api/auth/register', { method: 'POST', body: { name: 'Student One', email: 'student1@test.local', password: 'pass1234', phone: '01000000001' } });
-  check('student register', student.status === 201 && !!student.data.token, student.data.message || '');
+  const closedReg = await req('/api/auth/register', { method: 'POST', body: { name: 'Intruder', email: 'intruder@test.local', password: 'pass1234' } });
+  check('public registration is closed', closedReg.status === 403, String(closedReg.status));
+  const s1 = await req('/api/users', { method: 'POST', token: adminToken, body: { name: 'Student One', email: 'student1@test.local', password: 'pass1234', role: 'student', phone: '01000000001' } });
+  check('admin creates student', s1.status === 201, s1.data.message || '');
+  const student = await req('/api/auth/login', { method: 'POST', body: { email: 'student1@test.local', password: 'pass1234' } });
   const studentToken = student.data.token;
 
   const teacher = await req('/api/users', { method: 'POST', token: adminToken, body: { name: 'Teacher One', email: 'teacher1@test.local', password: 'pass1234', role: 'teacher', phone: '01000000002' } });
@@ -96,7 +99,8 @@ try {
   const storedSafely = sub.data.subscription?.hasReceipt === true && sub.data.subscription?.screenshot === undefined;
   check('receipt stored behind the API (cloudinary id, or inline fallback)', storedSafely, `uploaded=${sub.data.uploaded} skipped=${sub.data.uploadSkipped}`);
 
-  const student2 = await req('/api/auth/register', { method: 'POST', body: { name: 'Student Two', email: 'student2@test.local', password: 'pass1234' } });
+  await req('/api/users', { method: 'POST', token: adminToken, body: { name: 'Student Two', email: 'student2@test.local', password: 'pass1234', role: 'student' } });
+  const student2 = await req('/api/auth/login', { method: 'POST', body: { email: 'student2@test.local', password: 'pass1234' } });
   const sub2 = await req('/api/subscriptions', { method: 'POST', token: student2.data.token, body: { month: new Date().toISOString().slice(0, 7), plan: 'monthly', amount: 300, method: 'instapay', screenshot: dataUrl, senderNumber: '01011112222' } });
   check('mismatch detected (300 vs 500)', sub2.data.subscription?.amountMatches === false, JSON.stringify({ expected: sub2.data.subscription?.expectedAmount }));
 
@@ -105,6 +109,23 @@ try {
 
   const confirm = await req(`/api/subscriptions/${sub.data.subscription._id}`, { method: 'PATCH', token: adminToken, body: { status: 'confirmed', adminNote: 'ok' } });
   check('admin confirms', confirm.status === 200 && confirm.data.subscription.status === 'confirmed', confirm.data.message || '');
+
+  // Class access: unassigned class hidden, assigned class only after a confirmed subscription.
+  const today = new Date().toISOString().slice(0, 10);
+  const assigned = await req('/api/sessions', { method: 'POST', token: adminToken, body: { title: 'Assigned class', date: today, time: '21:00', meetingLink: 'https://meet.google.com/zzz-zzzz-zzz', studentIds: [s1.data.user._id] } });
+  const s2List = await req('/api/sessions', { token: student2.data.token });
+  check('unpaid student sees no classes (locked)', s2List.data.locked === true && s2List.data.sessions.length === 0, JSON.stringify({ locked: s2List.data.locked }));
+  const s1List = await req('/api/sessions', { token: studentToken });
+  const titles = (s1List.data.sessions || []).map((x) => x.title);
+  check('paid student sees only assigned class', titles.length === 1 && titles[0] === 'Assigned class', JSON.stringify(titles));
+  check('unassigned class not shown to paid student', !titles.includes('Hifz Al-Mulk') && !titles.includes('Meet class'), JSON.stringify(titles));
+  const rej = await req(`/api/subscriptions/${sub2.data.subscription._id}`, { method: 'PATCH', token: adminToken, body: { status: 'rejected', adminNote: 'x' } });
+  const s2List2 = await req('/api/sessions', { token: student2.data.token });
+  check('rejected subscription stays locked', s2List2.data.locked === true, String(rej.status));
+  // Login rate limit: repeated wrong passwords get blocked.
+  let last = 0;
+  for (let i = 0; i < 12; i++) last = (await req('/api/auth/login', { method: 'POST', body: { email: 'ratelimit@test.local', password: 'wrongpass' + i } })).status;
+  check('login rate limit kicks in (429)', last === 429, String(last));
 
   // Receipt privacy: only the owning student and the admin can read a transfer screenshot.
   const subId = sub.data.subscription._id;
@@ -116,7 +137,7 @@ try {
   check('another student is refused the receipt', otherShot.status === 403, `status=${otherShot.status}`);
   const anonShot = await fetch(`${BASE}/api/subscriptions/${subId}/receipt`, { redirect: 'manual' });
   check('anonymous is refused the receipt', anonShot.status === 401, `status=${anonShot.status}`);
-  const listLeak = await req('/api/subscriptions?status=pending', { token: adminToken });
+  const listLeak = await req('/api/subscriptions', { token: adminToken });
   const firstSub = listLeak.data.subscriptions?.[0] || {};
   check('list never exposes receipt bytes or public url', firstSub.screenshot === undefined && firstSub.screenshotUrl === undefined && firstSub.receiptPublicId === undefined && firstSub.hasReceipt === true, JSON.stringify(Object.keys(firstSub)));
 

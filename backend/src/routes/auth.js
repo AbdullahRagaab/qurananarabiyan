@@ -2,6 +2,7 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import User from '../models/User.js';
 import { authRequired, signToken } from '../middleware/auth.js';
+import { rateLimit } from '../middleware/rateLimit.js';
 
 const router = Router();
 
@@ -9,7 +10,11 @@ function publicUser(u) {
   return { id: u._id, name: u.name, email: u.email, role: u.role, phone: u.phone, teacher: u.teacher };
 }
 
+// Public sign-up is closed by default: the admin creates accounts. Set ALLOW_REGISTRATION=true to reopen.
 router.post('/register', async (req, res) => {
+  if (process.env.ALLOW_REGISTRATION !== 'true') {
+    return res.status(403).json({ message: 'التسجيل مقفول. الإدارة هي اللي بتعمل الحسابات، كلمهم.' });
+  }
   try {
     const { name, email, password, phone } = req.body || {};
     if (!name || !email || !password) return res.status(400).json({ message: 'الاسم والإيميل وكلمة السر مطلوبين' });
@@ -24,7 +29,13 @@ router.post('/register', async (req, res) => {
   }
 });
 
-router.post('/login', async (req, res) => {
+const loginPerIp = rateLimit({ windowMs: 15 * 60 * 1000, max: 40, key: (r) => `ip:${r.ip}` });
+const loginPerAccount = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  key: (r) => `acct:${String(r.body?.email || '').toLowerCase().trim()}`,
+});
+router.post('/login', loginPerIp, loginPerAccount, async (req, res) => {
   try {
     const { email, password } = req.body || {};
     if (!email || !password) return res.status(400).json({ message: 'الإيميل وكلمة السر مطلوبين' });
