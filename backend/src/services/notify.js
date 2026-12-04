@@ -3,7 +3,7 @@ import { sendMail } from '../config/mailer.js';
 import { sendPush } from '../config/push.js';
 
 export function siteUrl(path = '/') {
-  const base = (process.env.PUBLIC_SITE_URL || 'https://quran-academy-black.vercel.app').replace(/\/$/, '');
+  const base = (process.env.PUBLIC_SITE_URL || 'https://qurananarabiyan.vercel.app').replace(/\/$/, '');
   return base + path;
 }
 
