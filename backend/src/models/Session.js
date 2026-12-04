@@ -8,8 +8,8 @@ const sessionSchema = new mongoose.Schema(
     date: { type: String, required: true }, // YYYY-MM-DD
     time: { type: String, required: true }, // HH:mm
     durationMin: { type: Number, default: 60 },
-    meetingLink: { type: String, default: '', trim: true }, // optional external link (Zoom/Meet)
-    room: { type: String, default: '' }, // Jitsi room name for the in-site video call
+    meetingLink: { type: String, default: '', trim: true }, // the class's Google Meet link (shown to students)
+    room: { type: String, default: '' }, // legacy: old in-site Jitsi rooms, no longer created
     status: { type: String, enum: ['scheduled', 'done', 'cancelled'], default: 'scheduled' },
     notes: { type: String, default: '' },
   },

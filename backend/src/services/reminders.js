@@ -63,7 +63,9 @@ export async function runReminderTick({ hours, force = false } = {}) {
         if (channel === 'email') {
           const res = await notifyUser(student, {
             title: `تذكير بحصة ${session.title}`,
-            body: `الحصة ${fmtSessionWhen(session)} - المعلم ${session.teacher?.name || '-'}`,
+            body: session.meetingLink
+              ? `الحصة ${fmtSessionWhen(session)} - المعلم ${session.teacher?.name || '-'} - لينك الحصة: ${session.meetingLink}`
+              : `الحصة ${fmtSessionWhen(session)} - المعلم ${session.teacher?.name || '-'}`,
             url: '/',
             emailSubject: `تذكير: حصة ${session.title} - ${fmtSessionWhen(session)}`,
             emailHtml: emailShell({
@@ -75,8 +77,8 @@ export async function runReminderTick({ hours, force = false } = {}) {
                 { label: 'المدة', value: `${session.durationMin} دقيقة` },
                 { label: 'المعلم', value: session.teacher?.name || '-' },
               ],
-              ctaUrl: siteUrl('/'),
-              ctaText: 'دخول الحصة من الموقع',
+              ctaUrl: session.meetingLink || siteUrl('/'),
+              ctaText: session.meetingLink ? 'افتح لينك الحصة' : 'دخول الحصة من الموقع',
             }),
             tag: `session-${session._id}`,
           });
@@ -90,7 +92,9 @@ export async function runReminderTick({ hours, force = false } = {}) {
         } else {
           const res = await notifyUser(student, {
             title: `تذكير بحصة ${session.title}`,
-            body: `الحصة ${fmtSessionWhen(session)} - المعلم ${session.teacher?.name || '-'}`,
+            body: session.meetingLink
+              ? `الحصة ${fmtSessionWhen(session)} - المعلم ${session.teacher?.name || '-'} - لينك الحصة: ${session.meetingLink}`
+              : `الحصة ${fmtSessionWhen(session)} - المعلم ${session.teacher?.name || '-'}`,
             url: '/',
             tag: `session-${session._id}`,
           });
