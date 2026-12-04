@@ -14,6 +14,13 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Test hook: lets a page tell the worker to behave as if the network is down.
+let simulateOffline = false;
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'simulate-offline') simulateOffline = !!event.data.on;
+});
+const net = (req) => (simulateOffline ? Promise.reject(new TypeError('offline')) : fetch(req));
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -23,7 +30,7 @@ self.addEventListener('fetch', (event) => {
   // Quran text and built assets never change for a given URL: cache first.
   if (url.pathname.startsWith('/quran/') || url.pathname.startsWith('/assets/')) {
     event.respondWith(
-      caches.match(req).then((hit) => hit || fetch(req).then((res) => {
+      caches.match(req).then((hit) => hit || net(req).then((res) => {
         if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
         return res;
       }))
@@ -34,7 +41,7 @@ self.addEventListener('fetch', (event) => {
   // Pages: network first, fall back to the cached app shell when offline.
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req).then((res) => {
+      net(req).then((res) => {
         if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put('/index.html', copy)); }
         return res;
       }).catch(() => caches.match('/index.html').then((hit) => hit || Response.error()))
