@@ -35,6 +35,76 @@ function Credit() {
   );
 }
 
+
+const TOTAL_BYTES = 1370878; // size of the text file, for the progress counter
+const mb = (b) => (b / 1048576).toFixed(2);
+
+// Checks that BOTH files are really stored on the device (not just fetched) and that the text is whole.
+async function checkSaved() {
+  if (!('caches' in window)) return null;
+  const [a, b] = await Promise.all([caches.match(TEXT_URL), caches.match(META_URL)]);
+  if (!a || !b) return null;
+  const txt = await a.clone().text();
+  let ayas = 0, surahs = new Set();
+  for (const line of txt.split('\n')) {
+    if (!line || line.startsWith('#')) continue;
+    const p = line.split('|');
+    if (p.length >= 3) { ayas++; surahs.add(p[0]); }
+  }
+  return ayas === 6236 && surahs.size === 114 ? { ayas, surahs: surahs.size } : null;
+}
+
+function OfflineButton() {
+  const [state, setState] = useState('checking'); // checking | idle | busy | done | fail
+  const [bytes, setBytes] = useState(0);
+  const [info, setInfo] = useState(null);
+  useEffect(() => {
+    checkSaved().then((r) => { if (r) { setInfo(r); setState('done'); } else setState('idle'); }).catch(() => setState('idle'));
+  }, []);
+  async function go() {
+    setState('busy'); setBytes(0);
+    try {
+      const res = await fetch(TEXT_URL, { cache: 'reload' });
+      if (!res.ok) throw new Error('x');
+      const reader = res.clone().body.getReader();
+      let got = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        got += value.length; setBytes(got);
+      }
+      await res.arrayBuffer();
+      const m = await fetch(META_URL, { cache: 'reload' });
+      if (!m.ok) throw new Error('x');
+      await m.arrayBuffer();
+      await new Promise((r) => setTimeout(r, 400)); // let the service worker finish storing
+      const r = await checkSaved();
+      if (!r) throw new Error('not stored');
+      setInfo(r); setState('done');
+    } catch {
+      setState('fail');
+    }
+  }
+  const pct = Math.min(100, Math.round((bytes / TOTAL_BYTES) * 100));
+  return (
+    <div className="info-note offline-box">
+      <div>المصحف كامل بدون إنترنت: اضغط التحميل مرة، وستظهر لك علامة "تم" لما يكتمل.</div>
+      {state === 'busy' && (
+        <div>
+          <div className="progress"><div className="progress-bar" style={{ width: pct + '%' }} /></div>
+          <div className="muted">جاري التحميل {pct}% ({mb(Math.min(bytes, TOTAL_BYTES))} / {mb(TOTAL_BYTES)} ميجا)</div>
+        </div>
+      )}
+      {state === 'done' && (
+        <div className="offline-done">✔ تم: المصحف كامل ({arNum(info.surahs)} سورة، {arNum(info.ayas)} آية) محفوظ على جهازك ويشتغل بدون إنترنت.</div>
+      )}
+      {state === 'fail' && <div className="error">فشل التحميل أو لم يتم الحفظ. اتأكد إنك متصل، حدّث الصفحة وجرّب تاني.</div>}
+      {(state === 'idle' || state === 'fail') && <button className="btn small primary" onClick={go}>تحميل المصحف كامل للأوفلاين</button>}
+      {state === 'done' && <button className="btn small" onClick={go}>إعادة التحميل</button>}
+    </div>
+  );
+}
+
 function Shell({ children }) {
   return (
     <div className="layout">
@@ -72,7 +142,7 @@ export default function Quran() {
   if (!n) {
     return (
       <Shell>
-        <div className="info-note">المصحف كامل بدون إنترنت: أول ما يتحمل مرة بيشتغل أوفلاين.</div>
+        <OfflineButton />
         <input className="quran-search" placeholder="ابحث عن سورة (بالاسم أو الرقم)" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="quran-list">
           {list.map((m) => (
