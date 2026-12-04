@@ -12,8 +12,9 @@ export function AuthProvider({ children }) {
       try {
         const data = await api('/api/auth/me');
         setUser(data.user);
-      } catch {
-        setToken(null);
+      } catch (e) {
+        // Only a real "not logged in" answer clears the login; being offline keeps it.
+        if (e.status === 401) setToken(null);
       } finally {
         setLoading(false);
       }

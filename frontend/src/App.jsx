@@ -1,7 +1,8 @@
-import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { useAuth } from './store';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import Quran from './pages/Quran';
 import Student from './pages/Student';
 import Teacher from './pages/Teacher';
 import Admin from './pages/Admin';
@@ -16,6 +17,7 @@ function Home() {
       <header className="topbar">
         <div className="brand">أكاديمية القرآن</div>
         <div className="who">
+          <Link className="btn ghost" to="/quran">المصحف</Link>
           <span>{user.name} ({roleAr[user.role] || user.role})</span>
           <button className="btn ghost" onClick={() => { logout(); navigate('/login'); }}>خروج</button>
         </div>
@@ -34,6 +36,8 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/quran" element={<Quran />} />
+      <Route path="/quran/:n" element={<Quran />} />
       <Route path="/" element={<Home />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -1,7 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/((?!assets/|icon-192\\.png|icon-512\\.png|manifest\\.webmanifest|sw\\.js).*)",
+      "source": "/((?!assets/|icon-192\\.png|icon-512\\.png|manifest\\.webmanifest|sw\\.js|quran/).*)",
       "destination": "/index.html"
     }
   ]
