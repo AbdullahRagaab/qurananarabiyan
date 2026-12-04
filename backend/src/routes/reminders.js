@@ -8,8 +8,8 @@ const router = Router();
 
 // External free cron (cron-job.org etc.) can trigger reminders with the shared key.
 function cronOrStaff(req, res, next) {
-  const key = process.env.CRON_SECRET;
-  const header = req.headers['x-cron-key'];
+  const key = (process.env.CRON_SECRET || '').trim();
+  const header = String(req.headers['x-cron-key'] || '').trim();
   if (key && header && header === key) {
     req.isCron = true;
     return next();
