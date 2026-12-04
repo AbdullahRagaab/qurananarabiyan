@@ -3,6 +3,7 @@ import { useAuth } from './store';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Quran from './pages/Quran';
+import Tafsir from './pages/Tafsir';
 import Student from './pages/Student';
 import Teacher from './pages/Teacher';
 import Admin from './pages/Admin';
@@ -18,6 +19,7 @@ function Home() {
         <div className="brand">أكاديمية القرآن</div>
         <div className="who">
           <Link className="btn ghost" to="/mushaf">المصحف</Link>
+          <Link className="btn ghost" to="/tafsir">المصحف بالتفسير</Link>
           <span>{user.name} ({roleAr[user.role] || user.role})</span>
           <button className="btn ghost" onClick={() => { logout(); navigate('/login'); }}>خروج</button>
         </div>
@@ -38,6 +40,8 @@ export default function App() {
       <Route path="/register" element={<Register />} />
       <Route path="/mushaf" element={<Quran />} />
       <Route path="/mushaf/:n" element={<Quran />} />
+      <Route path="/tafsir" element={<Tafsir />} />
+      <Route path="/tafsir/:n" element={<Tafsir />} />
       <Route path="/" element={<Home />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
