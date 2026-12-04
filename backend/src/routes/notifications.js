@@ -67,10 +67,10 @@ router.patch('/me', authRequired, async (req, res) => {
 // Sends a real test notification (push + email) to the signed-in user.
 router.post('/test', authRequired, async (req, res) => {
   const result = await notifyUser(req.user, {
-    title: 'اختبار إشعارات أكاديمية القرآن',
+    title: 'اختبار إشعارات قرآناً عربياً',
     body: `إشعار تجريبي إلى ${req.user.name}. إذا وصلك هذا الإشعار فالإشعارات تعمل.`,
     url: '/',
-    emailSubject: 'اختبار إشعارات أكاديمية القرآن',
+    emailSubject: 'اختبار إشعارات قرآناً عربياً',
   });
   res.json({ ok: true, result });
 });

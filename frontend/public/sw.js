@@ -54,9 +54,9 @@ self.addEventListener('push', (event) => {
   try {
     data = event.data ? event.data.json() : {};
   } catch (e) {
-    data = { title: 'أكاديمية القرآن', body: event.data ? event.data.text() : '' };
+    data = { title: 'قرآناً عربياً', body: event.data ? event.data.text() : '' };
   }
-  const title = data.title || 'أكاديمية القرآن';
+  const title = data.title || 'قرآناً عربياً';
   const options = {
     body: data.body || '',
     icon: '/icon-192.png',

@@ -31,7 +31,7 @@ function getTransport() {
 }
 
 export function mailFrom() {
-  const name = process.env.MAIL_FROM_NAME || 'أكاديمية القرآن';
+  const name = process.env.MAIL_FROM_NAME || 'قرآناً عربياً';
   const addr = process.env.MAIL_FROM || process.env.SMTP_USER || '';
   return `"${name}" <${addr}>`;
 }
