@@ -34,7 +34,7 @@ const origins = (process.env.CORS_ORIGINS || '')
 app.use(cors({ origin: origins.length ? origins : true }));
 app.use(express.json({ limit: '8mb' }));
 
-app.get('/api/health', (req, res) => res.json({ ok: true, name: 'quran-academy-api' }));
+app.get('/api/health', (req, res) => res.json({ ok: true, name: 'qurananarabiyan-api' }));
 
 app.get('/api/config', async (req, res) => {
   res.json({
@@ -47,7 +47,7 @@ app.get('/api/config', async (req, res) => {
     cloudinaryConfigured: cloudinaryConfigured(),
     video: { provider: 'meet' }, // each class carries its own Google Meet link
     reminderHours: Number(process.env.REMINDER_HOURS || 24),
-    siteUrl: (process.env.PUBLIC_SITE_URL || 'https://quran-academy-black.vercel.app').replace(/\/$/, ''),
+    siteUrl: (process.env.PUBLIC_SITE_URL || 'https://qurananarabiyan.vercel.app').replace(/\/$/, ''),
   });
 });
 

@@ -5,7 +5,7 @@
 Deployed: backend on Render, frontend on Vercel.# قرآناً عربياً (Quran Arabi)
 
 تطبيق قرآناً عربياً: أكاديمية القرآن (الحصص والمتابعة والاشتراكات) + المصحف والتفسير بدون إنترنت للزوار.
-The app is called "قرآناً عربياً". "أكاديمية القرآن" is the academy section inside it (login side). Repo name, API URL and site URL keep the old "quran-academy" names.
+The app is called "قرآناً عربياً" (qurananarabiyan). "أكاديمية القرآن" is the academy section inside it (login side). Repo, site and Render service use the new name. The API host (quran-academy-api-9upl.onrender.com) keeps its old name because Render does not allow changing the host of an existing service.
 
 نظام إدارة أكاديمية قرآن كامل: حسابات طالب/معلم/إدارة، جدولة حصص أونلاين بلينك اجتماع، اشتراكات شهرية بفودافون كاش وانستاباي مع رفع سكرين شوت التحويل وتأكيد الإدارة، متابعة تقدم الطلاب (حفظ/مراجعة/تجويد/حضور)، تذكيرات واتساب للحصص القريبة، وتقارير شهرية.
 
