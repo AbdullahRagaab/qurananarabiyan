@@ -1,0 +1,23 @@
+name: Weekly database backup
+on:
+  schedule:
+    - cron: '23 1 * * 0'
+  workflow_dispatch:
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download export
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -sS --fail-with-body -m 180 --retry 3 --retry-delay 30 --retry-all-errors -H "x-cron-key: $CRON_SECRET" -o backup.json https://quran-academy-api-9upl.onrender.com/api/backup/export
+          test "$(wc -c < backup.json)" -gt 500
+          mv backup.json "quran-academy-backup-$(date -u +%F).json"
+          gzip -9 quran-academy-backup-*.json
+      - name: Keep as private artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: quran-academy-backup
+          path: quran-academy-backup-*.json.gz
+          retention-days: 90
