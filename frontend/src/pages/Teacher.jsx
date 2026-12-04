@@ -6,6 +6,7 @@ import SessionForm from '../components/SessionForm';
 import Reminders from '../components/Reminders';
 import Report from '../components/Report';
 import NotifyCard from '../components/NotifyCard';
+import Memorization, { useSurahs } from '../components/Memorization';
 import { progressTypeAr } from '../helpers';
 
 function MySessions() {
@@ -43,8 +44,10 @@ function MySessions() {
 
 function Students() {
   const [students, setStudents] = useState([]);
+  const surahs = useSurahs();
   const [target, setTarget] = useState(null);
-  const [form, setForm] = useState({ date: new Date().toISOString().slice(0, 10), type: 'hifz', surah: '', fromAyah: '', toAyah: '', grade: '', notes: '' });
+  const [memoFor, setMemoFor] = useState(null);
+  const [form, setForm] = useState({ date: new Date().toISOString().slice(0, 10), type: 'hifz', surah: '', pages: '', fromAyah: '', toAyah: '', grade: '', notes: '' });
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
 
@@ -67,7 +70,8 @@ function Students() {
           studentId: target._id,
           date: form.date,
           type: form.type,
-          surah: form.surah,
+          surahNo: form.surah ? Number(form.surah) : null,
+          pages: form.pages === '' ? null : Number(form.pages),
           fromAyah: form.fromAyah ? Number(form.fromAyah) : null,
           toAyah: form.toAyah ? Number(form.toAyah) : null,
           grade: form.grade ? Number(form.grade) : null,
@@ -75,7 +79,7 @@ function Students() {
         },
       });
       setMsg(`اتسجلت المتابعة لـ ${target.name}`);
-      setForm({ ...form, surah: '', fromAyah: '', toAyah: '', grade: '', notes: '' });
+      setForm({ ...form, surah: '', pages: '', fromAyah: '', toAyah: '', grade: '', notes: '' });
       setTarget(null);
     } catch (err) {
       setError(err.message);
@@ -92,7 +96,8 @@ function Students() {
               <span className="muted" dir="ltr">{s.phone || s.email}</span>
             </div>
             <div className="row-side">
-              <button className="btn small primary" onClick={() => { setTarget(s); setMsg(''); setError(''); }}>سجّل متابعة</button>
+              <button className="btn small primary" onClick={() => { setTarget(s); setMemoFor(null); setMsg(''); setError(''); }}>تقرير الحصة</button>
+              <button className="btn small" onClick={() => { setMemoFor(s); setTarget(null); setMsg(''); }}>الحفظ والمراجعة</button>
             </div>
           </div>
         ))}
@@ -101,7 +106,7 @@ function Students() {
 
       {target && (
         <form className="card form-card" onSubmit={submit}>
-          <h3>متابعة جديدة لـ {target.name}</h3>
+          <h3>تقرير حصة {target.name}</h3>
           <div className="grid2">
             <label>التاريخ
               <input type="date" value={form.date} onChange={set('date')} required />
@@ -112,7 +117,13 @@ function Students() {
               </select>
             </label>
             <label>السورة
-              <input value={form.surah} onChange={set('surah')} placeholder="مثال: الملك" />
+              <select value={form.surah} onChange={set('surah')}>
+                <option value="">بدون</option>
+                {surahs.map((x) => <option key={x.i} value={x.i}>{x.i}. {x.name}</option>)}
+              </select>
+            </label>
+            <label>عدد الصفحات
+              <input type="number" min="0" max="604" step="0.5" value={form.pages} onChange={set('pages')} placeholder="مثال: 2" />
             </label>
             <label>التقييم (من 10)
               <input type="number" min="1" max="10" value={form.grade} onChange={set('grade')} />
@@ -133,6 +144,12 @@ function Students() {
             <button type="button" className="btn ghost" onClick={() => setTarget(null)}>إلغاء</button>
           </div>
         </form>
+      )}
+      {memoFor && (
+        <div>
+          <h3>{memoFor.name} <button className="btn small ghost" onClick={() => setMemoFor(null)}>إغلاق</button></h3>
+          <Memorization key={memoFor._id} studentId={memoFor._id} canEdit />
+        </div>
       )}
       {msg && <div className="success">{msg}</div>}
     </div>

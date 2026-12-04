@@ -8,6 +8,8 @@ const progressSchema = new mongoose.Schema(
     date: { type: String, required: true }, // YYYY-MM-DD
     type: { type: String, enum: ['hifz', 'revision', 'tajweed', 'attendance'], required: true },
     surah: { type: String, default: '' },
+    surahNo: { type: Number, min: 1, max: 114, default: null },
+    pages: { type: Number, min: 0, max: 604, default: null }, // pages memorized in this class
     fromAyah: { type: Number, default: null },
     toAyah: { type: Number, default: null },
     grade: { type: Number, min: 1, max: 10, default: null },

@@ -3,6 +3,7 @@ import User from '../models/User.js';
 import ReminderLog from '../models/ReminderLog.js';
 import { notifyUser, emailShell, siteUrl } from './notify.js';
 import { paidStudentIds } from './access.js';
+import { runRevisionTick } from './memorization.js';
 
 const TZ = process.env.APP_TIMEZONE || 'Africa/Cairo';
 
@@ -117,6 +118,11 @@ export async function runReminderTick({ hours, force = false } = {}) {
       }
     }
     if (sentForSession > 0) out.sessions.push({ id: String(session._id), title: session.title, recipients: sentForSession });
+  }
+  try {
+    Object.assign(out, await runRevisionTick({ force }));
+  } catch (e) {
+    console.error('[reminders] revision tick failed:', e.message);
   }
   return out;
 }

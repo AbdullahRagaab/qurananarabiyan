@@ -189,6 +189,37 @@ try {
 
   const cron = await req('/api/reminders/run', { method: 'POST', body: {}, headers: { 'x-cron-key': 'wrong' } });
   check('bad cron key rejected', cron.status === 401 || cron.status === 403, String(cron.status));
+
+  // ---- Progress reports + memorization tracker ----
+  const tLogin = await req('/api/auth/login', { method: 'POST', body: { email: 'teacher1@test.local', password: 'pass1234' } });
+  const teacherToken = tLogin.data.token;
+  const sid = student.data.user.id;
+  const pr = await req('/api/progress', { method: 'POST', token: teacherToken, body: { studentId: sid, date: today, type: 'hifz', surahNo: 67, pages: 2, grade: 9, notes: 'ممتاز' } });
+  check('teacher records class report with pages', pr.status === 201 && pr.data.progress.pages === 2 && pr.data.progress.surah === 'الملك', JSON.stringify(pr.data.progress || pr.data));
+  const bad = await req('/api/progress', { method: 'POST', token: teacherToken, body: { studentId: sid, date: today, type: 'hifz', pages: 9999 } });
+  check('absurd page count rejected', bad.status === 400, String(bad.status));
+  await sleep(300);
+  const m1 = await req(`/api/memorization?studentId=${sid}`, { token: teacherToken });
+  check('hifz entry puts surah in tracker as learning', m1.data.items?.length === 1 && m1.data.items[0].status === 'learning', JSON.stringify(m1.data.summary));
+  const set = await req('/api/memorization/67', { method: 'PUT', token: teacherToken, body: { studentId: sid, status: 'memorized' } });
+  check('teacher marks surah memorized', set.status === 200 && set.data.item.status === 'memorized' && set.data.item.due === false, JSON.stringify(set.data.item));
+  const sSet = await req('/api/memorization/67', { method: 'PUT', token: studentToken, body: { status: 'none' } });
+  check('student cannot edit tracker', sSet.status === 403, String(sSet.status));
+  const rev = await req('/api/progress', { method: 'POST', token: teacherToken, body: { studentId: sid, date: today, type: 'revision', surahNo: 1, pages: 0.5 } });
+  const m2 = await req('/api/memorization', { token: studentToken });
+  check('student sees own tracker; revision entry adds memorized surah', rev.status === 201 && m2.data.items.length === 2 && m2.data.summary.memorized === 2, JSON.stringify(m2.data.summary));
+  const other = await req(`/api/memorization?studentId=${sid}`, { token: student2.data.token });
+  check('another student only sees own (empty) tracker', other.data.items.length === 0, JSON.stringify(other.data.summary));
+  const sum = await req('/api/progress/summary', { token: studentToken });
+  check('summary totals pages memorized', sum.data.summary.totalPages === 2 && sum.data.summary.memorized === 2 && sum.data.summary.reports === 2, JSON.stringify(sum.data.summary));
+  // make surah 67 overdue by back-dating, then the reminder tick must pick the student up (paid + overdue)
+  execFileSync('node', ['-e', `import('mongoose').then(async m=>{await m.default.connect(${JSON.stringify(uri)});await m.default.connection.collection('surahmemos').updateOne({surah:67},{$set:{lastRevisedAt:'2020-01-01',memorizedAt:'2020-01-01'}});process.exit(0)})`]);
+  const m3 = await req(`/api/memorization?studentId=${sid}`, { token: teacherToken });
+  check('overdue memorized surah is flagged due', m3.data.summary.due === 1 && m3.data.items.find((i) => i.surah === 67).due === true, JSON.stringify(m3.data.summary));
+  const run2 = await req('/api/reminders/run', { method: 'POST', token: adminToken, body: {} });
+  check('reminder run includes revision digest for the student', run2.data.ok && run2.data.revisionChecked === 1, JSON.stringify({ c: run2.data.revisionChecked, s: run2.data.revisionSent }));
+  const done = await req('/api/memorization/67/revised', { method: 'POST', token: studentToken, body: {} });
+  check('student taps revised: no longer due', done.status === 200 && done.data.item.due === false, JSON.stringify(done.data.item));
 } catch (e) {
   console.error('TEST ERROR', e);
 } finally {
