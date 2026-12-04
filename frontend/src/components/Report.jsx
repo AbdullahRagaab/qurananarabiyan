@@ -91,13 +91,14 @@ export default function Report({ fixedStudentId }) {
           <h4>متابعة التقدم</h4>
           {report.progress.length === 0 ? <p className="muted">مفيش متابعة مسجلة الشهر ده.</p> : (
             <table>
-              <thead><tr><th>التاريخ</th><th>النوع</th><th>السورة</th><th>من - إلى</th><th>التقييم</th><th>ملاحظات</th></tr></thead>
+              <thead><tr><th>التاريخ</th><th>النوع</th><th>السورة</th><th>الصفحات</th><th>من - إلى</th><th>التقييم</th><th>ملاحظات</th></tr></thead>
               <tbody>
                 {report.progress.map((p) => (
                   <tr key={p._id}>
                     <td>{fmtDate(p.date)}</td>
                     <td>{progressTypeAr[p.type]}</td>
                     <td>{p.surah || '-'}</td>
+                    <td>{p.pages != null ? p.pages : '-'}</td>
                     <td>{p.fromAyah != null ? `${p.fromAyah} - ${p.toAyah ?? ''}` : '-'}</td>
                     <td>{p.grade != null ? `${p.grade}/10` : '-'}</td>
                     <td>{p.notes || '-'}</td>

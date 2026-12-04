@@ -14,6 +14,7 @@ import notificationRoutes from './routes/notifications.js';
 import dashboardRoutes from './routes/dashboard.js';
 import reminderRoutes from './routes/reminders.js';
 import backupRoutes from './routes/backup.js';
+import memorizationRoutes from './routes/memorization.js';
 import settingsRoutes from './routes/settings.js';
 import { initPush, pushConfigured, publicKey } from './config/push.js';
 import { mailConfigured } from './config/mailer.js';
@@ -60,6 +61,7 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/reminders', reminderRoutes);
 app.use('/api/backup', backupRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/memorization', memorizationRoutes);
 app.use('/api/settings', settingsRoutes);
 
 app.use((req, res) => res.status(404).json({ message: 'المسار مش موجود' }));

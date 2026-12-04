@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, fetchReceiptUrl } from '../api';
 import { useAuth } from '../store';
 import Tabs from '../components/Tabs';
+import Memorization from '../components/Memorization';
 import SessionList from '../components/SessionList';
 import Report from '../components/Report';
 import NotifyCard from '../components/NotifyCard';
@@ -199,25 +200,49 @@ function Subscription() {
 
 function Progress() {
   const [entries, setEntries] = useState([]);
+  const [sum, setSum] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
     api('/api/progress').then((d) => setEntries(d.progress)).catch((e) => setError(e.message));
+    api('/api/progress/summary').then((d) => setSum(d.summary)).catch(() => {});
   }, []);
   if (error) return <div className="error">{error}</div>;
-  if (!entries.length) return <p className="muted">لسه مفيش متابعة مسجلة.</p>;
   return (
-    <div className="list">
-      {entries.map((p) => (
-        <div className="card row-card" key={p._id}>
-          <div className="row-main">
-            <strong>{progressTypeAr[p.type]}{p.surah ? ` - سورة ${p.surah}` : ''}</strong>
-            <span className="muted">{fmtDate(p.date)} - المعلم: {p.teacher?.name || '-'}</span>
-            {p.fromAyah != null && <span className="muted">من آية {p.fromAyah} إلى {p.toAyah ?? ''}</span>}
-            {p.notes && <span className="muted">{p.notes}</span>}
+    <div>
+      {sum && (
+        <div className="card" data-testid="progress-summary">
+          <h3>تقدمي</h3>
+          <div className="stats">
+            <div className="stat"><b>{sum.totalPages}</b><span>صفحة محفوظة</span></div>
+            <div className="stat"><b>{sum.monthPages}</b><span>صفحة الشهر ده</span></div>
+            <div className="stat"><b>{sum.memorized}</b><span>سورة محفوظة</span></div>
+            <div className="stat"><b>{sum.reports}</b><span>تقرير حصة</span></div>
           </div>
-          {p.grade != null && <div className="row-side"><span className="badge grade">{p.grade}/10</span></div>}
+          {sum.last && (
+            <p className="muted">
+              آخر تقرير ({fmtDate(sum.last.date)}): {progressTypeAr[sum.last.type]}
+              {sum.last.surah ? ` - سورة ${sum.last.surah}` : ''}{sum.last.pages != null ? ` - ${sum.last.pages} صفحة` : ''}
+              {sum.last.notes ? ` - ${sum.last.notes}` : ''}
+            </p>
+          )}
         </div>
-      ))}
+      )}
+      <Memorization canEdit={false} />
+      <h3>تقارير الحصص</h3>
+      {!entries.length && <p className="muted">لسه مفيش متابعة مسجلة.</p>}
+      <div className="list">
+        {entries.map((p) => (
+          <div className="card row-card" key={p._id}>
+            <div className="row-main">
+              <strong>{progressTypeAr[p.type]}{p.surah ? ` - سورة ${p.surah}` : ''}{p.pages != null ? ` - ${p.pages} صفحة` : ''}</strong>
+              <span className="muted">{fmtDate(p.date)} - المعلم: {p.teacher?.name || '-'}</span>
+              {p.fromAyah != null && <span className="muted">من آية {p.fromAyah} إلى {p.toAyah ?? ''}</span>}
+              {p.notes && <span className="muted">{p.notes}</span>}
+            </div>
+            {p.grade != null && <div className="row-side"><span className="badge grade">{p.grade}/10</span></div>}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

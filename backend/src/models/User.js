@@ -17,6 +17,7 @@ const userSchema = new mongoose.Schema(
     heardFrom: { type: String, trim: true, default: '' },
     regNotes: { type: String, trim: true, default: '' },
     // Email notifications on/off (push devices are tracked separately).
+    revisionRemindedAt: { type: String, default: '' }, // YYYY-MM-DD of the last revision digest
     emailNotifications: { type: Boolean, default: true },
   },
   { timestamps: true }
