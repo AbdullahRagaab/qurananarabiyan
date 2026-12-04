@@ -23,7 +23,7 @@ npm run dev
 
 ## أهم المسارات
 
-- `POST /api/auth/register` - تسجيل طالب جديد
+- `POST /api/auth/register` - تسجيل طالب جديد (بيستنى موافقة الأدمن قبل الدخول)
 - `POST /api/auth/login` - تسجيل دخول
 - `GET/POST/PATCH/DELETE /api/sessions` - الحصص (حسب الصلاحية)
 - `POST /api/subscriptions` - الطالب يرفع سكرين شوت التحويل

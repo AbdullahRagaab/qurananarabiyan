@@ -246,6 +246,8 @@ function Users() {
                 </>
               )}
               {!u.active && <span className="badge cancelled">موقوف</span>}
+              {u.approval === 'pending' && <span className="badge scheduled">مستني موافقة</span>}
+              {u.approval === 'rejected' && <span className="badge cancelled">مرفوض</span>}
             </div>
           </div>
         ))}
@@ -298,9 +300,62 @@ function Sessions() {
   );
 }
 
+function Registrations({ onChange }) {
+  const [list, setList] = useState([]);
+  const [error, setError] = useState('');
+  const [loaded, setLoaded] = useState(false);
+
+  const load = useCallback(() => {
+    api('/api/users?approval=pending').then((d) => {
+      setList(d.users);
+      setLoaded(true);
+      onChange?.(d.users.length);
+    }).catch((e) => setError(e.message));
+  }, [onChange]);
+  useEffect(load, [load]);
+
+  async function decide(u, approval) {
+    if (approval === 'rejected' && !window.confirm(`رفض طلب ${u.name}؟`)) return;
+    try {
+      await api(`/api/users/${u._id}`, { method: 'PATCH', body: { approval } });
+      load();
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
+  return (
+    <div>
+      <h3>طلبات التسجيل</h3>
+      {error && <div className="error">{error}</div>}
+      {loaded && list.length === 0 && <p className="muted">مفيش طلبات مستنية.</p>}
+      <div className="list">
+        {list.map((u) => (
+          <div className="card row-card" key={u._id}>
+            <div className="row-main">
+              <strong>{u.name} <span className="badge scheduled">مستني موافقة</span></strong>
+              <span className="muted" dir="ltr">{u.email}{u.phone ? ` - ${u.phone}` : ''}</span>
+              <span className="muted">سجّل: {new Date(u.createdAt).toLocaleString('ar-EG')}</span>
+            </div>
+            <div className="row-side">
+              <button className="btn small primary" onClick={() => decide(u, 'approved')}>موافقة</button>
+              <button className="btn small danger" onClick={() => decide(u, 'rejected')}>رفض</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function Admin() {
+  const [pendingCount, setPendingCount] = useState(0);
+  useEffect(() => {
+    api('/api/users?approval=pending').then((d) => setPendingCount(d.users.length)).catch(() => {});
+  }, []);
   return (
     <Tabs tabs={[
+      { label: pendingCount ? `طلبات التسجيل (${pendingCount})` : 'طلبات التسجيل', content: <Registrations onChange={setPendingCount} /> },
       { label: 'المدفوعات', content: <Payments /> },
       { label: 'المستخدمون', content: <Users /> },
       { label: 'الحصص', content: <Sessions /> },

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../store';
 
 export default function Login() {
@@ -8,16 +8,19 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [pending, setPending] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function submit(e) {
     e.preventDefault();
     setError('');
+    setPending(false);
     setBusy(true);
     try {
       await login(email, password);
       navigate('/');
     } catch (err) {
+      if (err.code === 'pending_approval') setPending(true);
       setError(err.message);
     } finally {
       setBusy(false);
@@ -35,9 +38,9 @@ export default function Login() {
         <label>كلمة السر
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required dir="ltr" />
         </label>
-        {error && <div className="error">{error}</div>}
+        {error && <div className={pending ? 'info-note' : 'error'}>{error}</div>}
         <button className="btn primary" disabled={busy}>{busy ? 'لحظة...' : 'دخول'}</button>
-        <p className="muted">مفيش تسجيل ذاتي: الحسابات بتتعمل من الإدارة. لو معاكش حساب كلّم الأكاديمية.</p>
+        <p className="muted">طالب جديد؟ <Link to="/register">سجّل حساب</Link> وهتستنى موافقة الإدارة.</p>
       </form>
     </div>
   );
