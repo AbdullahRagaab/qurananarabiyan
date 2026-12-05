@@ -256,6 +256,7 @@ try {
   check('anyone can read the teacher profiles', pub.status === 200 && Array.isArray(pub.data.teachers), String(pub.status));
   check('a public profile carries no email', (pub.data.teachers || []).every((t) => !('email' in t)), '');
   check('the public profile has the photo and bio', (pub.data.teachers || []).some((t) => t.bio === 'يدرّس التجويد والقراءات'), '');
+  check('test teachers stay off the public page', (pub.data.teachers || []).every((t) => !/^(TEST|\[تجربة\])/i.test(t.name)), JSON.stringify((pub.data.teachers || []).map((t) => t.name)));
   const meBio = await req('/api/auth/me', { token: (await req('/api/auth/login', { method: 'POST', body: { email: 'teacher1@test.local', password: 'pass1234' } })).data.token });
   check('the teacher sees his own bio', meBio.status === 200 && meBio.data.user.bio === 'يدرّس التجويد والقراءات', meBio.data.user?.bio || '');
   const bioVisible = await req('/api/users?role=teacher', { token: adminToken });

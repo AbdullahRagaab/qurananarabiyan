@@ -57,7 +57,10 @@ app.get('/api/teachers', async (req, res) => {
       .sort({ name: 1 })
       .lean();
     res.json({
-      teachers: teachers.map((t) => ({ _id: t._id, name: t.name, photo: t.photo || '', bio: t.bio || '' })),
+      // Test accounts are labelled TEST (or [تجربة]) and never show on the public page.
+      teachers: teachers
+        .filter((t) => !/^(TEST|\[تجربة\])/i.test(String(t.name || '').trim()))
+        .map((t) => ({ _id: t._id, name: t.name, photo: t.photo || '', bio: t.bio || '' })),
     });
   } catch (e) {
     res.status(500).json({ message: 'حدث خطأ' });
