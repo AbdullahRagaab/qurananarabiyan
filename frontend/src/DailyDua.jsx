@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 const KEY = 'qa-dua-day';
-const URL_DUAS = '/dua/duas-v1.json';
+const URL_DUAS = '/dua/duas-v2.json';
 
 // Local calendar date of this device, e.g. 2026-12-05, and a day number that changes at local midnight.
 function today() {
@@ -12,6 +12,8 @@ function today() {
     num: Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000),
   };
 }
+
+const arCount = (n) => `${new Intl.NumberFormat('ar-EG').format(n)} ${n >= 3 && n <= 10 ? 'مرات' : 'مرة'}`;
 
 export default function DailyDua() {
   const [dua, setDua] = useState(null);
@@ -44,10 +46,10 @@ export default function DailyDua() {
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dua-title" onClick={close}>
       <div className="modal dua-modal" onClick={(e) => e.stopPropagation()}>
         <h3 id="dua-title" className="dua-title">دعاء اليوم</h3>
-        <p className={dua.kind === 'quran' ? 'dua-text dua-quran' : 'dua-text'}>{dua.text}</p>
+        <p className="dua-text">{dua.text}</p>
+        {dua.count > 1 && <p className="muted dua-source">تُقال {arCount(dua.count)}</p>}
         <p className="muted dua-source">{dua.source}</p>
         <button className="btn primary" onClick={close} autoFocus>آمين، جزاكم الله خيرًا</button>
-        <p className="muted dua-credit">{dua.credit}</p>
       </div>
     </div>
   );

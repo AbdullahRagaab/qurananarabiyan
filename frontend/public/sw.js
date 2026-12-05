@@ -1,6 +1,6 @@
 /* Service worker: offline Quran reader + app shell cache, and push notifications. */
 const CACHE = 'qa-v3';
-const QURAN_FILES = ['/quran/quran-uthmani.txt', '/quran/surahs.json', '/dua/duas-v1.json'];
+const QURAN_FILES = ['/quran/quran-uthmani.txt', '/quran/surahs.json', '/dua/duas-v2.json'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(QURAN_FILES)).catch(() => {}).then(() => self.skipWaiting()));

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds public/dua/duas-v1.json for the daily dua popup.
+"""Builds public/dua/duas-v2.json for the daily dua popup.
 
 Sources (free):
 - Quran duas: verses copied from public/quran/quran-uthmani.txt (Tanzil, unmodified), by surah:ayah.
@@ -34,9 +34,10 @@ for s, a, b in Q:
 
 # ---- Sunnah duas from Hisn al-Muslim ----
 EXCL_CATS = {31,36,37,38,45,47,50,52,54,55,56,57,58,59,60,61,62,63,64,66,67,78,81,88,99,109,110,111,115,116,117,118,119,120,121,125,127,128}
-STARTS = ('اللهم','رب','ربنا','أعوذ','استغفر','أستغفر','حسبي','بسم','يا حي','سبحانك','ربي','أسألك')
+STARTS = ('اللهم','رب','ربنا','أعوذ','استغفر','أستغفر','حسبي','بسم','يا حي','سبحانك','ربي','أسألك','أصبحنا','أمسينا','باسمك','إنا لله','لا إله إلا أنت سبحانك','لا إله إلا الله العظيم','أسأل الله العظيم')
 COLL = [('البخاري','البخاري'),('مسلم','مسلم'),('أبو داود','أبو داود'),('الترمذي','الترمذي'),('النسائي','النسائي'),
         ('ابن ماجه','ابن ماجه'),('ابن ماجة','ابن ماجه'),('أحمد','أحمد'),('الحاكم','الحاكم'),('ابن حبان','ابن حبان'),('ابن السني','ابن السني')]
+SKIP_TEXT = ('أسأل الله العظيم رب العرش','اللهم اغفر لي وارحمني وألحقني بالرفيق','أعوذ بالله من الشيطان الرجيم','اللهم بارك لنا في ثمرنا','إنا لله وإنا إليه')
 sunnah_items = []
 seen = set()
 for ci, (cat, v) in enumerate(hisn.items()):
@@ -45,7 +46,7 @@ for ci, (cat, v) in enumerate(hisn.items()):
     for a in v['Adhkar']:
         raw = a['Text'].strip()
         n = norm(raw)
-        if a['Count'] != 1 or not (25 <= len(raw) <= 330):
+        if not (20 <= len(raw) <= 420):
             continue
         if re.search(r'[\*\[\]\n]|فلان|\(ثلاث|\(بعد|\(الحديث|\.\.', raw):
             continue
@@ -58,26 +59,27 @@ for ci, (cat, v) in enumerate(hisn.items()):
                 found.append(name)
         if not found:
             continue
+        if n.startswith(SKIP_TEXT):
+            continue
         found = found[:3]
         key = n
         if key in seen:
             continue
         seen.add(key)
-        sunnah_items.append({'text': raw, 'source': 'حصن المسلم، ' + cat.strip() + '. رواه ' + ' و'.join(found), 'kind': 'sunnah'})
+        item = {'text': raw, 'source': 'حصن المسلم، ' + cat.strip() + '. رواه ' + ' و'.join(found), 'kind': 'sunnah'}
+        if a['Count'] and a['Count'] > 1:
+            item['count'] = a['Count']
+        sunnah_items.append(item)
 
 # interleave so quran and sunnah alternate (deterministic order)
-items = []
-qi = si = 0
-while qi < len(quran_items) or si < len(sunnah_items):
-    if si < len(sunnah_items): items.append(sunnah_items[si]); si += 1
-    if si < len(sunnah_items): items.append(sunnah_items[si]); si += 1
-    if qi < len(quran_items): items.append(quran_items[qi]); qi += 1
+# Quran verses are not used: only real duas from the Sunnah (decision of the app owner).
+items = list(sunnah_items)
 for i, it in enumerate(items):
     it['id'] = i
-out = {'version': 1, 'count': len(items),
-       'credit': 'آيات القرآن: مشروع تنزيل (tanzil.net). الأدعية النبوية: كتاب حصن المسلم لسعيد بن علي بن وهف القحطاني، نسخة JSON من github.com/asellam/HisnElMuslim (ترخيص MIT).',
+out = {'version': 2, 'count': len(items),
+       'credit': 'حصن المسلم لسعيد بن علي بن وهف القحطاني، نسخة JSON: github.com/asellam/HisnElMuslim (MIT)',
        'items': items}
 import os
 os.makedirs('public/dua', exist_ok=True)
-json.dump(out, open('public/dua/duas-v1.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)
+json.dump(out, open('public/dua/duas-v2.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)
 print(len(quran_items), len(sunnah_items), len(items))
