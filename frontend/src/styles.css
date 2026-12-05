@@ -512,3 +512,11 @@ table { display: block; overflow-x: auto; max-width: 100%; }
 .nav-menu.inline .nav-menu-panel { top: 42px; right: auto; inset-inline-start: 0; }
 .nav-menu-panel a { text-decoration: none; color: var(--text); padding: 11px 12px; border-radius: 8px; font-size: 15px; }
 .nav-menu-panel a:active, .nav-menu-panel a:hover { background: var(--soft-green); color: var(--soft-green-text); }
+
+/* Parent report: inline phone edit + message preview */
+.row-edit { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
+.row-edit input { max-width: 170px; padding: 5px 8px; font-size: 13px; }
+.btn.linkish { background: transparent; border: none; color: var(--soft-green-text); text-decoration: underline; padding: 2px 4px; font-size: 12px; }
+.parent-preview { max-width: 100%; border-radius: 8px; border: 1px solid var(--border); margin: 8px 0; padding: 6px 10px; }
+.parent-preview pre { white-space: pre-wrap; word-break: break-word; font-family: inherit; font-size: 13px; margin: 8px 0 0; }
+.parent-preview summary { cursor: pointer; font-size: 13px; color: var(--soft-green-text); }

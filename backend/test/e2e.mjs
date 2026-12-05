@@ -214,6 +214,24 @@ try {
   const report = await req(`/api/reports/monthly?studentId=${student.data.user.id}&month=${new Date().toISOString().slice(0, 7)}`, { token: adminToken });
   check('monthly report still works', report.status === 200 && report.data.report?.subscription?.status === 'confirmed', report.data.message || '');
 
+  // ---- Parent report: one ready WhatsApp message per student, nothing auto-sent ----
+  const pm = new Date().toISOString().slice(0, 7);
+  const setGuardian = await req('/api/users/' + student.data.user.id, { method: 'PATCH', token: adminToken, body: { guardianPhone: '01098765432' } });
+  check('admin can set a guardian phone', setGuardian.status === 200 && setGuardian.data.user.guardianPhone === '01098765432', String(setGuardian.status));
+  const parents = await req(`/api/reports/parent-overview?month=${pm}`, { token: adminToken });
+  const pRow = (parents.data.students || []).find((r) => String(r._id) === String(student.data.user.id));
+  check('parent overview lists students', parents.status === 200 && !!pRow, `status=${parents.status} n=${parents.data.students?.length}`);
+  check('guardian number becomes a wa.me number', pRow && pRow.waPhone === '201098765432', pRow && pRow.waPhone);
+  check('the message is written and ready', pRow && pRow.text.includes(pRow.name) && pRow.text.includes('أكاديمية القرآن'), pRow && pRow.text.slice(0, 40));
+  check('the message carries the attendance numbers', pRow && pRow.text.includes(`حضر ${pRow.stats.attended} من ${pRow.stats.sessionsTotal}`), pRow && `attended=${pRow.stats.attended}/${pRow.stats.sessionsTotal}`);
+  const badMonth = await req('/api/reports/parent-overview?month=xx', { token: adminToken });
+  check('parent overview rejects a bad month', badMonth.status === 400, String(badMonth.status));
+  const parentAsStudent = await req(`/api/reports/parent-overview?month=${pm}`, { token: studentToken });
+  check('a student cannot read parent reports', parentAsStudent.status === 403, String(parentAsStudent.status));
+  const tTok = (await req('/api/auth/login', { method: 'POST', body: { email: 'teacher1@test.local', password: 'pass1234' } })).data.token;
+  const parentAsTeacher = await req(`/api/reports/parent-overview?month=${pm}`, { token: tTok });
+  check('a teacher cannot read parent reports', parentAsTeacher.status === 403, String(parentAsTeacher.status));
+
   const forbidden = await req('/api/reminders/run', { method: 'POST', token: studentToken, body: {} });
   check('student cannot trigger reminders', forbidden.status === 403, String(forbidden.status));
 
