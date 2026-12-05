@@ -3,6 +3,7 @@ import { api } from '../api';
 import Tabs from '../components/Tabs';
 import SessionList from '../components/SessionList';
 import SessionForm from '../components/SessionForm';
+import SessionEdit from '../components/SessionEdit';
 import Reminders from '../components/Reminders';
 import Report from '../components/Report';
 import PaymentReview from '../components/PaymentReview';
@@ -301,6 +302,7 @@ function Users() {
 function Sessions() {
   const [sessions, setSessions] = useState([]);
   const [error, setError] = useState('');
+  const [edit, setEdit] = useState(null);
 
   const load = useCallback(() => {
     api('/api/sessions').then((d) => setSessions(d.sessions)).catch((e) => setError(e.message));
@@ -333,11 +335,13 @@ function Sessions() {
       <h3>كل الحصص</h3>
       <SessionList sessions={sessions} actions={(s) => (
         <>
+          <button className="btn small" onClick={() => setEdit(s)}>تعديل</button>
           {s.status === 'scheduled' && <button className="btn small" onClick={() => setStatus(s._id, 'done')}>تمت</button>}
           {s.status === 'scheduled' && <button className="btn small" onClick={() => setStatus(s._id, 'cancelled')}>إلغاء</button>}
           <button className="btn small danger" onClick={() => remove(s._id)}>مسح</button>
         </>
       )} />
+      {edit && <SessionEdit session={edit} onClose={() => setEdit(null)} onSaved={load} />}
     </div>
   );
 }
