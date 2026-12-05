@@ -69,7 +69,10 @@ export default function Report({ fixedStudentId }) {
               {report.student.teacher.photo
                 ? <img className="avatar avatar-img sm" src={report.student.teacher.photo} alt="" />
                 : null}
-              <p className="muted">المعلم: {report.student.teacher.name}</p>
+              <div>
+                <p className="muted">المعلم: {report.student.teacher.name}</p>
+                {report.student.teacher.bio && <p className="muted teacher-bio">{report.student.teacher.bio}</p>}
+              </div>
             </div>
           )}
           <div className="stats">

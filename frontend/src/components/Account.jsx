@@ -1,29 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../store';
-
-// The phone shrinks the picture before it is uploaded: 320px square-ish JPEG, a few KB.
-function compress(file) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => {
-      const max = 320;
-      const scale = Math.min(1, max / Math.max(img.width, img.height));
-      const w = Math.max(1, Math.round(img.width * scale));
-      const h = Math.max(1, Math.round(img.height * scale));
-      const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, w, h);
-      URL.revokeObjectURL(url);
-      resolve(canvas.toDataURL('image/jpeg', 0.82));
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('bad image')); };
-    img.src = url;
-  });
-}
+import PhotoCrop from './PhotoCrop';
 
 // Only teachers (and admins) have a profile photo; students see it on their teacher.
 function PhotoCard() {
@@ -31,20 +9,25 @@ function PhotoCard() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
+  const [cropFile, setCropFile] = useState(null);
 
-  async function pick(e) {
+  function pick(e) {
     const file = e.target.files && e.target.files[0];
     e.target.value = '';
     if (!file) return;
     setError('');
     setMsg('');
+    setCropFile(file);
+  }
+
+  async function savePhoto(dataUrl) {
     setBusy(true);
+    setError('');
     try {
-      const dataUrl = await compress(file);
-      if (dataUrl.length > 380 * 1024) throw new Error('الصورة كبيرة، جرّب صورة أبسط');
       await api('/api/users/me/photo', { method: 'POST', body: { photo: dataUrl } });
       await refresh();
       setMsg('تم تحديث الصورة.');
+      setCropFile(null);
     } catch (err) {
       setError(err.message || 'تعذّر رفع الصورة');
     } finally {
@@ -87,6 +70,9 @@ function PhotoCard() {
       <p className="muted small-note">تظهر صورتك للطلاب في قائمة المعلمين. تُضغط الصورة على الهاتف قبل الرفع.</p>
       {msg && <p className="success">{msg}</p>}
       {error && <p className="error">{error}</p>}
+      {cropFile && (
+        <PhotoCrop file={cropFile} title="ظبط صورتك" onCancel={() => setCropFile(null)} onSave={savePhoto} />
+      )}
     </div>
   );
 }

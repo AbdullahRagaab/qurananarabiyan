@@ -10,6 +10,7 @@ import ParentReports from '../components/ParentReports';
 import PaymentReview from '../components/PaymentReview';
 import FeesOverview from '../components/FeesOverview';
 import NotifyCard from '../components/NotifyCard';
+import PhotoCrop from '../components/PhotoCrop';
 import Account from '../components/Account';
 import { fmtDate, fmtDateTime, fmtMonth, fmtTime, methodAr, subStatusAr } from '../helpers';
 
@@ -135,6 +136,10 @@ function Users() {
   const [q, setQ] = useState('');
   const [roleF, setRoleF] = useState('');
   const [statusF, setStatusF] = useState('');
+  const [profileEdit, setProfileEdit] = useState(null); // teacher id being edited
+  const [bioDraft, setBioDraft] = useState('');
+  const [pBusy, setPBusy] = useState(false);
+  const [cropUser, setCropUser] = useState(null);
 
   const load = useCallback(() => {
     api('/api/users').then((d) => {
@@ -184,6 +189,44 @@ function Users() {
   async function assignTeacher(u, teacherId) {
     try {
       await api(`/api/users/${u._id}`, { method: 'PATCH', body: { teacherId } });
+      load();
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
+  async function saveBio(u) {
+    setError('');
+    setPBusy(true);
+    try {
+      await api(`/api/users/${u._id}`, { method: 'PATCH', body: { bio: bioDraft.trim() } });
+      setProfileEdit(null);
+      load();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setPBusy(false);
+    }
+  }
+
+  async function savePhoto(u, dataUrl) {
+    setError('');
+    setPBusy(true);
+    try {
+      await api(`/api/users/${u._id}`, { method: 'PATCH', body: { photo: dataUrl } });
+      setCropUser(null);
+      load();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setPBusy(false);
+    }
+  }
+
+  async function clearPhoto(u) {
+    setError('');
+    try {
+      await api(`/api/users/${u._id}`, { method: 'PATCH', body: { photo: '' } });
       load();
     } catch (e) {
       setError(e.message);
@@ -280,6 +323,36 @@ function Users() {
                     {u.approval === 'rejected' && <span className="badge cancelled">مرفوض</span>}
                     {u.active && u.approval !== 'pending' && u.approval !== 'rejected' && <span className="badge done">نشط</span>}
                   </div>
+                  {u.role === 'teacher' && u.bio && <div className="user-bio">{u.bio}</div>}
+                  {u.role === 'teacher' && profileEdit === u._id && (
+                    <div className="bio-editor">
+                      <textarea
+                        rows={3}
+                        maxLength={400}
+                        placeholder="نبذة مختصرة عن المعلم"
+                        value={bioDraft}
+                        onChange={(e) => setBioDraft(e.target.value)}
+                      />
+                      <label className="btn small" style={{ cursor: 'pointer' }}>
+                        تغيير الصورة
+                        <input
+                          type="file"
+                          accept="image/*"
+                          style={{ display: 'none' }}
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            e.target.value = '';
+                            if (f) setCropUser({ user: u, file: f });
+                          }}
+                        />
+                      </label>
+                      <div className="btn-row">
+                        <button className="btn small primary" disabled={pBusy} onClick={() => saveBio(u)}>{pBusy ? '...' : 'حفظ النبذة'}</button>
+                        {u.photo && <button className="btn small" onClick={() => clearPhoto(u)}>حذف الصورة</button>}
+                        <button className="btn small" onClick={() => setProfileEdit(null)}>إلغاء</button>
+                      </div>
+                    </div>
+                  )}
                   {u.role === 'student' && (
                     <label className="inline">المعلم:
                       <select value={u.teacher?._id || u.teacher || ''} onChange={(e) => assignTeacher(u, e.target.value)}>
@@ -290,6 +363,18 @@ function Users() {
                   )}
                   {u.role !== 'admin' && (
                     <div className="btn-row">
+                      {u.role === 'teacher' && (
+                        <button
+                          className="btn small"
+                          onClick={() => {
+                            if (profileEdit === u._id) { setProfileEdit(null); return; }
+                            setProfileEdit(u._id);
+                            setBioDraft(u.bio || '');
+                          }}
+                        >
+                          نبذة وصورة
+                        </button>
+                      )}
                       <button className="btn small" onClick={() => toggleActive(u)}>{u.active ? 'إيقاف' : 'تفعيل'}</button>
                       <button className="btn small danger" onClick={() => remove(u)}>حذف</button>
                     </div>
@@ -300,6 +385,14 @@ function Users() {
           </>
         );
       })()}
+      {cropUser && (
+        <PhotoCrop
+          file={cropUser.file}
+          title={`صورة ${cropUser.user.name}`}
+          onCancel={() => setCropUser(null)}
+          onSave={(dataUrl) => savePhoto(cropUser.user, dataUrl)}
+        />
+      )}
     </div>
   );
 }
