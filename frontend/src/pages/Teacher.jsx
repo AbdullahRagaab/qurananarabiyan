@@ -47,6 +47,47 @@ function MySessions() {
   );
 }
 
+// Every student at a glance: how much is memorized and what is waiting for review today,
+// the most overdue student first. Tapping a student opens their tracker.
+function ReviewOverview({ onPick }) {
+  const [rows, setRows] = useState([]);
+
+  useEffect(() => {
+    api('/api/memorization/overview').then((d) => setRows(d.students || [])).catch(() => {});
+  }, []);
+
+  const withWork = rows.filter((r) => r.due > 0);
+  if (!rows.length) return null;
+
+  return (
+    <div className="card" data-testid="review-overview">
+      <h3>مراجعة اليوم عند الطلاب</h3>
+      {withWork.length === 0 ? (
+        <p className="muted">لا توجد سور مستحقة للمراجعة اليوم.</p>
+      ) : (
+        <div className="list">
+          {withWork.map((r) => (
+            <div className="row-card" key={r.student._id} data-student={r.student.name}>
+              <div className="row-main">
+                <strong>{r.student.name}</strong>
+                <span className="muted">
+                  {r.due} سورة للمراجعة{r.overdue ? ` - ${r.overdue} متأخرة` : ''} · محفوظ {r.memorized} · قيد الحفظ {r.learning}
+                </span>
+                <span className="muted">
+                  {r.reviewToday.map((i) => i.name + (i.overdueDays > 0 ? ` (متأخرة ${i.overdueDays} يومًا)` : '')).join('، ')}
+                </span>
+              </div>
+              <div className="row-side">
+                <button className="btn small" onClick={() => onPick(r.student)}>فتح</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Students() {
   const [students, setStudents] = useState([]);
   const surahs = useSurahs();
@@ -99,6 +140,7 @@ function Students() {
 
   return (
     <div>
+      <ReviewOverview onPick={(st) => { setMemoFor(st); setTarget(null); setMsg(''); setError(''); }} />
       {students.length > 3 && (
         <input
           className="quran-search"

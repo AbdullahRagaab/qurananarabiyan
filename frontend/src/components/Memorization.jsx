@@ -15,7 +15,7 @@ export function useSurahs() {
 // Memorization and revision tracker for one student. Teachers edit; students see their own and can tap "revised".
 export default function Memorization({ studentId, canEdit }) {
   const surahs = useSurahs();
-  const [data, setData] = useState({ items: [], summary: { memorized: 0, learning: 0, due: 0 } });
+  const [data, setData] = useState({ items: [], reviewToday: [], summary: { memorized: 0, learning: 0, due: 0, overdue: 0 } });
   const [error, setError] = useState('');
   const [add, setAdd] = useState({ surah: '', status: 'memorized' });
   const q = canEdit ? `?studentId=${studentId}` : '';
@@ -36,6 +36,7 @@ export default function Memorization({ studentId, canEdit }) {
   }
 
   const { items, summary } = data;
+  const review = data.reviewToday || [];
   return (
     <div className="card" data-testid="memorization">
       <h3>الحفظ والمراجعة</h3>
@@ -45,6 +46,23 @@ export default function Memorization({ studentId, canEdit }) {
         <div className="stat"><b style={summary.due ? { color: '#b45309' } : undefined}>{summary.due}</b><span>محتاجة مراجعة</span></div>
       </div>
       {error && <div className="error">{error}</div>}
+
+      {review.length > 0 && (
+        <div className="review-today" data-testid="review-today">
+          <div className="review-head">
+            <b>مراجعة اليوم</b>
+            <span className="muted">{review.length} سورة تحتاج مراجعة</span>
+          </div>
+          {review.map((r) => (
+            <div className="review-row" key={r.surah} data-surah={r.surah}>
+              <span className="review-name">سورة {r.name}</span>
+              {r.overdueDays > 0 && <span className="badge pending">متأخرة {r.overdueDays} يومًا</span>}
+              <button className="btn small" onClick={() => call(`${r.surah}/revised`, 'POST', {})}>تمت مراجعتها</button>
+            </div>
+          ))}
+        </div>
+      )}
+
       {canEdit && (
         <div className="btn-row" style={{ margin: '8px 0' }}>
           <select value={add.surah} onChange={(e) => setAdd({ ...add, surah: e.target.value })}>
@@ -70,7 +88,7 @@ export default function Memorization({ studentId, canEdit }) {
               </span>
             </div>
             <div className="row-side">
-              {it.due ? <span className="badge pending">تحتاج مراجعة</span>
+              {it.due ? <span className="badge pending">{it.overdueDays > 0 ? `متأخرة ${it.overdueDays} يومًا` : 'تحتاج مراجعة'}</span>
                 : <span className={`badge ${it.status === 'memorized' ? 'done' : ''}`}>{it.status === 'memorized' ? 'محفوظة' : 'قيد الحفظ'}</span>}
               {it.status === 'memorized' && <button className="btn small" onClick={() => call(`${it.surah}/revised`, 'POST', {})}>تمت مراجعتها اليوم</button>}
               {canEdit && it.status === 'learning' && <button className="btn small" onClick={() => call(it.surah, 'PUT', { status: 'memorized' })}>تم الحفظ</button>}

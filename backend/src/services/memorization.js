@@ -16,27 +16,54 @@ export function revisionDays() {
   return Number(process.env.REVISION_DAYS || 14);
 }
 
+// How many days past its revision date a surah has to be before it counts as an old,
+// overdue review worth its own alert (default: twice the revision interval).
+export function overdueAlertDays() {
+  return Number(process.env.OVERDUE_ALERT_DAYS || revisionDays());
+}
+
 function daysBetween(a, b) {
   return Math.floor((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);
 }
 
-// A memorized surah is due for revision when it was not revised for REVISION_DAYS days
-// (counted from the last revision, or from the day it was memorized).
+// The day the revision clock starts: the last revision, or the day it was memorized.
+function sinceDate(memo, today) {
+  return memo.lastRevisedAt || memo.memorizedAt || (memo.updatedAt ? new Date(memo.updatedAt).toISOString().slice(0, 10) : today);
+}
+
+// A memorized surah is due for revision when it was not revised for REVISION_DAYS days.
 export function isDue(memo, today = todayTz(), days = revisionDays()) {
   if (memo.status !== 'memorized') return false;
-  const since = memo.lastRevisedAt || memo.memorizedAt || (memo.updatedAt ? new Date(memo.updatedAt).toISOString().slice(0, 10) : today);
-  return daysBetween(since, today) >= days;
+  return daysBetween(sinceDate(memo, today), today) >= days;
+}
+
+// Days past the revision date (0 while it is not due yet).
+export function overdueDays(memo, today = todayTz(), days = revisionDays()) {
+  if (!isDue(memo, today, days)) return 0;
+  return Math.max(0, daysBetween(sinceDate(memo, today), today) - days);
 }
 
 export function decorate(memo, today = todayTz()) {
+  const days = revisionDays();
   return {
     surah: memo.surah,
     name: surahName(memo.surah),
     status: memo.status,
     memorizedAt: memo.memorizedAt,
     lastRevisedAt: memo.lastRevisedAt,
-    due: isDue(memo, today),
+    daysSinceRevision: daysBetween(sinceDate(memo, today), today),
+    due: isDue(memo, today, days),
+    overdueDays: overdueDays(memo, today, days),
   };
+}
+
+// What this student should review today: the surahs that are due, the most overdue first.
+export function reviewToday(memos, today = todayTz()) {
+  return memos
+    .map((m) => decorate(m, today))
+    .filter((i) => i.due)
+    .sort((a, b) => b.overdueDays - a.overdueDays || a.surah - b.surah)
+    .map((i) => ({ surah: i.surah, name: i.name, overdueDays: i.overdueDays, lastRevisedAt: i.lastRevisedAt }));
 }
 
 // Called when the teacher records a progress entry that names a surah.
@@ -79,14 +106,20 @@ export async function runRevisionTick({ force = false } = {}) {
   for (const [studentId, due] of byStudent) {
     const user = await User.findById(studentId);
     if (!user || !user.active) continue;
-    if (!force && user.revisionRemindedAt && daysBetween(user.revisionRemindedAt, today) < 3) continue;
-    const names = due.sort((a, b) => a.surah - b.surah).map((m) => surahName(m.surah));
-    const list = names.slice(0, 5).join('، ') + (names.length > 5 ? ` و${names.length - 5} أخرى` : '');
+    const todayItems = reviewToday(due, today);
+    const oldest = todayItems[0] || { overdueDays: 0 };
+    // A review that is far past its date gets its own alert, and one every day until it is done.
+    const late = oldest.overdueDays >= overdueAlertDays();
+    const every = late ? 1 : 3;
+    if (!force && user.revisionRemindedAt && daysBetween(user.revisionRemindedAt, today) < every) continue;
+    const list = todayItems.slice(0, 5).map((i) => i.name).join('، ') + (todayItems.length > 5 ? ` و${todayItems.length - 5} أخرى` : '');
     const res = await notifyUser(user, {
-      title: 'وقت مراجعة الحفظ',
-      body: `تحتاج إلى مراجعة: ${list}`,
+      title: late ? 'مراجعة متأخرة للحفظ' : 'وقت مراجعة الحفظ',
+      body: late
+        ? `${oldest.name} متأخرة ${oldest.overdueDays} يومًا عن موعد مراجعتها. راجع: ${list}`
+        : `تحتاج إلى مراجعة: ${list}`,
       url: '/',
-      tag: 'revision',
+      tag: late ? 'revision-late' : 'revision',
     });
     if (res.push > 0) {
       user.revisionRemindedAt = today;
