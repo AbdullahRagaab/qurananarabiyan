@@ -231,6 +231,7 @@ try {
   check('overdue memorized surah is flagged due', m3.data.summary.due === 1 && m3.data.items.find((i) => i.surah === 67).due === true, JSON.stringify(m3.data.summary));
   const run2 = await req('/api/reminders/run', { method: 'POST', token: adminToken, body: {} });
   check('reminder run includes revision digest for the student', run2.data.ok && run2.data.revisionChecked === 1, JSON.stringify({ c: run2.data.revisionChecked, s: run2.data.revisionSent }));
+  check('an old review sends the overdue alert, not the plain reminder', run2.data.alerts?.[0]?.late === true && run2.data.alerts[0].overdueDays > 0, JSON.stringify(run2.data.alerts));
   const rt = await req('/api/memorization', { token: studentToken });
   check('what to review today lists the overdue surah first', rt.data.reviewToday?.length === 1 && rt.data.reviewToday[0].surah === 67 && rt.data.reviewToday[0].overdueDays > 0, JSON.stringify(rt.data.reviewToday));
   check('summary counts the overdue review', rt.data.summary.due === 1 && rt.data.summary.overdue === 1, JSON.stringify(rt.data.summary));

@@ -92,7 +92,7 @@ export async function applyProgressToMemo({ studentId, surahNo, type, date }) {
 
 // One digest per student, at most one every 3 days, listing the surahs that need revision.
 export async function runRevisionTick({ force = false } = {}) {
-  const out = { revisionChecked: 0, revisionSent: 0 };
+  const out = { revisionChecked: 0, revisionSent: 0, alerts: [] };
   const today = todayTz();
   const paid = await paidStudentIds();
   const memos = await SurahMemo.find({ status: 'memorized', student: { $in: [...paid] } });
@@ -126,6 +126,8 @@ export async function runRevisionTick({ force = false } = {}) {
       await user.save();
       out.revisionSent += 1;
     }
+    // What the tick decided, so a run can be checked without reading a phone.
+    out.alerts.push({ student: user.name, late, overdueDays: oldest.overdueDays, due: todayItems.length, sent: res.push });
   }
   return out;
 }
