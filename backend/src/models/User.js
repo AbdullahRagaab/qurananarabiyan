@@ -7,6 +7,8 @@ const userSchema = new mongoose.Schema(
     passwordHash: { type: String, required: true },
     role: { type: String, enum: ['student', 'teacher', 'admin'], default: 'student' },
     phone: { type: String, trim: true, default: '' },
+    // WhatsApp number of the parent/guardian, used only for the monthly parent report link.
+    guardianPhone: { type: String, trim: true, default: '' },
     teacher: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     // Profile photo as a small compressed data URL. Teachers and admins only.
     photo: { type: String, default: '' },

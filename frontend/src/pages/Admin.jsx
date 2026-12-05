@@ -6,6 +6,7 @@ import SessionForm from '../components/SessionForm';
 import SessionEdit from '../components/SessionEdit';
 import Reminders from '../components/Reminders';
 import Report from '../components/Report';
+import ParentReports from '../components/ParentReports';
 import PaymentReview from '../components/PaymentReview';
 import FeesOverview from '../components/FeesOverview';
 import NotifyCard from '../components/NotifyCard';
@@ -511,7 +512,7 @@ export default function Admin() {
       { label: 'المستخدمون', content: <Users /> },
       { label: 'الحصص', content: <Sessions /> },
       { label: 'تذكيرات', content: <Reminders /> },
-      { label: 'التقارير', content: <Report fixedStudentId={null} /> },
+      { label: 'التقارير', content: <><ParentReports /><Report fixedStudentId={null} /></> },
       { label: 'الإشعارات', content: <NotifyCard /> },
       { label: 'حسابي', content: <Account /> },
     ]} />
