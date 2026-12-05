@@ -86,7 +86,16 @@ function Home() {
         <div className="top-row">
           <div className="brand-wrap"><ThemeToggle inline /><div className="brand">قرآناً عربياً</div><NavMenu inline /></div>
           <div className="who">
-            <span className="uname">{user.name} ({roleAr[user.role] || user.role})</span>
+            <button
+              className="who-btn"
+              title="ملفي"
+              onClick={() => window.dispatchEvent(new CustomEvent('qa:tab', { detail: 'حسابي' }))}
+            >
+              {user.photo
+                ? <img className="avatar avatar-img sm" src={user.photo} alt="" />
+                : <span className="avatar sm">{(user.name || '?').charAt(0)}</span>}
+              <span className="uname">{user.name}</span>
+            </button>
             <button className="btn ghost small" onClick={() => { logout(); navigate('/'); }}>خروج</button>
           </div>
         </div>

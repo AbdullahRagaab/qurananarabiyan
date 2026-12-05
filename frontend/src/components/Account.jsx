@@ -67,7 +67,12 @@ function PhotoCard() {
           )}
         </div>
       </div>
-      <p className="muted small-note">تظهر صورتك للطلاب في قائمة المعلمين. تُضغط الصورة على الهاتف قبل الرفع.</p>
+      <p className="muted small-note">تظهر صورتك للطلاب في قائمة المعلمين. اضغط "تغيير الصورة" وظبطها بالكروبر.</p>
+      {user?.bio && (
+        <div className="user-bio">
+          <strong>نبذتي:</strong> {user.bio}
+        </div>
+      )}
       {msg && <p className="success">{msg}</p>}
       {error && <p className="error">{error}</p>}
       {cropFile && (

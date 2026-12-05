@@ -252,6 +252,8 @@ try {
   check('a non-image photo is rejected', adminBadPhoto.status === 400, String(adminBadPhoto.status));
   const adminClearPhoto = await req('/api/users/' + tId, { method: 'PATCH', token: adminToken, body: { photo: '' } });
   check('admin can clear a teacher photo', adminClearPhoto.status === 200 && adminClearPhoto.data.user.photo === '', String(adminClearPhoto.status));
+  const meBio = await req('/api/auth/me', { token: (await req('/api/auth/login', { method: 'POST', body: { email: 'teacher1@test.local', password: 'pass1234' } })).data.token });
+  check('the teacher sees his own bio', meBio.status === 200 && meBio.data.user.bio === 'يدرّس التجويد والقراءات', meBio.data.user?.bio || '');
   const bioVisible = await req('/api/users?role=teacher', { token: adminToken });
   check('the bio comes back in the teacher list', (bioVisible.data.users || []).some((u) => u.bio === 'يدرّس التجويد والقراءات'), '');
   const tTok2 = (await req('/api/auth/login', { method: 'POST', body: { email: 'teacher1@test.local', password: 'pass1234' } })).data.token;

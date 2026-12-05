@@ -535,3 +535,8 @@ table { display: block; overflow-x: auto; max-width: 100%; }
 .crop-stage img { position: absolute; user-select: none; }
 .crop-zoom { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; }
 .crop-zoom input { flex: 1; }
+
+/* Top bar identity: photo + name opens the profile tab */
+.who-btn { display: flex; align-items: center; gap: 6px; background: transparent; border: none; padding: 2px 4px; color: inherit; font: inherit; cursor: pointer; border-radius: 8px; }
+.who-btn:active, .who-btn:hover { background: rgba(255,255,255,.14); }
+.who-btn .uname { font-size: 14px; }

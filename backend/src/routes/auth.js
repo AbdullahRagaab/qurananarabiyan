@@ -8,7 +8,7 @@ import { notifyUser } from '../services/notify.js';
 const router = Router();
 
 function publicUser(u) {
-  return { id: u._id, name: u.name, email: u.email, role: u.role, phone: u.phone, teacher: u.teacher, photo: u.photo || '' };
+  return { id: u._id, name: u.name, email: u.email, role: u.role, phone: u.phone, teacher: u.teacher, photo: u.photo || '', bio: u.bio || '' };
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
