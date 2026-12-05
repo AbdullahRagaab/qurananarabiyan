@@ -94,8 +94,9 @@ export default function FeesOverview({ onChanged }) {
               <strong>{u.name}</strong>
               <span className="muted" dir="ltr">{u.phone || ''}</span>
               <span className="muted">
-                {u.reminders ? `تم تذكيره ${u.reminders} مرة` : 'لم يُذكَّر بعد'}
-                {u.lastRemindedAt ? ` - آخر مرة ${fmtDateTime(u.lastRemindedAt)}` : ''}
+                {u.lastRemindedAt
+                  ? `آخر تذكير ${fmtDateTime(u.lastRemindedAt)}${u.reminders ? ` (${u.reminders} مرة)` : ' - لم يصل لأي جهاز مشترك'}`
+                  : 'لم يُذكَّر بعد'}
               </span>
             </div>
             <div className="row-side">
