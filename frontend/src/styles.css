@@ -468,3 +468,4 @@ table { display: block; overflow-x: auto; max-width: 100%; }
 .welcome-links { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 4px 0 8px; }
 .welcome-links .btn { text-decoration: none; }
 .avatar.sm { width: 30px; height: 30px; font-size: 14px; }
+.hadith-grade-full { text-align: center; margin-top: -6px; }
