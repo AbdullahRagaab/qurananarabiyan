@@ -13,7 +13,7 @@ export function useSurahs() {
 }
 
 // Memorization and revision tracker for one student. Teachers edit; students see their own and can tap "revised".
-export default function Memorization({ studentId, canEdit }) {
+export default function Memorization({ studentId, canEdit, onChanged }) {
   const surahs = useSurahs();
   const [data, setData] = useState({ items: [], reviewToday: [], summary: { memorized: 0, learning: 0, due: 0, overdue: 0 } });
   const [error, setError] = useState('');
@@ -30,6 +30,7 @@ export default function Memorization({ studentId, canEdit }) {
     try {
       await api(`/api/memorization/${path}`, { method, body: { ...body, ...(canEdit ? { studentId } : {}) } });
       load();
+      if (onChanged) onChanged();
     } catch (e) {
       setError(e.message);
     }
