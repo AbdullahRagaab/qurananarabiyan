@@ -16,7 +16,7 @@ export function applyTheme(t) {
   if (m) m.setAttribute('content', t === 'dark' ? '#0d1511' : '#14532d');
 }
 
-export default function ThemeToggle() {
+export default function ThemeToggle({ inline = false }) {
   const [theme, setTheme] = useState(currentTheme);
   useEffect(() => { applyTheme(theme); }, [theme]);
   const toggle = () => {
@@ -27,7 +27,7 @@ export default function ThemeToggle() {
   return (
     <button
       type="button"
-      className="theme-toggle"
+      className={inline ? 'theme-toggle inline' : 'theme-toggle'}
       onClick={toggle}
       aria-label={theme === 'dark' ? 'الوضع النهاري' : 'الوضع الليلي'}
       title={theme === 'dark' ? 'الوضع النهاري' : 'الوضع الليلي'}

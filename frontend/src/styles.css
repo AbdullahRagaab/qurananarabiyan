@@ -57,6 +57,7 @@ body {
 
 .center-screen {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -335,7 +336,7 @@ table { display: block; overflow-x: auto; max-width: 100%; }
 
 /* theme toggle */
 .theme-toggle {
-  position: fixed; bottom: 14px; left: 14px; z-index: 40;
+  position: fixed; top: 10px; left: 10px; z-index: 40;
   width: 42px; height: 42px; border-radius: 50%;
   border: 1px solid var(--border); background: var(--card); color: var(--text);
   font-size: 20px; line-height: 1; cursor: pointer;
@@ -356,4 +357,23 @@ table { display: block; overflow-x: auto; max-width: 100%; }
   .uname { max-width: 120px; font-size: 12px; opacity: .9; }
   .top-nav { width: 100%; display: grid; grid-template-columns: 1fr 1fr; margin: 0; }
   .top-nav .btn { padding: 7px 8px; font-size: 13px; }
+}
+
+.theme-toggle.inline { position: static; width: 34px; height: 34px; font-size: 17px; box-shadow: none; background: transparent; border-color: rgba(255,255,255,.5); flex: none; padding: 0; }
+@media (max-width: 560px) { .uname { max-width: 96px; } }
+
+/* welcome fits one phone screen */
+.center-screen:has(.welcome) { padding: 56px 16px 16px; }
+@media (max-height: 760px) {
+  .welcome { gap: 9px; }
+  .welcome-logo { width: 64px; height: 64px; }
+  .welcome h1 { font-size: 24px; }
+  .welcome .choice { padding: 11px 14px; gap: 3px; }
+  .welcome .choice strong { font-size: 16px; }
+  .welcome .choice span { font-size: 12px; }
+}
+@media (max-height: 620px) {
+  .center-screen:has(.welcome) { padding-top: 50px; }
+  .welcome-logo { width: 48px; height: 48px; }
+  .welcome h1 { font-size: 21px; }
 }
