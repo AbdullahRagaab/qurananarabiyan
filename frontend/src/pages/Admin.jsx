@@ -7,6 +7,7 @@ import SessionEdit from '../components/SessionEdit';
 import Reminders from '../components/Reminders';
 import Report from '../components/Report';
 import PaymentReview from '../components/PaymentReview';
+import FeesOverview from '../components/FeesOverview';
 import NotifyCard from '../components/NotifyCard';
 import Account from '../components/Account';
 import { fmtDate, fmtDateTime, fmtMonth, fmtTime, methodAr, subStatusAr } from '../helpers';
@@ -91,6 +92,7 @@ function Payments() {
 
   return (
     <div>
+      <FeesOverview onChanged={load} />
       <div className="chips">
         {[['pending', 'قيد المراجعة'], ['confirmed', 'مؤكد'], ['rejected', 'مرفوض'], ['', 'الكل']].map(([v, l]) => (
           <button key={v} className={`chip ${filter === v ? 'on' : ''}`} onClick={() => setFilter(v)}>{l}</button>
