@@ -6,6 +6,8 @@ import { uploadReceipt, receiptSignedUrl } from '../services/cloudinary.js';
 import { getPlanPrices, expectedForPlan } from '../services/settings.js';
 import { notifyUser, siteUrl } from '../services/notify.js';
 import { methodAr } from '../helpers/labels.js';
+import { monthFees, remindFee } from '../services/fees.js';
+import { currentMonthTz } from '../services/access.js';
 
 const router = Router();
 router.use(authRequired);
@@ -137,6 +139,40 @@ router.get('/', requireRole('admin'), async (req, res) => {
   const subs = await Subscription.find(filter).populate('student', 'name email phone').sort({ createdAt: -1 });
   const prices = await getPlanPrices();
   res.json({ subscriptions: subs.map(publicSub), planPrices: prices });
+});
+
+// Who paid this month, whose transfer is waiting, and who has not paid yet.
+router.get('/overview', requireRole('admin'), async (req, res) => {
+  try {
+    const month = /^\d{4}-\d{2}$/.test(String(req.query.month || '')) ? String(req.query.month) : currentMonthTz();
+    res.json(await monthFees(month));
+  } catch (e) {
+    console.error('[subscriptions] overview failed:', e.message);
+    res.status(500).json({ message: 'حدث خطأ' });
+  }
+});
+
+// Reminder to the students who have not paid: one student, or everyone still unpaid.
+router.post('/remind', requireRole('admin'), async (req, res) => {
+  try {
+    const month = /^\d{4}-\d{2}$/.test(String(req.body?.month || '')) ? String(req.body.month) : currentMonthTz();
+    const fees = await monthFees(month);
+    const targets = req.body?.all
+      ? fees.unpaid
+      : fees.unpaid.filter((u) => String(u._id) === String(req.body?.studentId || ''));
+    if (!targets.length) return res.status(404).json({ message: 'لا يوجد طالب مستحق للتذكير' });
+    let sent = 0;
+    for (const u of targets) {
+      const student = await User.findOne({ _id: u._id, role: 'student' }).select('name email phone');
+      if (!student) continue;
+      const r = await remindFee(student, month, { by: 'admin' });
+      if (r.push > 0) sent += 1;
+    }
+    res.json({ ok: true, month, targeted: targets.length, sent });
+  } catch (e) {
+    console.error('[subscriptions] remind failed:', e.message);
+    res.status(500).json({ message: 'حدث خطأ في إرسال التذكير' });
+  }
 });
 
 // Admin confirms or rejects.

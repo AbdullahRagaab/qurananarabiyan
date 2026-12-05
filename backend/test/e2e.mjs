@@ -149,6 +149,23 @@ try {
   const rej = await req(`/api/subscriptions/${sub2.data.subscription._id}`, { method: 'PATCH', token: adminToken, body: { status: 'rejected', adminNote: 'x' } });
   const s2List2 = await req('/api/sessions', { token: student2.data.token });
   check('rejected subscription stays locked', s2List2.data.locked === true, String(rej.status));
+
+  // ---- Fees: who paid this month, who has not, and reminders for late payers ----
+  const fees = await req('/api/subscriptions/overview', { token: adminToken });
+  check('fees overview groups the month', fees.data.totals.paid === 1 && fees.data.totals.unpaid >= 1, JSON.stringify(fees.data.totals));
+  check('a confirmed student is not asked for money', !fees.data.unpaid.some((u) => String(u._id) === String(student.data.user.id)), JSON.stringify(fees.data.unpaid.map((u) => u.name)));
+  const unpaidRow = fees.data.unpaid.find((u) => String(u._id) === String(student2.data.user.id));
+  check('a student with a rejected transfer counts as unpaid', !!unpaidRow && unpaidRow.rejected === true, JSON.stringify(unpaidRow));
+  const remindOne = await req('/api/subscriptions/remind', { method: 'POST', token: adminToken, body: { studentId: student2.data.user.id } });
+  check('admin can remind one late student', remindOne.data.ok === true && remindOne.data.targeted === 1, JSON.stringify(remindOne.data));
+  const fees2 = await req('/api/subscriptions/overview', { token: adminToken });
+  const remindedRow = fees2.data.unpaid.find((u) => String(u._id) === String(student2.data.user.id));
+  check('the reminder is recorded on the student', !!remindedRow?.lastRemindedAt, JSON.stringify(remindedRow));
+  const remindForbidden = await req('/api/subscriptions/remind', { method: 'POST', token: studentToken, body: { all: true } });
+  check('a student cannot send fee reminders', remindForbidden.status === 403, String(remindForbidden.status));
+  const runFees = await req('/api/reminders/run', { method: 'POST', token: adminToken, body: {} });
+  check('the reminder tick checks the unpaid students', runFees.data.feeChecked >= 1, JSON.stringify({ c: runFees.data.feeChecked, s: runFees.data.feeSent }));
+  check('a student reminded just now is skipped by the automatic pass', runFees.data.feeSkipped >= 1, JSON.stringify({ skipped: runFees.data.feeSkipped }));
   // Login rate limit: repeated wrong passwords get blocked.
   let last = 0;
   for (let i = 0; i < 12; i++) last = (await req('/api/auth/login', { method: 'POST', body: { email: 'ratelimit@test.local', password: 'wrongpass' + i } })).status;

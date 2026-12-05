@@ -4,6 +4,7 @@ import ReminderLog from '../models/ReminderLog.js';
 import { notifyUser } from './notify.js';
 import { paidStudentIds } from './access.js';
 import { runRevisionTick } from './memorization.js';
+import { runFeesTick } from './fees.js';
 
 const TZ = process.env.APP_TIMEZONE || 'Africa/Cairo';
 
@@ -102,6 +103,11 @@ export async function runReminderTick({ hours, force = false } = {}) {
     Object.assign(out, await runRevisionTick({ force }));
   } catch (e) {
     console.error('[reminders] revision tick failed:', e.message);
+  }
+  try {
+    Object.assign(out, await runFeesTick({ force }));
+  } catch (e) {
+    console.error('[reminders] fee tick failed:', e.message);
   }
   return out;
 }

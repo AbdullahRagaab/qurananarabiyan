@@ -108,8 +108,24 @@ function Subscription() {
   const planNames = Object.keys(config.planPrices || {});
   const expected = config.planPrices?.[form.plan];
 
+  const thisMonth = currentMonth();
+  const mine = subs.find((s) => s.month === thisMonth);
+  const mineLabel = !mine
+    ? 'لم يُدفع بعد'
+    : mine.status === 'confirmed'
+      ? 'مدفوع ومؤكد'
+      : mine.status === 'pending'
+        ? 'التحويل تحت المراجعة'
+        : 'التحويل مرفوض، أرسله مرة أخرى';
+
   return (
     <div>
+      <div className="card" data-testid="my-subscription-status">
+        <h3>اشتراك {fmtMonth(thisMonth)}</h3>
+        <span className={`badge ${mine ? mine.status : 'pending'}`}>{mineLabel}</span>
+        {mine?.status === 'rejected' && mine.adminNote && <p className="muted">ملاحظة الإدارة: {mine.adminNote}</p>}
+        {mine?.status === 'confirmed' && mine.amount ? <p className="muted">تم تأكيد {mine.amount} جنيه.</p> : null}
+      </div>
       <div className="card pay-info">
         <h3>طرق الدفع</h3>
         {config.vodafoneCashNumber && <p>فودافون كاش: <b dir="ltr">{config.vodafoneCashNumber}</b></p>}
