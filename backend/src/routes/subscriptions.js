@@ -4,7 +4,7 @@ import User from '../models/User.js';
 import { authRequired, requireRole } from '../middleware/auth.js';
 import { uploadReceipt, receiptSignedUrl } from '../services/cloudinary.js';
 import { getPlanPrices, expectedForPlan } from '../services/settings.js';
-import { notifyUser, emailShell, siteUrl } from '../services/notify.js';
+import { notifyUser, siteUrl } from '../services/notify.js';
 import { methodAr } from '../helpers/labels.js';
 
 const router = Router();
@@ -72,28 +72,12 @@ router.post('/', requireRole('student'), async (req, res) => {
     }
 
     // Tell the admins there is something waiting for review.
-    const admins = await User.find({ role: 'admin', active: true }).select('name email emailNotifications');
+    const admins = await User.find({ role: 'admin', active: true }).select('name email');
     for (const admin of admins) {
       await notifyUser(admin, {
         title: 'اشتراك جديد يحتاج إلى مراجعة',
         body: `${req.user.name} - ${amountNum} جنيه - ${methodAr[method] || method}`,
         url: '/',
-        emailSubject: `اشتراك جديد يحتاج إلى مراجعة: ${req.user.name} (${amountNum} جنيه)`,
-        emailHtml: emailShell({
-          title: 'اشتراك جديد يحتاج إلى مراجعة',
-          intro: 'يوجد تحويل جديد بانتظار تأكيدك من لوحة الإدارة.',
-          rows: [
-            { label: 'الطالب', value: req.user.name },
-            { label: 'الشهر', value: month },
-            { label: 'الباقة', value: planName },
-            { label: 'المبلغ', value: `${amountNum} جنيه` },
-            { label: 'طريقة الدفع', value: methodAr[method] || method },
-            { label: 'الرقم المحوّل منه', value: senderNumber || '-' },
-            { label: 'وقت التحويل', value: paidAt || '-' },
-          ],
-          ctaUrl: siteUrl('/'),
-          ctaText: 'مراجعة الاشتراك',
-        }),
       });
     }
 
@@ -168,7 +152,7 @@ router.patch('/:id', requireRole('admin'), async (req, res) => {
   sub.reviewedBy = req.user._id;
   sub.reviewedAt = new Date();
   await sub.save();
-  const full = await sub.populate('student', 'name email phone emailNotifications');
+  const full = await sub.populate('student', 'name email phone');
 
   if (full.student) {
     const confirmed = status === 'confirmed';
@@ -178,23 +162,6 @@ router.patch('/:id', requireRole('admin'), async (req, res) => {
         ? `تم تأكيد اشتراك شهر ${sub.month}. شكرًا لك.`
         : `تم رفض اشتراك شهر ${sub.month}. ${adminNote ? 'السبب: ' + adminNote : 'تواصل مع الإدارة.'}`,
       url: '/',
-      emailSubject: confirmed
-        ? `تم تأكيد اشتراك شهر ${sub.month}`
-        : `اشتراك شهر ${sub.month} يحتاج إلى مراجعة`,
-      emailHtml: emailShell({
-        title: confirmed ? 'تم تأكيد اشتراكك' : 'تم رفض اشتراكك',
-        intro: confirmed
-          ? `السلام عليكم ${full.student.name}، تم تأكيد اشتراك شهر ${sub.month}.`
-          : `السلام عليكم ${full.student.name}، تم رفض اشتراك شهر ${sub.month}.`,
-        rows: [
-          { label: 'الشهر', value: sub.month },
-          { label: 'المبلغ', value: `${sub.amount} جنيه` },
-          { label: 'الحالة', value: confirmed ? 'مؤكد' : 'مرفوض' },
-          ...(adminNote ? [{ label: 'ملاحظة الإدارة', value: adminNote }] : []),
-        ],
-        ctaUrl: siteUrl('/'),
-        ctaText: 'فتح الموقع',
-      }),
     });
   }
 

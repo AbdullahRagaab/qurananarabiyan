@@ -3,7 +3,7 @@ import Progress from '../models/Progress.js';
 import User from '../models/User.js';
 import SurahMemo from '../models/SurahMemo.js';
 import { applyProgressToMemo, decorate, surahName } from '../services/memorization.js';
-import { notifyUser, emailShell, siteUrl } from '../services/notify.js';
+import { notifyUser, siteUrl } from '../services/notify.js';
 import { authRequired, requireRole } from '../middleware/auth.js';
 import { currentMonthTz } from '../services/access.js';
 
@@ -46,20 +46,6 @@ router.post('/', requireRole('teacher', 'admin'), async (req, res) => {
         body: bits.join(' - ') + (notes ? ` - ${notes}` : ''),
         url: '/',
         tag: `progress-${entry._id}`,
-        emailSubject: 'تقرير حصتك الجديد',
-        emailHtml: emailShell({
-          title: 'تقرير حصتك الجديد',
-          intro: `السلام عليكم ${student.name}، المعلم ${req.user.name} سجّل تقرير الحصة.`,
-          rows: [
-            { label: 'النوع', value: typeAr },
-            ...(entry.surah ? [{ label: 'السورة', value: entry.surah }] : []),
-            ...(pagesNum != null ? [{ label: 'الصفحات', value: String(pagesNum) }] : []),
-            ...(grade ? [{ label: 'التقييم', value: `${grade}/10` }] : []),
-            ...(notes ? [{ label: 'ملاحظة المعلم', value: String(notes).replace(/[<>]/g, '') }] : []),
-          ],
-          ctaUrl: siteUrl('/'),
-          ctaText: 'اطّلع على تقدمك',
-        }),
       }).catch(() => {});
     }
     res.status(201).json({ progress: full });

@@ -17,7 +17,6 @@ import backupRoutes from './routes/backup.js';
 import memorizationRoutes from './routes/memorization.js';
 import settingsRoutes from './routes/settings.js';
 import { initPush, pushConfigured, publicKey } from './config/push.js';
-import { mailConfigured } from './config/mailer.js';
 import { cloudinaryConfigured } from './services/cloudinary.js';
 import { getPlanPrices } from './services/settings.js';
 import { startReminderScheduler } from './services/reminders.js';
@@ -43,7 +42,6 @@ app.get('/api/config', async (req, res) => {
     planPrices: await getPlanPrices(),
     pushPublicKey: publicKey(),
     pushConfigured: pushConfigured(),
-    mailConfigured: mailConfigured(),
     cloudinaryConfigured: cloudinaryConfigured(),
     video: { provider: 'meet' }, // each class carries its own Google Meet link
     reminderHours: Number(process.env.REMINDER_HOURS || 24),
@@ -92,9 +90,7 @@ connectDB()
   .then(() => {
     initPush();
     console.log(
-      `[channels] push=${pushConfigured() ? 'on' : 'off'} mail=${mailConfigured() ? 'on' : 'off'} cloudinary=${
-        cloudinaryConfigured() ? 'on' : 'off'
-      }`
+      `[channels] push=${pushConfigured() ? 'on' : 'off'} cloudinary=${cloudinaryConfigured() ? 'on' : 'off'}`
     );
     startReminderScheduler();
   })
