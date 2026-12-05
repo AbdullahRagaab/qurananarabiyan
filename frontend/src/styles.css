@@ -480,10 +480,10 @@ table { display: block; overflow-x: auto; max-width: 100%; }
 .nav-menu-backdrop { position: fixed; inset: 0; z-index: 55; background: rgba(0,0,0,.12); }
 .nav-menu-panel {
   position: absolute; top: 44px; right: 0; z-index: 56; min-width: 170px;
-  background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+  background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 12px;
   box-shadow: 0 10px 30px rgba(0,0,0,.25); padding: 6px;
   display: flex; flex-direction: column;
 }
 .nav-menu.inline .nav-menu-panel { top: 42px; right: auto; inset-inline-start: 0; }
-.nav-menu-panel a { text-decoration: none; color: inherit; padding: 11px 12px; border-radius: 8px; font-size: 15px; }
+.nav-menu-panel a { text-decoration: none; color: var(--text); padding: 11px 12px; border-radius: 8px; font-size: 15px; }
 .nav-menu-panel a:active, .nav-menu-panel a:hover { background: var(--soft-green); color: var(--soft-green-text); }
