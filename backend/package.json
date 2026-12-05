@@ -20,7 +20,6 @@
     "express": "^4.19.2",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.5.2",
-    "nodemailer": "^10.6.3",
     "web-push": "^4.0.0"
   },
   "devDependencies": {

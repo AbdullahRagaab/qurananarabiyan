@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import SurahMemo from '../models/SurahMemo.js';
 import User from '../models/User.js';
-import { notifyUser, emailShell, siteUrl } from './notify.js';
+import { notifyUser, siteUrl } from './notify.js';
 import { paidStudentIds } from './access.js';
 
 export const SURAHS = JSON.parse(readFileSync(new URL('../helpers/surahs.json', import.meta.url), 'utf8'));
@@ -87,15 +87,8 @@ export async function runRevisionTick({ force = false } = {}) {
       body: `تحتاج إلى مراجعة: ${list}`,
       url: '/',
       tag: 'revision',
-      emailSubject: 'وقت مراجعة الحفظ',
-      emailHtml: emailShell({
-        title: 'وقت مراجعة الحفظ',
-        intro: `السلام عليكم ${user.name}، هذه السور تحتاج إلى مراجعة: ${list}.`,
-        ctaUrl: siteUrl('/'),
-        ctaText: 'فتح متابعة الحفظ',
-      }),
     });
-    if (res.push > 0 || res.email === 'sent') {
+    if (res.push > 0) {
       user.revisionRemindedAt = today;
       await user.save();
       out.revisionSent += 1;

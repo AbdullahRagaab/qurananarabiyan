@@ -1,61 +1,7 @@
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { spawn, execFileSync } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
-import net from 'node:net';
 
-// A tiny local SMTP server: lets the tests see exactly which emails the API would send,
-// and how many. Nothing leaves the machine.
-const mails = [];
-// Subjects and bodies arrive quoted-printable / base64 encoded, so decode before searching.
-function qpDecode(str) {
-  const noSoft = String(str).replace(/=\r?\n/g, '');
-  const bytes = [];
-  for (let i = 0; i < noSoft.length; i++) {
-    const c = noSoft[i];
-    if (c === '=' && /^[0-9A-Fa-f]{2}$/.test(noSoft.slice(i + 1, i + 3))) {
-      bytes.push(parseInt(noSoft.slice(i + 1, i + 3), 16));
-      i += 2;
-    } else bytes.push(noSoft.charCodeAt(i) & 0xff);
-  }
-  return Buffer.from(bytes).toString('utf8');
-}
-function mailText(raw) {
-  const words = String(raw).replace(/=\?UTF-8\?([BQ])\?([^?]*)\?=/gi, (_, enc, val) =>
-    enc.toUpperCase() === 'B' ? Buffer.from(val, 'base64').toString('utf8') : qpDecode(val.replace(/_/g, ' '))
-  );
-  return qpDecode(words);
-}
-const smtp = net.createServer((sock) => {
-  let inData = false;
-  let buf = '';
-  let msg = { from: '', to: [], data: '' };
-  sock.write('220 test-smtp ready\r\n');
-  sock.on('data', (chunk) => {
-    buf += chunk.toString('utf8');
-    let i;
-    while ((i = buf.indexOf('\r\n')) >= 0) {
-      const line = buf.slice(0, i);
-      buf = buf.slice(i + 2);
-      if (inData) {
-        if (line === '.') {
-          inData = false;
-          mails.push(msg);
-          msg = { from: '', to: [], data: '' };
-          sock.write('250 OK queued\r\n');
-        } else msg.data += line + '\n';
-        continue;
-      }
-      const cmd = line.slice(0, 4).toUpperCase();
-      if (cmd === 'EHLO' || cmd === 'HELO') sock.write('250-test-smtp\r\n250 SIZE 10485760\r\n');
-      else if (cmd === 'DATA') { inData = true; sock.write('354 End data with <CR><LF>.<CR><LF>\r\n'); }
-      else if (cmd === 'MAIL') { msg.from = line; sock.write('250 OK\r\n'); }
-      else if (cmd === 'RCPT') { msg.to.push(line); sock.write('250 OK\r\n'); }
-      else if (cmd === 'QUIT') { sock.write('221 Bye\r\n'); sock.end(); }
-      else sock.write('250 OK\r\n');
-    }
-  });
-});
-await new Promise((resolve) => smtp.listen(2525, '127.0.0.1', resolve));
 
 const mongo = await MongoMemoryServer.create();
 const uri = mongo.getUri('quran_academy');
@@ -89,12 +35,6 @@ const env = {
   PUBLIC_SITE_URL: 'http://localhost:5173',
   APP_TIMEZONE: 'Africa/Cairo',
   REMINDER_HOURS: '24',
-  SMTP_HOST: '127.0.0.1',
-  SMTP_PORT: '2525',
-  SMTP_USER: 'noreply@test.local',
-  SMTP_PASS: 'testpass',
-  MAIL_FROM: 'noreply@test.local',
-  MAIL_FROM_NAME: 'Quran Test',
 };
 
 const srv = spawn('node', ['src/index.js'], { env, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -232,10 +172,14 @@ try {
   check('push subscription stored', pushSub.status === 201 && pushSub.data.devices === 1, JSON.stringify(pushSub.data));
 
   const me = await req('/api/notifications/me', { token: studentToken });
-  check('notification settings', me.data.devices === 1 && me.data.emailNotifications === true, JSON.stringify(me.data));
+  check('notification settings', me.data.devices === 1 && me.data.pushConfigured === true, JSON.stringify(me.data));
 
   const test = await req('/api/notifications/test', { method: 'POST', token: studentToken });
-  check('test notification channel results', test.data.ok === true && test.data.result.email === 'sent', JSON.stringify(test.data.result));
+  check('test notification is push only', test.data.ok === true && test.data.result.pushFailed === 1 && test.data.result.email === undefined, JSON.stringify(test.data.result));
+  const notifMe = await req('/api/notifications/me', { token: studentToken });
+  check('notification settings expose no email channel', notifMe.data.emailNotifications === undefined && notifMe.data.mailConfigured === undefined && notifMe.data.devices === 1, JSON.stringify(notifMe.data));
+  const cfg2 = await req('/api/config');
+  check('config no longer advertises email', cfg2.data.mailConfigured === undefined, Object.keys(cfg2.data).join(','));
 
   const run = await req('/api/reminders/run', { method: 'POST', token: adminToken, body: {} });
   check('reminder run works', run.data.ok === true, JSON.stringify({ sent: run.data.sent, checked: run.data.checked }));
@@ -293,12 +237,13 @@ try {
     body: { title: 'TEST تذكير واحد فقط', date: soonDate, time: soonTime, studentIds: [s1.data.user._id] },
   });
   check('reminder test session created', remindSession.status === 201, remindSession.data.message || '');
-  mails.length = 0;
   const run3 = await req('/api/reminders/run', { method: 'POST', token: adminToken, body: {} });
-  const sessionMails = mails.filter((m) => /TEST تذكير واحد فقط/.test(mailText(m.data)));
-  check('one reminder email per student per class (not two)', run3.data.ok === true && sessionMails.length === 1, `mails=${sessionMails.length} all=${mails.length}`);
-  check('reminder email goes to the student address', sessionMails.length === 1 && sessionMails[0].to.join(' ').includes('student1@test.local'), JSON.stringify(sessionMails[0]?.to || []));
-  check('reminder email carries the class details', sessionMails.length === 1 && /الوقت/.test(mailText(sessionMails[0].data)), 'time row in the body');
+  const logRows = JSON.parse(
+    execFileSync('node', ['-e', `import('mongoose').then(async m=>{await m.default.connect(${JSON.stringify(uri)});const rows=await m.default.connection.collection('reminderlogs').find({}).toArray();console.log(JSON.stringify(rows.map(r=>({session:String(r.session),channel:r.channel}))));process.exit(0)})`]).toString()
+  );
+  const forSession = logRows.filter((r) => r.session === String(remindSession.data.session._id));
+  check('one reminder per student per class (not two)', run3.data.ok === true && forSession.length === 1, `rows=${JSON.stringify(forSession)}`);
+  check('reminders use push only, never email', forSession.every((r) => r.channel === 'push') && !logRows.some((r) => r.channel === 'email'), JSON.stringify([...new Set(logRows.map((r) => r.channel))]));
 
   // ---- A rejected transfer can be sent again ----
   const resubmit = await req('/api/subscriptions', {
@@ -350,7 +295,6 @@ try {
   console.error('TEST ERROR', e);
 } finally {
   srv.kill('SIGKILL');
-  smtp.close();
   await mongo.stop();
   const failed = results.filter((r) => !r.ok);
   console.log(`\n${results.length - failed.length}/${results.length} passed`);

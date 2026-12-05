@@ -1,7 +1,7 @@
 import Session from '../models/Session.js';
 import User from '../models/User.js';
 import ReminderLog from '../models/ReminderLog.js';
-import { notifyUser, emailShell, siteUrl } from './notify.js';
+import { notifyUser } from './notify.js';
 import { paidStudentIds } from './access.js';
 import { runRevisionTick } from './memorization.js';
 
@@ -33,8 +33,8 @@ export function fmtSessionWhen(session) {
   return `${session.date} - ${session.time}`;
 }
 
-// Finds scheduled sessions inside the reminder window and sends one reminder per
-// student per channel. Safe to call repeatedly: ReminderLog dedupes.
+// Finds scheduled sessions inside the reminder window and pushes one reminder per
+// student (push only). Safe to call repeatedly: ReminderLog dedupes.
 export async function runReminderTick({ hours, force = false } = {}) {
   const windowHours = Number(hours || process.env.REMINDER_HOURS || 24);
   const out = { windowHours, checked: 0, sent: 0, skipped: 0, sessions: [] };
@@ -42,7 +42,7 @@ export async function runReminderTick({ hours, force = false } = {}) {
   const todayStr = nowInTz().slice(0, 10);
   const sessions = await Session.find({ status: 'scheduled', date: { $gte: todayStr } })
     .populate('teacher', 'name email')
-    .populate('students', 'name email emailNotifications');
+    .populate('students', 'name email');
   out.checked = sessions.length;
   const paid = await paidStudentIds();
 
@@ -53,70 +53,35 @@ export async function runReminderTick({ hours, force = false } = {}) {
     let recipients = (session.students || []).filter((s) => s && s.email && paid.has(String(s._id)));
     let sentForSession = 0;
     for (const student of recipients) {
-      for (const channel of ['push', 'email']) {
-        if (!force) {
-          const seen = await ReminderLog.findOne({ session: session._id, user: student._id, channel });
-          if (seen) {
-            out.skipped += 1;
-            continue;
-          }
+      if (!force) {
+        const seen = await ReminderLog.findOne({ session: session._id, user: student._id, channel: 'push' });
+        if (seen) {
+          out.skipped += 1;
+          continue;
         }
-        if (channel === 'email') {
-          const res = await notifyUser(student, {
-            title: `تذكير بحصة ${session.title}`,
-            body: session.meetingLink
-              ? `الحصة ${fmtSessionWhen(session)} - المعلم ${session.teacher?.name || '-'} - رابط الحصة: ${session.meetingLink}`
-              : `الحصة ${fmtSessionWhen(session)} - المعلم ${session.teacher?.name || '-'}`,
-            url: '/',
-            emailSubject: `تذكير: حصة ${session.title} - ${fmtSessionWhen(session)}`,
-            emailHtml: emailShell({
-              title: `تذكير بحصة ${session.title}`,
-              intro: `السلام عليكم ${student.name}، نذكّرك بحصة ${session.title}.`,
-              rows: [
-                { label: 'التاريخ', value: session.date },
-                { label: 'الوقت', value: session.time },
-                { label: 'المدة', value: `${session.durationMin} دقيقة` },
-                { label: 'المعلم', value: session.teacher?.name || '-' },
-              ],
-              ctaUrl: session.meetingLink || siteUrl('/'),
-              ctaText: session.meetingLink ? 'فتح رابط الحصة' : 'دخول الحصة من الموقع',
-            }),
-            tag: `session-${session._id}`,
-            channels: ['email'],
-          });
-          await ReminderLog.findOneAndUpdate(
-            { session: session._id, user: student._id, channel },
-            { ok: res.email === 'sent', detail: String(res.email) },
-            { upsert: true }
-          );
-          if (res.email === 'sent') sentForSession += 1;
-          out.sent += res.email === 'sent' ? 1 : 0;
-        } else {
-          const res = await notifyUser(student, {
-            title: `تذكير بحصة ${session.title}`,
-            body: session.meetingLink
-              ? `الحصة ${fmtSessionWhen(session)} - المعلم ${session.teacher?.name || '-'} - رابط الحصة: ${session.meetingLink}`
-              : `الحصة ${fmtSessionWhen(session)} - المعلم ${session.teacher?.name || '-'}`,
-            url: '/',
-            tag: `session-${session._id}`,
-            channels: ['push'],
-          });
-          if (res.push > 0) {
-            await ReminderLog.findOneAndUpdate(
-              { session: session._id, user: student._id, channel },
-              { ok: true, detail: `push:${res.push}` },
-              { upsert: true }
-            );
-            sentForSession += 1;
-            out.sent += 1;
-          } else if (res.pushFailed > 0) {
-            await ReminderLog.findOneAndUpdate(
-              { session: session._id, user: student._id, channel },
-              { ok: false, detail: 'push-failed' },
-              { upsert: true }
-            );
-          }
-        }
+      }
+      const res = await notifyUser(student, {
+        title: `تذكير بحصة ${session.title}`,
+        body: session.meetingLink
+          ? `الحصة ${fmtSessionWhen(session)} - المعلم ${session.teacher?.name || '-'} - رابط الحصة: ${session.meetingLink}`
+          : `الحصة ${fmtSessionWhen(session)} - المعلم ${session.teacher?.name || '-'}`,
+        url: '/',
+        tag: `session-${session._id}`,
+      });
+      if (res.push > 0) {
+        await ReminderLog.findOneAndUpdate(
+          { session: session._id, user: student._id, channel: 'push' },
+          { ok: true, detail: `push:${res.push}` },
+          { upsert: true }
+        );
+        sentForSession += 1;
+        out.sent += 1;
+      } else if (res.pushFailed > 0) {
+        await ReminderLog.findOneAndUpdate(
+          { session: session._id, user: student._id, channel: 'push' },
+          { ok: false, detail: 'push-failed' },
+          { upsert: true }
+        );
       }
     }
     if (sentForSession > 0) out.sessions.push({ id: String(session._id), title: session.title, recipients: sentForSession });

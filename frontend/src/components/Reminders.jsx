@@ -42,8 +42,8 @@ export default function Reminders() {
       <div className="card">
         <h3>تذكيرات الحصص</h3>
         <p className="muted">
-          يُرسَل التذكير تلقائيًا لكل طالب في الحصة قبل بدايتها بـ {windowHours} ساعة، عبر البريد الإلكتروني وإشعار الهاتف.
-          تم إيقاف التذكير عبر واتساب.
+          يُرسَل التذكير تلقائيًا لكل طالب في الحصة قبل بدايتها بـ {windowHours} ساعة، كإشعار على هاتف الطالب.
+          الإشعارات على الهاتف فقط، ولا يوجد بريد إلكتروني.
         </p>
         <button className="btn primary" onClick={runNow} disabled={busy}>
           {busy ? 'جارٍ الإرسال...' : 'إرسال التذكيرات الآن'}
@@ -64,7 +64,7 @@ export default function Reminders() {
                   {s.students?.length ? `الطلاب: ${s.students.map((st) => st.name).join('، ')}` : 'لكل الطلاب'}
                 </span>
                 <span className="muted">
-                  أُرسل: بريد إلكتروني {s.reminders?.email || 0} - هاتف {s.reminders?.push || 0}
+                  أُرسل: إشعارات هاتف {s.reminders?.push || 0}
                 </span>
               </div>
               <div className="row-side">

@@ -2,14 +2,13 @@ import { Router } from 'express';
 import PushSubscription from '../models/PushSubscription.js';
 import { authRequired } from '../middleware/auth.js';
 import { publicKey, pushConfigured } from '../config/push.js';
-import { mailConfigured } from '../config/mailer.js';
 import { notifyUser } from '../services/notify.js';
 
 const router = Router();
 
 // The browser needs the VAPID public key before it can subscribe.
 router.get('/public-key', (req, res) => {
-  res.json({ publicKey: publicKey(), pushConfigured: pushConfigured(), mailConfigured: mailConfigured() });
+  res.json({ publicKey: publicKey(), pushConfigured: pushConfigured() });
 });
 
 router.post('/subscribe', authRequired, async (req, res) => {
@@ -47,30 +46,15 @@ router.post('/unsubscribe', authRequired, async (req, res) => {
 
 router.get('/me', authRequired, async (req, res) => {
   const devices = await PushSubscription.countDocuments({ user: req.user._id });
-  res.json({
-    emailNotifications: req.user.emailNotifications !== false,
-    email: req.user.email,
-    devices,
-    pushConfigured: pushConfigured(),
-    mailConfigured: mailConfigured(),
-  });
+  res.json({ devices, pushConfigured: pushConfigured() });
 });
 
-router.patch('/me', authRequired, async (req, res) => {
-  if (typeof req.body?.emailNotifications === 'boolean') {
-    req.user.emailNotifications = req.body.emailNotifications;
-    await req.user.save();
-  }
-  res.json({ ok: true, emailNotifications: req.user.emailNotifications !== false });
-});
-
-// Sends a real test notification (push + email) to the signed-in user.
+// Sends a real test push notification to the signed-in user.
 router.post('/test', authRequired, async (req, res) => {
   const result = await notifyUser(req.user, {
     title: 'اختبار إشعارات قرآناً عربياً',
     body: `إشعار تجريبي إلى ${req.user.name}. إذا وصلك هذا الإشعار فالإشعارات تعمل.`,
     url: '/',
-    emailSubject: 'اختبار إشعارات قرآناً عربياً',
   });
   res.json({ ok: true, result });
 });
