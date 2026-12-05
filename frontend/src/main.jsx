@@ -12,6 +12,32 @@ registerServiceWorker().then(() => {
   if (getToken()) syncPush();
 });
 
+// A phone that keeps the app open can run an old build for days. Compare the bundle the
+// page is running with the one the server serves now, and reload when they differ.
+function runningBundle() {
+  const el = document.querySelector('script[type="module"][src*="/assets/"]');
+  return el ? el.getAttribute('src') : '';
+}
+
+async function checkForUpdate() {
+  const current = runningBundle();
+  if (!current) return; // dev server, nothing to compare
+  try {
+    const res = await fetch('/index.html?_=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) return;
+    const html = await res.text();
+    const m = html.match(/src="(\/assets\/index-[^"]+\.js)"/);
+    if (m && m[1] !== current) window.location.reload();
+  } catch (e) {
+    /* offline: keep running the cached build */
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') checkForUpdate();
+});
+setInterval(checkForUpdate, 10 * 60 * 1000);
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
