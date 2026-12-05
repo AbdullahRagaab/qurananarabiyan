@@ -520,3 +520,6 @@ table { display: block; overflow-x: auto; max-width: 100%; }
 .parent-preview { max-width: 100%; border-radius: 8px; border: 1px solid var(--border); margin: 8px 0; padding: 6px 10px; }
 .parent-preview pre { white-space: pre-wrap; word-break: break-word; font-family: inherit; font-size: 13px; margin: 8px 0 0; }
 .parent-preview summary { cursor: pointer; font-size: 13px; color: var(--soft-green-text); }
+.btn.disabled { opacity: .45; cursor: not-allowed; color: var(--muted); border: 1px dashed var(--border); background: transparent; }
+.warn-line { color: #a4601a; }
+:root[data-theme='dark'] .warn-line { color: #e0a866; }

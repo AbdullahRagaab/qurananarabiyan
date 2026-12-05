@@ -216,6 +216,9 @@ try {
 
   // ---- Parent report: one ready WhatsApp message per student, nothing auto-sent ----
   const pm = new Date().toISOString().slice(0, 7);
+  const beforeGuardian = await req(`/api/reports/parent-overview?month=${pm}`, { token: adminToken });
+  const beforeRow = (beforeGuardian.data.students || []).find((r) => String(r._id) === String(student.data.user.id));
+  check('no guardian number means no WhatsApp target, even with a student phone', beforeRow && beforeRow.phone === '01000000001' && beforeRow.waPhone === '', JSON.stringify({ phone: beforeRow?.phone, wa: beforeRow?.waPhone }));
   const setGuardian = await req('/api/users/' + student.data.user.id, { method: 'PATCH', token: adminToken, body: { guardianPhone: '01098765432' } });
   check('admin can set a guardian phone', setGuardian.status === 200 && setGuardian.data.user.guardianPhone === '01098765432', String(setGuardian.status));
   const parents = await req(`/api/reports/parent-overview?month=${pm}`, { token: adminToken });
