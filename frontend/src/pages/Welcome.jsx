@@ -21,12 +21,6 @@ export default function Welcome() {
           <strong>دخول كزائر</strong>
           <span>المصحف والتفسير والأحاديث، بدون حساب وبدون أي نظام الأكاديمية</span>
         </button>
-        <div className="welcome-links">
-          <Link className="btn small" to="/hadith">الأحاديث</Link>
-          <Link className="btn small" to="/wird">ورد اليوم</Link>
-          <Link className="btn small" to="/prayer">المواقيت</Link>
-          <Link className="btn small" to="/qibla">القبلة</Link>
-        </div>
         {!inst.installed && inst.canPrompt && (
           <button className="btn small" onClick={inst.install}>تثبيت التطبيق على الهاتف</button>
         )}

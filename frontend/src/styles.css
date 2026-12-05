@@ -464,8 +464,26 @@ table { display: block; overflow-x: auto; max-width: 100%; }
 /* Teacher photo */
 .avatar-img { object-fit: cover; border: 1px solid var(--border); background: var(--soft-bg); }
 .avatar-row { display: flex; align-items: center; gap: 10px; }
-
-.welcome-links { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 4px 0 8px; }
-.welcome-links .btn { text-decoration: none; }
 .avatar.sm { width: 30px; height: 30px; font-size: 14px; }
 .hadith-grade-full { text-align: center; margin-top: -6px; }
+
+/* the small menu that holds the extra sections */
+.nav-menu { position: fixed; top: 10px; right: 62px; z-index: 45; }
+.nav-menu.inline { position: relative; top: auto; right: auto; z-index: 20; flex: none; }
+.nav-menu-btn {
+  width: 34px; height: 34px; border-radius: 10px; padding: 0;
+  border: 1px solid var(--border); background: var(--card); color: var(--text);
+  font-size: 17px; line-height: 1; cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0,0,0,.2);
+}
+.nav-menu.inline .nav-menu-btn { box-shadow: none; background: transparent; border-color: rgba(255,255,255,.55); color: #fff; }
+.nav-menu-backdrop { position: fixed; inset: 0; z-index: 55; background: rgba(0,0,0,.12); }
+.nav-menu-panel {
+  position: absolute; top: 44px; right: 0; z-index: 56; min-width: 170px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.25); padding: 6px;
+  display: flex; flex-direction: column;
+}
+.nav-menu.inline .nav-menu-panel { top: 42px; right: auto; inset-inline-start: 0; }
+.nav-menu-panel a { text-decoration: none; color: inherit; padding: 11px 12px; border-radius: 8px; font-size: 15px; }
+.nav-menu-panel a:active, .nav-menu-panel a:hover { background: var(--soft-green); color: var(--soft-green-text); }
