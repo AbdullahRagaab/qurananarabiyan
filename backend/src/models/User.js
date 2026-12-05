@@ -8,6 +8,8 @@ const userSchema = new mongoose.Schema(
     role: { type: String, enum: ['student', 'teacher', 'admin'], default: 'student' },
     phone: { type: String, trim: true, default: '' },
     teacher: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    // Profile photo as a small compressed data URL. Teachers and admins only.
+    photo: { type: String, default: '' },
     active: { type: Boolean, default: true },
     // Self-registered students wait for the admin. Accounts created before this field existed count as approved.
     approval: { type: String, enum: ['approved', 'pending', 'rejected'], default: 'approved' },

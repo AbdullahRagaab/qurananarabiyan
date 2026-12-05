@@ -11,6 +11,10 @@ import Admin from './pages/Admin';
 import Welcome from './pages/Welcome';
 import ThemeToggle from './ThemeToggle';
 import DailyDua from './DailyDua';
+import Hadith from './pages/Hadith';
+import Prayer from './pages/Prayer';
+import Qibla from './pages/Qibla';
+import Wird, { WirdCard } from './pages/Wird';
 
 // A crash inside one screen must not leave a blank white page.
 class ErrorBoundary extends Component {
@@ -88,9 +92,14 @@ function Home() {
         <nav className="top-nav">
           <Link className="btn ghost" to="/mushaf">المصحف</Link>
           <Link className="btn ghost" to="/tafsir">المصحف بالتفسير</Link>
+          <Link className="btn ghost" to="/hadith">الأحاديث</Link>
+          <Link className="btn ghost" to="/wird">ورد اليوم</Link>
+          <Link className="btn ghost" to="/prayer">المواقيت</Link>
+          <Link className="btn ghost" to="/qibla">القبلة</Link>
         </nav>
       </header>
       <main className="content">
+        <WirdCard />
         {user.role === 'admin' ? <Admin /> : user.role === 'teacher' ? <Teacher /> : <Student />}
       </main>
     </div>
@@ -114,6 +123,12 @@ export default function App() {
           <Route path="/mushaf/:n" element={<Quran />} />
           <Route path="/tafsir" element={<Tafsir />} />
           <Route path="/tafsir/:n" element={<Tafsir />} />
+          <Route path="/hadith" element={<Hadith />} />
+          <Route path="/hadith/r/:rootId" element={<Hadith />} />
+          <Route path="/hadith/h/:id" element={<Hadith />} />
+          <Route path="/prayer" element={<Prayer />} />
+          <Route path="/qibla" element={<Qibla />} />
+          <Route path="/wird" element={<Wird />} />
           <Route path="/" element={<Welcome />} />
           <Route path="/home" element={<Home />} />
           <Route path="*" element={<Navigate to="/" replace />} />

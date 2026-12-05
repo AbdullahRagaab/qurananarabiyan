@@ -291,6 +291,21 @@ try {
   const teacherList = await req('/api/users?role=student', { token: teacherToken });
   const emails = (teacherList.data.users || []).map((u) => u.email);
   check('teacher list hides pending students', !emails.includes('waiting@test.local') && emails.includes('student1@test.local'), JSON.stringify(emails));
+
+  // ---- Teacher profile photo (teachers and admins only) ----
+  const studentPhoto = await req('/api/users/me/photo', { method: 'POST', token: studentToken, body: { photo: dataUrl } });
+  check('a student cannot set a profile photo', studentPhoto.status === 403, String(studentPhoto.status));
+  const badPhoto = await req('/api/users/me/photo', { method: 'POST', token: teacherToken, body: { photo: 'not-an-image' } });
+  check('a non-image photo is refused', badPhoto.status === 400, String(badPhoto.status));
+  const setPhoto = await req('/api/users/me/photo', { method: 'POST', token: teacherToken, body: { photo: dataUrl } });
+  check('teacher sets a profile photo', setPhoto.status === 200 && setPhoto.data.photo === dataUrl, String(setPhoto.status));
+  const meWithPhoto = await req('/api/auth/me', { token: teacherToken });
+  check('own photo comes back on /me', meWithPhoto.data.user?.photo === dataUrl, String(meWithPhoto.data.user?.photo?.length || 0));
+  const teachersForStudent = await req('/api/users?role=teacher', { token: studentToken });
+  const t1 = (teachersForStudent.data.users || []).find((u) => u.email === 'teacher1@test.local');
+  check('student sees the teacher photo in the teacher list', t1 && t1.photo === dataUrl, String(t1?.photo?.length || 0));
+  const delPhoto = await req('/api/users/me/photo', { method: 'DELETE', token: teacherToken });
+  check('teacher removes the photo', delPhoto.status === 200 && delPhoto.data.ok === true, String(delPhoto.status));
 } catch (e) {
   console.error('TEST ERROR', e);
 } finally {

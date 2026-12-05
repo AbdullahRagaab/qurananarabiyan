@@ -64,7 +64,14 @@ export default function Report({ fixedStudentId }) {
             <h3>تقرير {report.student.name} - شهر {fmtMonth(report.month)}</h3>
             <button type="button" className="btn small no-print" onClick={() => window.print()}>طباعة / حفظ PDF</button>
           </div>
-          {report.student.teacher && <p className="muted">المعلم: {report.student.teacher.name}</p>}
+          {report.student.teacher && (
+            <div className="avatar-row">
+              {report.student.teacher.photo
+                ? <img className="avatar avatar-img sm" src={report.student.teacher.photo} alt="" />
+                : null}
+              <p className="muted">المعلم: {report.student.teacher.name}</p>
+            </div>
+          )}
           <div className="stats">
             <div className="stat"><b>{report.sessionsTotal}</b><span>حصة مجدولة</span></div>
             <div className="stat"><b>{report.sessionsDone}</b><span>حصة تمت</span></div>
