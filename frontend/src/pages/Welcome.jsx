@@ -28,6 +28,7 @@ export default function Welcome() {
           <p className="muted small-note">للتثبيت على الآيفون: من سفاري اضغط زر المشاركة ثم "إضافة إلى الشاشة الرئيسية".</p>
         )}
         <p className="muted small-note"><Link to="/register">طالب جديد؟ أنشئ حسابًا</Link></p>
+        <p className="credits">القرآن: tanzil.net · التفسير الميسر: QuranEnc · الأدعية: حصن المسلم (<a href="https://github.com/asellam/HisnElMuslim" target="_blank" rel="noreferrer">HisnElMuslim</a>، MIT، <a href="/dua/LICENSE-HisnElMuslim.txt" target="_blank" rel="noreferrer">الترخيص</a>)</p>
       </div>
     </div>
   );

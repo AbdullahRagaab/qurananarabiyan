@@ -384,6 +384,9 @@ table { display: block; overflow-x: auto; max-width: 100%; }
 .dua-title { margin: 0; color: var(--heading); font-size: 22px; }
 .dua-text { font-family: 'Amiri Quran', 'Scheherazade New', 'Noto Naskh Arabic', 'Traditional Arabic', serif; font-size: 24px; line-height: 2.1; margin: 4px 0; overflow-wrap: anywhere; }
 .dua-quran { font-size: 26px; }
-.dua-source { margin: 0; font-size: 13px; line-height: 1.7; }
+.dua-source { margin: 0; font-size: 12px; line-height: 1.7; }
 .dua-credit { margin: 0; font-size: 11px; line-height: 1.6; opacity: .8; }
 @media (max-width: 560px) { .dua-text { font-size: 21px; } .dua-quran { font-size: 22px; } .dua-modal { max-height: 88vh; } }
+
+.credits { margin: 0; font-size: 10px; line-height: 1.6; color: var(--muted); opacity: .75; }
+.credits a { color: inherit; }
