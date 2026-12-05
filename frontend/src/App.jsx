@@ -1,4 +1,4 @@
-import { Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './store';
 import Login from './pages/Login';
 import Register from './pages/Register';
@@ -23,6 +23,7 @@ function Home() {
           <div className="who">
             <span className="uname">{user.name} ({roleAr[user.role] || user.role})</span>
             <button className="btn ghost small" onClick={() => { logout(); navigate('/'); }}>خروج</button>
+            <ThemeToggle inline />
           </div>
         </div>
         <nav className="top-nav">
@@ -39,10 +40,11 @@ function Home() {
 
 export default function App() {
   const { loading } = useAuth();
+  const loc = useLocation();
   if (loading) return <div className="center-screen">جارٍ التحميل...</div>;
   return (
     <>
-    <ThemeToggle />
+    {['/', '/login', '/register'].includes(loc.pathname) && <ThemeToggle />}
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />

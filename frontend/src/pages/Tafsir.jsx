@@ -1,3 +1,4 @@
+import ThemeToggle from '../ThemeToggle';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
@@ -57,6 +58,7 @@ function Shell({ children }) {
         <div className="who">
           <Link className="btn ghost" to="/mushaf">المصحف</Link>
           <Link className="btn ghost" to="/">الرئيسية</Link>
+          <ThemeToggle inline />
         </div>
       </header>
       <main className="content">{children}</main>
