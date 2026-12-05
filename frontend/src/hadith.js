@@ -64,12 +64,23 @@ export async function findRecord(id) {
     const hit = data && data.items.find((x) => x.id === String(id));
     if (hit) return { record: hit, rootId };
   }
-  const rows = await loadSearch();
-  const row = rows.find((r) => r[0] === String(id));
-  if (!row) return null;
-  const data = await loadRoot(row[1]);
-  const record = data.items.find((x) => x.id === String(id));
-  return record ? { record, rootId: row[1] } : null;
+  // Offline: the search index may not be cached yet, so fall back to the root files
+  // that are already cached (meta.json is small and comes with the section).
+  const rows = await loadSearch().catch(() => null);
+  if (rows) {
+    const row = rows.find((r) => r[0] === String(id));
+    if (!row) return null;
+    const data = await loadRoot(row[1]);
+    const record = data.items.find((x) => x.id === String(id));
+    return record ? { record, rootId: row[1] } : null;
+  }
+  const meta = await loadMeta().catch(() => null);
+  for (const root of (meta && meta.roots) || []) {
+    const data = await loadRoot(root.id).catch(() => null);
+    const hit = data && data.items.find((x) => x.id === String(id));
+    if (hit) return { record: hit, rootId: root.id };
+  }
+  return null;
 }
 
 export function hadithUrl(id) {
