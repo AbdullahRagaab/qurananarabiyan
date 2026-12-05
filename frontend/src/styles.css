@@ -540,3 +540,14 @@ table { display: block; overflow-x: auto; max-width: 100%; }
 .who-btn { display: flex; align-items: center; gap: 6px; background: transparent; border: none; padding: 2px 4px; color: inherit; font: inherit; cursor: pointer; border-radius: 8px; }
 .who-btn:active, .who-btn:hover { background: rgba(255,255,255,.14); }
 .who-btn .uname { font-size: 14px; }
+
+/* Teacher cards (my teacher + the public teachers page) */
+.teacher-card { display: flex; gap: 12px; align-items: flex-start; text-align: start; }
+.teacher-card-body { display: flex; flex-direction: column; gap: 4px; }
+.avatar.lg { width: 64px; height: 64px; font-size: 26px; }
+.teachers-page { max-width: 620px; }
+.teacher-cards { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+.teacher-cards .teacher-card { flex-direction: column; align-items: center; text-align: center; }
+.teacher-cards .teacher-bio { text-align: center; }
+.teacher-bio { font-size: 13px; line-height: 1.8; margin: 0; color: var(--text); }
+.my-teacher { margin-bottom: 12px; }

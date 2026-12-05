@@ -2,6 +2,7 @@ import { Component, useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './store';
 import Login from './pages/Login';
+import Teachers from './pages/Teachers';
 import Register from './pages/Register';
 import Quran from './pages/Quran';
 import Tafsir from './pages/Tafsir';
@@ -140,6 +141,7 @@ export default function App() {
           <Route path="/prayer" element={<Prayer />} />
           <Route path="/qibla" element={<Qibla />} />
           <Route path="/wird" element={<Wird />} />
+          <Route path="/teachers" element={<Teachers />} />
           <Route path="/" element={<Welcome />} />
           <Route path="/home" element={<Home />} />
           <Route path="*" element={<Navigate to="/" replace />} />
