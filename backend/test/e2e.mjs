@@ -1,6 +1,61 @@
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { spawn, execFileSync } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
+import net from 'node:net';
+
+// A tiny local SMTP server: lets the tests see exactly which emails the API would send,
+// and how many. Nothing leaves the machine.
+const mails = [];
+// Subjects and bodies arrive quoted-printable / base64 encoded, so decode before searching.
+function qpDecode(str) {
+  const noSoft = String(str).replace(/=\r?\n/g, '');
+  const bytes = [];
+  for (let i = 0; i < noSoft.length; i++) {
+    const c = noSoft[i];
+    if (c === '=' && /^[0-9A-Fa-f]{2}$/.test(noSoft.slice(i + 1, i + 3))) {
+      bytes.push(parseInt(noSoft.slice(i + 1, i + 3), 16));
+      i += 2;
+    } else bytes.push(noSoft.charCodeAt(i) & 0xff);
+  }
+  return Buffer.from(bytes).toString('utf8');
+}
+function mailText(raw) {
+  const words = String(raw).replace(/=\?UTF-8\?([BQ])\?([^?]*)\?=/gi, (_, enc, val) =>
+    enc.toUpperCase() === 'B' ? Buffer.from(val, 'base64').toString('utf8') : qpDecode(val.replace(/_/g, ' '))
+  );
+  return qpDecode(words);
+}
+const smtp = net.createServer((sock) => {
+  let inData = false;
+  let buf = '';
+  let msg = { from: '', to: [], data: '' };
+  sock.write('220 test-smtp ready\r\n');
+  sock.on('data', (chunk) => {
+    buf += chunk.toString('utf8');
+    let i;
+    while ((i = buf.indexOf('\r\n')) >= 0) {
+      const line = buf.slice(0, i);
+      buf = buf.slice(i + 2);
+      if (inData) {
+        if (line === '.') {
+          inData = false;
+          mails.push(msg);
+          msg = { from: '', to: [], data: '' };
+          sock.write('250 OK queued\r\n');
+        } else msg.data += line + '\n';
+        continue;
+      }
+      const cmd = line.slice(0, 4).toUpperCase();
+      if (cmd === 'EHLO' || cmd === 'HELO') sock.write('250-test-smtp\r\n250 SIZE 10485760\r\n');
+      else if (cmd === 'DATA') { inData = true; sock.write('354 End data with <CR><LF>.<CR><LF>\r\n'); }
+      else if (cmd === 'MAIL') { msg.from = line; sock.write('250 OK\r\n'); }
+      else if (cmd === 'RCPT') { msg.to.push(line); sock.write('250 OK\r\n'); }
+      else if (cmd === 'QUIT') { sock.write('221 Bye\r\n'); sock.end(); }
+      else sock.write('250 OK\r\n');
+    }
+  });
+});
+await new Promise((resolve) => smtp.listen(2525, '127.0.0.1', resolve));
 
 const mongo = await MongoMemoryServer.create();
 const uri = mongo.getUri('quran_academy');
@@ -34,6 +89,12 @@ const env = {
   PUBLIC_SITE_URL: 'http://localhost:5173',
   APP_TIMEZONE: 'Africa/Cairo',
   REMINDER_HOURS: '24',
+  SMTP_HOST: '127.0.0.1',
+  SMTP_PORT: '2525',
+  SMTP_USER: 'noreply@test.local',
+  SMTP_PASS: 'testpass',
+  MAIL_FROM: 'noreply@test.local',
+  MAIL_FROM_NAME: 'Quran Test',
 };
 
 const srv = spawn('node', ['src/index.js'], { env, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -173,7 +234,7 @@ try {
   check('notification settings', me.data.devices === 1 && me.data.emailNotifications === true, JSON.stringify(me.data));
 
   const test = await req('/api/notifications/test', { method: 'POST', token: studentToken });
-  check('test notification channel results', test.data.ok === true && test.data.result.email === 'skipped', JSON.stringify(test.data.result));
+  check('test notification channel results', test.data.ok === true && test.data.result.email === 'sent', JSON.stringify(test.data.result));
 
   const run = await req('/api/reminders/run', { method: 'POST', token: adminToken, body: {} });
   check('reminder run works', run.data.ok === true, JSON.stringify({ sent: run.data.sent, checked: run.data.checked }));
@@ -220,10 +281,75 @@ try {
   check('reminder run includes revision digest for the student', run2.data.ok && run2.data.revisionChecked === 1, JSON.stringify({ c: run2.data.revisionChecked, s: run2.data.revisionSent }));
   const done = await req('/api/memorization/67/revised', { method: 'POST', token: studentToken, body: {} });
   check('student taps revised: no longer due', done.status === 200 && done.data.item.due === false, JSON.stringify(done.data.item));
+
+  // ---- One reminder per channel (no duplicate email/push for the same class) ----
+  const soon = new Date(Date.now() + 3600 * 1000);
+  const soonDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(soon);
+  const soonTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(soon);
+  const remindSession = await req('/api/sessions', {
+    method: 'POST',
+    token: adminToken,
+    body: { title: 'TEST تذكير واحد فقط', date: soonDate, time: soonTime, studentIds: [s1.data.user._id] },
+  });
+  check('reminder test session created', remindSession.status === 201, remindSession.data.message || '');
+  mails.length = 0;
+  const run3 = await req('/api/reminders/run', { method: 'POST', token: adminToken, body: {} });
+  const sessionMails = mails.filter((m) => /TEST تذكير واحد فقط/.test(mailText(m.data)));
+  check('one reminder email per student per class (not two)', run3.data.ok === true && sessionMails.length === 1, `mails=${sessionMails.length} all=${mails.length}`);
+  check('reminder email goes to the student address', sessionMails.length === 1 && sessionMails[0].to.join(' ').includes('student1@test.local'), JSON.stringify(sessionMails[0]?.to || []));
+  check('reminder email carries the class details', sessionMails.length === 1 && /الوقت/.test(mailText(sessionMails[0].data)), 'time row in the body');
+
+  // ---- A rejected transfer can be sent again ----
+  const resubmit = await req('/api/subscriptions', {
+    method: 'POST',
+    token: student2.data.token,
+    body: { month: new Date().toISOString().slice(0, 7), plan: 'monthly', amount: 500, method: 'instapay', screenshot: dataUrl, senderNumber: '01011112222', reference: 'new' },
+  });
+  check('rejected month can be sent again', resubmit.status === 200 && resubmit.data.resubmitted === true && resubmit.data.subscription.status === 'pending', JSON.stringify({ status: resubmit.status, s: resubmit.data.subscription?.status }));
+  check('resubmitted transfer is compared with the plan price again', resubmit.data.subscription?.amountMatches === true, JSON.stringify({ expected: resubmit.data.subscription?.expectedAmount }));
+  const duplicate = await req('/api/subscriptions', {
+    method: 'POST',
+    token: student2.data.token,
+    body: { month: new Date().toISOString().slice(0, 7), plan: 'monthly', amount: 500, method: 'instapay', screenshot: dataUrl },
+  });
+  check('a pending month cannot be sent twice', duplicate.status === 409, String(duplicate.status));
+  const badAmount = await req('/api/subscriptions', {
+    method: 'POST',
+    token: student2.data.token,
+    body: { month: '2026-13', plan: 'monthly', amount: 'abc', method: 'instapay', screenshot: dataUrl },
+  });
+  check('bad month or amount rejected', badAmount.status === 400, String(badAmount.status));
+
+  // ---- A user can change their own password ----
+  const wrongPwd = await req('/api/auth/password', { method: 'POST', token: student2.data.token, body: { currentPassword: 'nope', newPassword: 'newpass99' } });
+  check('password change needs the current password', wrongPwd.status === 400, String(wrongPwd.status));
+  const shortPwd = await req('/api/auth/password', { method: 'POST', token: student2.data.token, body: { currentPassword: 'pass1234', newPassword: '123' } });
+  check('short new password rejected', shortPwd.status === 400, String(shortPwd.status));
+  const pwd = await req('/api/auth/password', { method: 'POST', token: student2.data.token, body: { currentPassword: 'pass1234', newPassword: 'newpass99' } });
+  check('user changes own password', pwd.status === 200 && pwd.data.ok === true, JSON.stringify(pwd.data));
+  const oldLogin = await req('/api/auth/login', { method: 'POST', body: { email: 'student2@test.local', password: 'pass1234' } });
+  check('old password stops working', oldLogin.status === 401, String(oldLogin.status));
+  const newLogin = await req('/api/auth/login', { method: 'POST', body: { email: 'student2@test.local', password: 'newpass99' } });
+  check('new password works', newLogin.status === 200 && !!newLogin.data.token, JSON.stringify(newLogin.data.message || ''));
+
+  // ---- Input checks that used to slip through ----
+  const badDate = await req('/api/progress', { method: 'POST', token: teacherToken, body: { studentId: sid, date: 'اليوم', type: 'hifz' } });
+  check('progress entry with a bad date rejected', badDate.status === 400, String(badDate.status));
+  const badStatus = await req(`/api/sessions/${remindSession.data.session._id}`, { method: 'PATCH', token: adminToken, body: { status: 'whatever' } });
+  check('session with an unknown status rejected', badStatus.status === 400, String(badStatus.status));
+  const badEmail = await req('/api/users', { method: 'POST', token: adminToken, body: { name: 'Bad Mail', email: 'not-an-email', password: 'pass1234', role: 'student' } });
+  check('account with an invalid email rejected', badEmail.status === 400, String(badEmail.status));
+
+  // ---- A teacher does not see students who are still waiting for approval ----
+  await req('/api/auth/register', { method: 'POST', body: { name: 'TEST بانتظار', email: 'waiting@test.local', password: 'pass1234', age: 20, quranLevel: 'beginner', heardFrom: 'test' } });
+  const teacherList = await req('/api/users?role=student', { token: teacherToken });
+  const emails = (teacherList.data.users || []).map((u) => u.email);
+  check('teacher list hides pending students', !emails.includes('waiting@test.local') && emails.includes('student1@test.local'), JSON.stringify(emails));
 } catch (e) {
   console.error('TEST ERROR', e);
 } finally {
   srv.kill('SIGKILL');
+  smtp.close();
   await mongo.stop();
   const failed = results.filter((r) => !r.ok);
   console.log(`\n${results.length - failed.length}/${results.length} passed`);

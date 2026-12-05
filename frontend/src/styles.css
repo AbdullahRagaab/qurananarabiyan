@@ -361,7 +361,7 @@ table { display: block; overflow-x: auto; max-width: 100%; }
 }
 
 .theme-toggle.inline { position: static; width: 34px; height: 34px; font-size: 17px; box-shadow: none; background: transparent; border-color: rgba(255,255,255,.5); flex: none; padding: 0; }
-@media (max-width: 560px) { .uname { max-width: 96px; } }
+@media (max-width: 560px) { .uname { max-width: 140px; } }
 
 /* welcome fits one phone screen */
 .center-screen:has(.welcome) { padding: 56px 16px 16px; }
@@ -390,3 +390,26 @@ table { display: block; overflow-x: auto; max-width: 100%; }
 
 .credits { margin: 0; font-size: 10px; line-height: 1.6; color: var(--muted); opacity: .75; }
 .credits a { color: inherit; }
+
+/* no-connection strip */
+.offline-strip {
+  position: sticky; top: 0; z-index: 60;
+  background: #fef3c7; color: #92400e;
+  font-size: 12px; text-align: center; padding: 5px 10px;
+  border-bottom: 1px solid #fcd34d;
+}
+[data-theme='dark'] .offline-strip { background: #3b2f0b; color: #fcd34d; border-bottom-color: #6b5413; }
+
+/* monthly report head + print */
+.report-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.report-head h3 { margin: 0 0 6px; }
+
+@media print {
+  .topbar, .tabs, .theme-toggle, .no-print, .offline-strip, .modal-backdrop, .form-card { display: none !important; }
+  body { background: #fff; }
+  .layout, .content { max-width: none; padding: 0; }
+  .card { border: 1px solid #d1d5db; break-inside: avoid; box-shadow: none; }
+  .stats { flex-wrap: wrap; }
+  .report table { display: table; width: 100%; }
+  a[href]::after { content: ''; }
+}

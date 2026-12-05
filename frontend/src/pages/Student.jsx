@@ -6,6 +6,7 @@ import Memorization from '../components/Memorization';
 import SessionList from '../components/SessionList';
 import Report from '../components/Report';
 import NotifyCard from '../components/NotifyCard';
+import Account from '../components/Account';
 import { compressImage, currentMonth, fmtDate, methodAr, progressTypeAr, subStatusAr } from '../helpers';
 
 function Sessions() {
@@ -81,7 +82,7 @@ function Subscription() {
     setMsg('');
     setBusy(true);
     try {
-      await api('/api/subscriptions', {
+      const d = await api('/api/subscriptions', {
         method: 'POST',
         body: {
           ...form,
@@ -89,7 +90,11 @@ function Subscription() {
           screenshot: shot.dataUrl,
         },
       });
-      setMsg('تم الإرسال للمراجعة. ستؤكد الإدارة الاشتراك وستصلك رسالة.');
+      setMsg(
+        d.resubmitted
+          ? 'تم إرسال الشهر مرة أخرى للمراجعة بعد الرفض. ستؤكد الإدارة الاشتراك وستصلك رسالة.'
+          : 'تم الإرسال للمراجعة. ستؤكد الإدارة الاشتراك وستصلك رسالة.'
+      );
       setShot(null);
       setForm({ ...form, amount: '', senderNumber: '', paidAt: '', reference: '' });
       load();
@@ -216,6 +221,7 @@ function Progress() {
             <div className="stat"><b>{sum.totalPages}</b><span>صفحة محفوظة</span></div>
             <div className="stat"><b>{sum.monthPages}</b><span>صفحات هذا الشهر</span></div>
             <div className="stat"><b>{sum.memorized}</b><span>سورة محفوظة</span></div>
+            <div className="stat"><b style={sum.due ? { color: '#b45309' } : undefined}>{sum.due || 0}</b><span>محتاجة مراجعة</span></div>
             <div className="stat"><b>{sum.reports}</b><span>تقرير حصة</span></div>
           </div>
           {sum.last && (
@@ -256,6 +262,7 @@ export default function Student() {
       { label: 'تقدمي', content: <Progress /> },
       { label: 'تقريري الشهري', content: <Report fixedStudentId={user.id || user._id} /> },
       { label: 'الإشعارات', content: <NotifyCard /> },
+      { label: 'حسابي', content: <Account /> },
     ]} />
   );
 }

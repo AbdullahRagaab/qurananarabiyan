@@ -17,6 +17,13 @@ router.post('/', requireRole('student'), async (req, res) => {
     if (!month || !amount || !method || !screenshot) {
       return res.status(400).json({ message: 'الشهر والمبلغ وطريقة الدفع ولقطة شاشة التحويل مطلوبة' });
     }
+    if (!/^\d{4}-\d{2}$/.test(String(month))) {
+      return res.status(400).json({ message: 'شهر الاشتراك غير صحيح (YYYY-MM)' });
+    }
+    const amountValue = Number(amount);
+    if (!Number.isFinite(amountValue) || amountValue <= 0 || amountValue > 100000) {
+      return res.status(400).json({ message: 'المبلغ غير صحيح' });
+    }
     if (!['vodafone_cash', 'instapay'].includes(method)) {
       return res.status(400).json({ message: 'طريقة الدفع غير صحيحة' });
     }
@@ -27,18 +34,20 @@ router.post('/', requireRole('student'), async (req, res) => {
       return res.status(400).json({ message: 'الصورة كبيرة، جرّب صورة أخرى' });
     }
     const existing = await Subscription.findOne({ student: req.user._id, month });
-    if (existing) return res.status(409).json({ message: 'يوجد اشتراك مسجل لهذا الشهر بالفعل' });
+    // A rejected transfer can be sent again with a new screenshot; a pending or
+    // confirmed one cannot be duplicated.
+    if (existing && existing.status !== 'rejected') {
+      return res.status(409).json({ message: 'يوجد اشتراك مسجل لهذا الشهر بالفعل' });
+    }
 
     const planName = (plan || 'شهري').trim();
     const prices = await getPlanPrices();
     const expected = expectedForPlan(prices, planName);
-    const amountNum = Number(amount);
+    const amountNum = amountValue;
 
     // Screenshots go to Cloudinary (free tier) so the database stays small.
     const upload = await uploadReceipt(screenshot, { studentId: String(req.user._id), month });
-    const sub = await Subscription.create({
-      student: req.user._id,
-      month,
+    const fields = {
       plan: planName,
       amount: amountNum,
       method,
@@ -51,7 +60,16 @@ router.post('/', requireRole('student'), async (req, res) => {
       paidAt: String(paidAt || '').trim(),
       expectedAmount: expected,
       amountMatches: expected == null ? null : amountNum === expected,
-    });
+    };
+    let sub;
+    if (existing) {
+      // Resubmitting a rejected month replaces the old transfer and goes back to review.
+      Object.assign(existing, fields, { status: 'pending', adminNote: '', reviewedBy: null, reviewedAt: null });
+      await existing.save();
+      sub = existing;
+    } else {
+      sub = await Subscription.create({ student: req.user._id, month, ...fields });
+    }
 
     // Tell the admins there is something waiting for review.
     const admins = await User.find({ role: 'admin', active: true }).select('name email emailNotifications');
@@ -79,7 +97,7 @@ router.post('/', requireRole('student'), async (req, res) => {
       });
     }
 
-    res.status(201).json({ subscription: publicSub(sub), uploaded: upload.ok, uploadSkipped: Boolean(upload.skipped) });
+    res.status(existing ? 200 : 201).json({ subscription: publicSub(sub), resubmitted: Boolean(existing), uploaded: upload.ok, uploadSkipped: Boolean(upload.skipped) });
   } catch (e) {
     console.error('[subscriptions] create failed:', e.message);
     res.status(500).json({ message: 'حدث خطأ' });

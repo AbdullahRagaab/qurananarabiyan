@@ -7,6 +7,7 @@ import Reminders from '../components/Reminders';
 import Report from '../components/Report';
 import PaymentReview from '../components/PaymentReview';
 import NotifyCard from '../components/NotifyCard';
+import Account from '../components/Account';
 import { fmtDateTime, methodAr, subStatusAr } from '../helpers';
 
 function PlanPrices({ prices, onSaved }) {
@@ -504,6 +505,7 @@ export default function Admin() {
       { label: 'تذكيرات', content: <Reminders /> },
       { label: 'التقارير', content: <Report fixedStudentId={null} /> },
       { label: 'الإشعارات', content: <NotifyCard /> },
+      { label: 'حسابي', content: <Account /> },
     ]} />
   );
 }

@@ -1,29 +1,50 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { api, setToken } from './api';
+import { api, getCachedUser, getToken, setCachedUser, setToken } from './api';
 
 const AuthCtx = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  // true when the server could not be reached at all (not "not logged in")
+  const [authError, setAuthError] = useState(false);
+
+  async function refresh() {
+    setLoading(true);
+    setAuthError(false);
+    try {
+      const data = await api('/api/auth/me');
+      setUser(data.user);
+      setCachedUser(data.user);
+    } catch (e) {
+      if (e.status === 401) {
+        setToken(null);
+        setCachedUser(null);
+        setUser(null);
+      } else {
+        // Offline or server down: keep the last known account instead of logging out.
+        const cached = getCachedUser();
+        if (cached) setUser(cached);
+        else setAuthError(true);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
-    (async () => {
-      try {
-        const data = await api('/api/auth/me');
-        setUser(data.user);
-      } catch (e) {
-        // Only a real "not logged in" answer clears the login; being offline keeps it.
-        if (e.status === 401) setToken(null);
-      } finally {
-        setLoading(false);
-      }
-    })();
+    if (!getToken()) {
+      setLoading(false);
+      return;
+    }
+    refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function login(email, password) {
     const data = await api('/api/auth/login', { method: 'POST', body: { email, password } });
     setToken(data.token);
+    setCachedUser(data.user);
     setUser(data.user);
   }
 
@@ -34,10 +55,15 @@ export function AuthProvider({ children }) {
 
   function logout() {
     setToken(null);
+    setCachedUser(null);
     setUser(null);
   }
 
-  return <AuthCtx.Provider value={{ user, loading, login, register, logout }}>{children}</AuthCtx.Provider>;
+  return (
+    <AuthCtx.Provider value={{ user, loading, authError, refresh, login, register, logout }}>
+      {children}
+    </AuthCtx.Provider>
+  );
 }
 
 export function useAuth() {

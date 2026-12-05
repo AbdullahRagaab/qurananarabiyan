@@ -37,6 +37,9 @@ router.post('/', requireRole('admin', 'teacher'), async (req, res) => {
     if (!title || !date || !time) {
       return res.status(400).json({ message: 'العنوان والتاريخ والوقت مطلوبين' });
     }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date)) || !/^\d{2}:\d{2}$/.test(String(time))) {
+      return res.status(400).json({ message: 'التاريخ أو الوقت غير صحيح' });
+    }
     const link = String(meetingLink || '').trim();
     if (link && !/^https?:\/\//i.test(link)) {
       return res.status(400).json({ message: 'رابط الحصة يجب أن يبدأ بـ https://' });
@@ -61,6 +64,15 @@ router.patch('/:id', requireRole('admin', 'teacher'), async (req, res) => {
     if (!session) return res.status(404).json({ message: 'الحصة غير موجودة' });
     if (req.user.role === 'teacher' && String(session.teacher) !== String(req.user._id)) {
       return res.status(403).json({ message: 'ليس لديك صلاحية' });
+    }
+    if (req.body.status !== undefined && !['scheduled', 'done', 'cancelled'].includes(req.body.status)) {
+      return res.status(400).json({ message: 'حالة الحصة غير صحيحة' });
+    }
+    if (req.body.date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(String(req.body.date))) {
+      return res.status(400).json({ message: 'التاريخ غير صحيح' });
+    }
+    if (req.body.time !== undefined && !/^\d{2}:\d{2}$/.test(String(req.body.time))) {
+      return res.status(400).json({ message: 'الوقت غير صحيح' });
     }
     const fields = ['title', 'date', 'time', 'durationMin', 'meetingLink', 'status', 'notes'];
     if (req.body.meetingLink !== undefined) {

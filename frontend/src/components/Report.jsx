@@ -60,7 +60,10 @@ export default function Report({ fixedStudentId }) {
 
       {report && (
         <div className="card report">
-          <h3>تقرير {report.student.name} - شهر {report.month}</h3>
+          <div className="report-head">
+            <h3>تقرير {report.student.name} - شهر {report.month}</h3>
+            <button type="button" className="btn small no-print" onClick={() => window.print()}>طباعة / حفظ PDF</button>
+          </div>
           {report.student.teacher && <p className="muted">المعلم: {report.student.teacher.name}</p>}
           <div className="stats">
             <div className="stat"><b>{report.sessionsTotal}</b><span>حصة مجدولة</span></div>
