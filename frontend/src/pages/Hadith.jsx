@@ -11,7 +11,7 @@ const arNum = (n) => String(n).replace(/\d/g, (d) => AR_DIGITS[d]);
 function Credit() {
   return (
     <p className="muted quran-credit">
-      المصدر: <a href="https://hadeethenc.com" target="_blank" rel="noreferrer">HadeethEnc.com</a> — موسوعة الحديث النبوي.
+      المصدر: <a href="https://hadeethenc.com" target="_blank" rel="noreferrer">HadeethEnc.com</a>، موسوعة الحديث النبوي.
       النصوص والأحكام والشرح منشورة كما هي بدون أي تعديل. نُسخت في 5 ديسمبر 2026.
     </p>
   );
@@ -70,9 +70,19 @@ function OfflineButton() {
   );
 }
 
+// Lists show a short verdict; the full wording stays on the hadith page.
+function shortGrade(grade) {
+  if (!grade) return '';
+  if (grade.includes('صحيح')) return 'صحيح';
+  if (grade.includes('حسن')) return 'حسن';
+  if (grade.includes('ضعيف')) return 'ضعيف';
+  return '';
+}
+
 function GradeBadge({ grade }) {
-  if (!grade) return null;
-  return <span className="badge grade hadith-grade" title={grade}>{grade}</span>;
+  const short = shortGrade(grade);
+  if (!short) return null;
+  return <span className="badge grade hadith-grade" title={grade}>{short}</span>;
 }
 
 function HadithIndex() {
@@ -162,9 +172,10 @@ function HadithRoot() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
   const [cat, setCat] = useState(null);
+  const [shown, setShown] = useState(60);
 
   useEffect(() => {
-    setData(null); setError(false); setCat(null);
+    setData(null); setError(false); setCat(null); setShown(60);
     loadRoot(rootId).then(setData).catch(() => setError(true));
     window.scrollTo(0, 0);
   }, [rootId]);
@@ -184,15 +195,16 @@ function HadithRoot() {
         <Link className="btn small" to="/hadith">كل الأبواب</Link>
       </div>
       <div className="chips">
-        <button className={`chip ${cat ? '' : 'on'}`} onClick={() => setCat(null)}>الكل ({arNum(data.items.length)})</button>
+        <button className={`chip ${cat ? '' : 'on'}`} onClick={() => { setCat(null); setShown(60); }}>الكل ({arNum(data.items.length)})</button>
         {data.cats.map((c) => (
-          <button key={c.id} className={`chip ${String(cat) === c.id ? 'on' : ''}`} onClick={() => setCat(c.id)}>
+          <button key={c.id} className={`chip ${String(cat) === c.id ? 'on' : ''}`} onClick={() => { setCat(c.id); setShown(60); }}>
             {c.title}
           </button>
         ))}
       </div>
+      <p className="muted small-note">{arNum(items.length)} حديثًا</p>
       <div className="hadith-results">
-        {items.map((x) => (
+        {items.slice(0, shown).map((x) => (
           <Link key={x.id} className="card hadith-row" to={`/hadith/h/${x.id}`}>
             <div className="hadith-row-head">
               <strong>{x.title}</strong>
@@ -202,6 +214,11 @@ function HadithRoot() {
         ))}
         {!items.length && <p className="muted">لا توجد أحاديث في هذا التصنيف.</p>}
       </div>
+      {items.length > shown && (
+        <button className="btn" style={{ marginTop: 10, width: '100%' }} onClick={() => setShown(shown + 60)}>
+          المزيد ({arNum(items.length - shown)})
+        </button>
+      )}
       <Credit />
     </Shell>
   );
@@ -234,6 +251,9 @@ function HadithDetail() {
           <GradeBadge grade={x.grade} />
           {x.attribution && <span className="muted">{x.attribution}</span>}
         </div>
+        {x.grade && x.grade !== shortGrade(x.grade) && (
+          <p className="muted small-note hadith-grade-full">الحكم: {x.grade}</p>
+        )}
         <p className="quran-text hadith-text">{x.hadeeth}</p>
 
         {x.explanation && (
