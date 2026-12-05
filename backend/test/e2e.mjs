@@ -257,6 +257,9 @@ try {
   check('a public profile carries no email', (pub.data.teachers || []).every((t) => !('email' in t)), '');
   check('the public profile has the photo and bio', (pub.data.teachers || []).some((t) => t.bio === 'يدرّس التجويد والقراءات'), '');
   check('test teachers stay off the public page', (pub.data.teachers || []).every((t) => !/TEST|تجرب/i.test(t.name)), JSON.stringify((pub.data.teachers || []).map((t) => t.name)));
+  await req('/api/users/' + student.data.user.id, { method: 'PATCH', token: adminToken, body: { teacherId: tId } });
+  const stuLogin = await req('/api/auth/login', { method: 'POST', body: { email: 'student1@test.local', password: 'pass1234' } });
+  check('the student sees his teacher profile at login', stuLogin.data.user?.teacherInfo?.name === 'Teacher One' && stuLogin.data.user.teacherInfo.bio === 'يدرّس التجويد والقراءات', JSON.stringify(stuLogin.data.user?.teacherInfo || null));
   const meBio = await req('/api/auth/me', { token: (await req('/api/auth/login', { method: 'POST', body: { email: 'teacher1@test.local', password: 'pass1234' } })).data.token });
   check('the teacher sees his own bio', meBio.status === 200 && meBio.data.user.bio === 'يدرّس التجويد والقراءات', meBio.data.user?.bio || '');
   const bioVisible = await req('/api/users?role=teacher', { token: adminToken });
