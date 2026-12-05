@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fetchReceiptUrl } from '../api';
-import { fmtDateTime, methodAr, subStatusAr } from '../helpers';
+import { fmtDateTime, fmtMonth, methodAr, subStatusAr } from '../helpers';
 
 // One modal to review a manual transfer: screenshot, sender number, amount, times.
 export default function PaymentReview({ sub, onClose, onReview }) {
@@ -43,7 +43,7 @@ export default function PaymentReview({ sub, onClose, onReview }) {
         <div className="modal-head">
           <div>
             <strong>مراجعة تحويل - {sub.student?.name || 'طالب'}</strong>
-            <span className="muted"> شهر {sub.month}</span>
+            <span className="muted"> شهر {fmtMonth(sub.month)}</span>
           </div>
           <button className="btn small" onClick={onClose}>إغلاق</button>
         </div>

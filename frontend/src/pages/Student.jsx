@@ -7,7 +7,7 @@ import SessionList from '../components/SessionList';
 import Report from '../components/Report';
 import NotifyCard from '../components/NotifyCard';
 import Account from '../components/Account';
-import { compressImage, currentMonth, fmtDate, methodAr, progressTypeAr, subStatusAr } from '../helpers';
+import { compressImage, currentMonth, fmtDate, fmtMonth, methodAr, progressTypeAr, subStatusAr } from '../helpers';
 
 function Sessions() {
   const [sessions, setSessions] = useState([]);
@@ -175,7 +175,7 @@ function Subscription() {
           {subs.map((s) => (
             <div className="card row-card" key={s._id}>
               <div className="row-main">
-                <strong>شهر {s.month} - {s.plan}</strong>
+                <strong>شهر {fmtMonth(s.month)} - {s.plan}</strong>
                 <span className="muted">{s.amount} جنيه - {methodAr[s.method]}</span>
                 {s.adminNote && <span className="muted">ملاحظة الإدارة: {s.adminNote}</span>}
               </div>

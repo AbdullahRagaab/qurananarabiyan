@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
-import { currentMonth, fmtDate, fmtTime, methodAr, progressTypeAr, sessionStatusAr, subStatusAr } from '../helpers';
+import { currentMonth, fmtDate, fmtMonth, fmtTime, methodAr, progressTypeAr, sessionStatusAr, subStatusAr } from '../helpers';
 
 // Monthly report. If fixedStudentId is null, shows a student picker (teacher/admin).
 export default function Report({ fixedStudentId }) {
@@ -61,7 +61,7 @@ export default function Report({ fixedStudentId }) {
       {report && (
         <div className="card report">
           <div className="report-head">
-            <h3>تقرير {report.student.name} - شهر {report.month}</h3>
+            <h3>تقرير {report.student.name} - شهر {fmtMonth(report.month)}</h3>
             <button type="button" className="btn small no-print" onClick={() => window.print()}>طباعة / حفظ PDF</button>
           </div>
           {report.student.teacher && <p className="muted">المعلم: {report.student.teacher.name}</p>}

@@ -8,7 +8,7 @@ import Report from '../components/Report';
 import PaymentReview from '../components/PaymentReview';
 import NotifyCard from '../components/NotifyCard';
 import Account from '../components/Account';
-import { fmtDateTime, methodAr, subStatusAr } from '../helpers';
+import { fmtDate, fmtDateTime, fmtMonth, fmtTime, methodAr, subStatusAr } from '../helpers';
 
 function PlanPrices({ prices, onSaved }) {
   const [rows, setRows] = useState(() => Object.entries(prices || {}).map(([plan, price]) => ({ plan, price: String(price) })));
@@ -104,7 +104,7 @@ function Payments() {
         {subs.map((s) => (
           <div className="card row-card" key={s._id}>
             <div className="row-main">
-              <strong>{s.student?.name || 'طالب'} - شهر {s.month}</strong>
+              <strong>{s.student?.name || 'طالب'} - شهر {fmtMonth(s.month)}</strong>
               <span className="muted">{s.amount} جنيه - {methodAr[s.method]} - {s.plan}</span>
               <span className="muted" dir="ltr">{s.student?.phone || s.student?.email}</span>
               <span className="muted">{s.createdAt ? fmtDateTime(s.createdAt) : ''}</span>
@@ -415,7 +415,7 @@ function Dashboard() {
   const fmt = (n) => Number(n || 0).toLocaleString('en-US');
   return (
     <div>
-      <h3>نظرة عامة - شهر {d.month}</h3>
+      <h3>نظرة عامة - شهر {fmtMonth(d.month)}</h3>
       <div className="stats">
         <Stat label="طلبات تسجيل بانتظار الموافقة" value={d.requests.pending} tone={d.requests.pending ? '#d97706' : undefined} />
         <Stat label="مدفوعات تحت المراجعة" value={d.money.pendingPayments} tone={d.money.pendingPayments ? '#d97706' : undefined} />
@@ -442,7 +442,7 @@ function Dashboard() {
           <div className="card row-card" key={s._id}>
             <div className="row-main">
               <strong>{s.title}</strong>
-              <span className="muted">{s.date} - {s.time} | المعلم: {s.teacher || '-'} | طلاب: {s.students}</span>
+              <span className="muted">{fmtDate(s.date)} - {fmtTime(s.time)} | المعلم: {s.teacher || '-'} | طلاب: {s.students}</span>
             </div>
             <div className="row-side">{!s.hasMeet && <span className="badge cancelled">بدون رابط ميت</span>}</div>
           </div>
@@ -470,7 +470,7 @@ function Dashboard() {
           <div className="card row-card" key={s._id}>
             <div className="row-main">
               <strong>{s.student?.name || '-'}</strong>
-              <span className="muted">شهر {s.month} | {fmt(s.amount)} | {s.method === 'instapay' ? 'إنستاباي' : 'فودافون كاش'}</span>
+              <span className="muted">شهر {fmtMonth(s.month)} | {fmt(s.amount)} | {s.method === 'instapay' ? 'إنستاباي' : 'فودافون كاش'}</span>
             </div>
             <div className="row-side"><span className="badge pending">بانتظار المراجعة</span></div>
           </div>
