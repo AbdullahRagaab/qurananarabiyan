@@ -336,7 +336,7 @@ table { display: block; overflow-x: auto; max-width: 100%; }
 
 /* theme toggle */
 .theme-toggle {
-  position: fixed; top: 10px; left: 10px; z-index: 40;
+  position: fixed; top: 10px; right: 10px; z-index: 40;
   width: 42px; height: 42px; border-radius: 50%;
   border: 1px solid var(--border); background: var(--card); color: var(--text);
   font-size: 20px; line-height: 1; cursor: pointer;
@@ -346,6 +346,7 @@ table { display: block; overflow-x: auto; max-width: 100%; }
 /* header: desktop = one row; phone = two tidy rows */
 .top-row { display: contents; }
 .brand { order: 1; }
+.brand-wrap { order: 1; display: flex; align-items: center; gap: 10px; }
 .top-nav { order: 2; display: flex; gap: 8px; margin-inline-start: auto; }
 .who { order: 3; }
 .uname { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

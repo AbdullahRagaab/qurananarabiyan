@@ -19,11 +19,10 @@ function Home() {
     <div className="layout">
       <header className="topbar">
         <div className="top-row">
-          <div className="brand">قرآناً عربياً</div>
+          <div className="brand-wrap"><ThemeToggle inline /><div className="brand">قرآناً عربياً</div></div>
           <div className="who">
             <span className="uname">{user.name} ({roleAr[user.role] || user.role})</span>
             <button className="btn ghost small" onClick={() => { logout(); navigate('/'); }}>خروج</button>
-            <ThemeToggle inline />
           </div>
         </div>
         <nav className="top-nav">
