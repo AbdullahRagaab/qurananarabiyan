@@ -59,7 +59,7 @@ app.get('/api/teachers', async (req, res) => {
     res.json({
       // Test accounts are labelled TEST (or [تجربة]) and never show on the public page.
       teachers: teachers
-        .filter((t) => !/^(TEST|\[تجربة\])/i.test(String(t.name || '').trim()))
+        .filter((t) => !/TEST|تجرب/i.test(String(t.name || '')))
         .map((t) => ({ _id: t._id, name: t.name, photo: t.photo || '', bio: t.bio || '' })),
     });
   } catch (e) {
