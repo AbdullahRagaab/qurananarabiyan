@@ -15,7 +15,8 @@ router.get('/', async (req, res) => {
     if (!(await isPaidStudent(req.user._id))) {
       return res.json({ sessions: [], locked: true, reason: 'subscription' });
     }
-    filter.students = req.user._id;
+    // A class created without picking students is for everyone (that is what the admin form says).
+    filter.$or = [{ students: req.user._id }, { students: { $size: 0 } }];
   }
   if (req.query.month) {
     filter.date = { $regex: `^${req.query.month}` };

@@ -203,8 +203,9 @@ try {
   check('unpaid student sees no classes (locked)', s2List.data.locked === true && s2List.data.sessions.length === 0, JSON.stringify({ locked: s2List.data.locked }));
   const s1List = await req('/api/sessions', { token: studentToken });
   const titles = (s1List.data.sessions || []).map((x) => x.title);
-  check('paid student sees only assigned class', titles.length === 1 && titles[0] === 'Assigned class', JSON.stringify(titles));
-  check('unassigned class not shown to paid student', !titles.includes('Hifz Al-Mulk') && !titles.includes('Meet class'), JSON.stringify(titles));
+  check('paid student sees the assigned class', titles.includes('Assigned class'), JSON.stringify(titles));
+  check('a class created for everyone is visible to paid students', titles.includes('Hifz Al-Mulk') && titles.includes('Meet class'), JSON.stringify(titles));
+  check('unpaid student still sees nothing', s2List.data.sessions.length === 0, JSON.stringify(s2List.data.sessions.length));
   const rej = await req(`/api/subscriptions/${sub2.data.subscription._id}`, { method: 'PATCH', token: adminToken, body: { status: 'rejected', adminNote: 'x' } });
   const s2List2 = await req('/api/sessions', { token: student2.data.token });
   check('rejected subscription stays locked', s2List2.data.locked === true, String(rej.status));
