@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
-import { disablePush, enablePush, getSubscription, isIOS, isStandalone, pushSupported, registerServiceWorker } from '../push';
+import { disablePush, enablePush, getSubscription, isIOS, isStandalone, pushSupported, registerServiceWorker, syncPush } from '../push';
 
 // "Enable notifications on your phone" card. Notifications are mobile push only.
 export default function NotifyCard() {
@@ -12,7 +12,23 @@ export default function NotifyCard() {
 
   useEffect(() => {
     registerServiceWorker();
-    api('/api/notifications/me').then(setState).catch(() => {});
+    api('/api/notifications/me')
+      .then(async (d) => {
+        let cur = d;
+        // The push keys changed on the server, or this phone's registration was dropped:
+        // subscribe again silently (the phone already allows notifications) instead of
+        // asking the person to allow notifications a second time.
+        if (pushSupported() && Notification.permission === 'granted' && (d.keyMismatch || d.devices === 0)) {
+          await syncPush();
+          const sub = await getSubscription().catch(() => null);
+          if (sub) await api('/api/notifications/subscribe', { method: 'POST', body: { subscription: sub.toJSON() } }).catch(() => {});
+          const me = await api('/api/notifications/me').catch(() => null);
+          if (me) cur = me;
+        }
+        setState(cur);
+        if (cur.devices > 0) setSubscribed(true);
+      })
+      .catch(() => {});
     getSubscription().then((s) => setSubscribed(!!s)).catch(() => {});
   }, []);
 

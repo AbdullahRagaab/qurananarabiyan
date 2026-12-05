@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import PushSubscription from '../models/PushSubscription.js';
 import { authRequired } from '../middleware/auth.js';
-import { publicKey, pushConfigured } from '../config/push.js';
+import { keyId, publicKey, pushConfigured } from '../config/push.js';
 import { notifyUser } from '../services/notify.js';
 
 const router = Router();
@@ -26,6 +26,7 @@ router.post('/subscribe', authRequired, async (req, res) => {
         endpoint,
         keys: { p256dh: keys.p256dh, auth: keys.auth },
         userAgent: String(req.headers['user-agent'] || '').slice(0, 300),
+        keyId: keyId(),
       },
       { upsert: true, new: true }
     );
@@ -45,8 +46,11 @@ router.post('/unsubscribe', authRequired, async (req, res) => {
 });
 
 router.get('/me', authRequired, async (req, res) => {
-  const devices = await PushSubscription.countDocuments({ user: req.user._id });
-  res.json({ devices, pushConfigured: pushConfigured() });
+  const subs = await PushSubscription.find({ user: req.user._id }).select('keyId');
+  // Devices registered before the push keys were changed cannot receive notifications
+  // until the browser subscribes again with the current key.
+  const keyMismatch = subs.some((s) => (s.keyId || '') !== keyId());
+  res.json({ devices: subs.length, pushConfigured: pushConfigured(), keyMismatch });
 });
 
 // Sends a real test push notification to the signed-in user.

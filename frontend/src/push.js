@@ -1,4 +1,5 @@
 // Web push helpers: service worker registration + VAPID subscription.
+import { api, getToken } from './api';
 
 export function isIOS() {
   return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -53,6 +54,67 @@ export async function enablePush(publicKey) {
     });
   }
   return sub;
+}
+
+function sameKey(a, b) {
+  if (!a || !b) return false;
+  const x = new Uint8Array(a);
+  const y = urlBase64ToUint8Array(b);
+  if (x.length !== y.length) return false;
+  for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return false;
+  return true;
+}
+
+async function serverPublicKey() {
+  try {
+    const res = await fetch((import.meta.env.VITE_API_URL || 'http://localhost:5000') + '/api/notifications/public-key');
+    const data = await res.json();
+    return data.publicKey || '';
+  } catch (e) {
+    return '';
+  }
+}
+
+// Keeps this device on the current push key. After the keys are changed on the server an
+// old subscription stops working, so this drops it and subscribes again with the new key.
+// Only runs when the phone already allows notifications, so nobody is asked twice.
+export async function syncPush() {
+  try {
+    if (!pushSupported() || Notification.permission !== 'granted') return { changed: false };
+    const publicKey = await serverPublicKey();
+    if (!publicKey) return { changed: false };
+    const reg = (await navigator.serviceWorker.getRegistration()) || (await registerServiceWorker());
+    if (!reg) return { changed: false };
+    await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    let changed = false;
+    if (sub) {
+      const used = sub.options && sub.options.applicationServerKey;
+      if (used && !sameKey(used, publicKey)) {
+        try { await sub.unsubscribe(); } catch {}
+        sub = null;
+        changed = true;
+      }
+    }
+    if (!sub) {
+      try {
+        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(publicKey) });
+        changed = true;
+      } catch (e) {
+        return { changed: false, error: e.message };
+      }
+    }
+    if (changed && getToken()) {
+      try {
+        await api('/api/notifications/subscribe', { method: 'POST', body: { subscription: sub.toJSON() } });
+      } catch (e) {
+        /* the notifications card on the account page registers it again */
+      }
+    }
+    return { changed, subscription: sub };
+  } catch (e) {
+    return { changed: false, error: e.message };
+  }
 }
 
 export async function disablePush() {

@@ -9,6 +9,8 @@ const pushSubscriptionSchema = new mongoose.Schema(
       auth: { type: String, required: true },
     },
     userAgent: { type: String, default: '' },
+    // Fingerprint of the VAPID public key this subscription was made with.
+    keyId: { type: String, default: '' },
   },
   { timestamps: true }
 );
