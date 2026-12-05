@@ -245,6 +245,27 @@ try {
   check('one reminder per student per class (not two)', run3.data.ok === true && forSession.length === 1, `rows=${JSON.stringify(forSession)}`);
   check('reminders use push only, never email', forSession.every((r) => r.channel === 'push') && !logRows.some((r) => r.channel === 'email'), JSON.stringify([...new Set(logRows.map((r) => r.channel))]));
 
+  // ---- A class created for everyone (no students picked) reminds every subscribed student ----
+  const soon2 = new Date(Date.now() + 2 * 3600 * 1000);
+  const soon2Date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(soon2);
+  const soon2Time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(soon2);
+  const allSession = await req('/api/sessions', {
+    method: 'POST',
+    token: adminToken,
+    body: { title: 'TEST حصة لكل الطلاب', date: soon2Date, time: soon2Time, studentIds: [] },
+  });
+  check('class for everyone created with no students picked', allSession.status === 201 && allSession.data.session?.students?.length === 0, JSON.stringify(allSession.data.session?.students));
+  const run4 = await req('/api/reminders/run', { method: 'POST', token: adminToken, body: {} });
+  const allId = String(allSession.data.session._id);
+  const rows4 = JSON.parse(
+    execFileSync('node', ['-e', `import('mongoose').then(async m=>{await m.default.connect(${JSON.stringify(uri)});const rows=await m.default.connection.collection('reminderlogs').find({session:new m.default.Types.ObjectId(${JSON.stringify(allId)})}).toArray();console.log(JSON.stringify(rows.map(r=>({user:String(r.user),channel:r.channel}))));process.exit(0)})`]).toString()
+  );
+  check('class for everyone reminds the subscribed student', run4.data.ok === true && rows4.some((r) => r.user === String(sid)), `rows=${JSON.stringify(rows4)}`);
+  check('class for everyone skips the unpaid student', !rows4.some((r) => r.user === String(student2.data.user.id)), `rows=${JSON.stringify(rows4)}`);
+  const up4 = await req('/api/reminders/upcoming', { token: adminToken });
+  const up4row = (up4.data.sessions || []).find((x) => String(x._id) === allId);
+  check('the admin reminder list shows the class for everyone', !!up4row && up4row.minutesUntil > 0, JSON.stringify(up4row?.reminders));
+
   // ---- A rejected transfer can be sent again ----
   const resubmit = await req('/api/subscriptions', {
     method: 'POST',
