@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import ThemeToggle from '../ThemeToggle';
+import NavMenu from '../NavMenu';
 import { findRecord, hadithUrl, loadMeta, loadRoot, loadSearch, normalizeAr } from '../hadith';
 
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
@@ -21,9 +22,8 @@ function Shell({ title, children }) {
   return (
     <div className="layout">
       <header className="topbar">
-        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">{title || 'الأحاديث'}</div></div>
+        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">{title || 'الأحاديث'}</div><NavMenu inline /></div>
         <nav className="top-nav">
-          <Link className="btn ghost" to="/hadith">الأحاديث</Link>
           <Link className="btn ghost" to="/mushaf">المصحف</Link>
           <Link className="btn ghost" to="/tafsir">التفسير</Link>
           <Link className="btn ghost" to="/">الرئيسية</Link>

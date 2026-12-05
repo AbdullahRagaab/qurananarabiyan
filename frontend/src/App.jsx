@@ -10,6 +10,7 @@ import Teacher from './pages/Teacher';
 import Admin from './pages/Admin';
 import Welcome from './pages/Welcome';
 import ThemeToggle from './ThemeToggle';
+import NavMenu from './NavMenu';
 import DailyDua from './DailyDua';
 import Hadith from './pages/Hadith';
 import Prayer from './pages/Prayer';
@@ -83,7 +84,7 @@ function Home() {
     <div className="layout">
       <header className="topbar">
         <div className="top-row">
-          <div className="brand-wrap"><ThemeToggle inline /><div className="brand">قرآناً عربياً</div></div>
+          <div className="brand-wrap"><ThemeToggle inline /><div className="brand">قرآناً عربياً</div><NavMenu inline /></div>
           <div className="who">
             <span className="uname">{user.name} ({roleAr[user.role] || user.role})</span>
             <button className="btn ghost small" onClick={() => { logout(); navigate('/'); }}>خروج</button>
@@ -92,10 +93,6 @@ function Home() {
         <nav className="top-nav">
           <Link className="btn ghost" to="/mushaf">المصحف</Link>
           <Link className="btn ghost" to="/tafsir">المصحف بالتفسير</Link>
-          <Link className="btn ghost" to="/hadith">الأحاديث</Link>
-          <Link className="btn ghost" to="/wird">ورد اليوم</Link>
-          <Link className="btn ghost" to="/prayer">المواقيت</Link>
-          <Link className="btn ghost" to="/qibla">القبلة</Link>
         </nav>
       </header>
       <main className="content">
@@ -112,7 +109,12 @@ export default function App() {
   if (loading) return <div className="center-screen">جارٍ التحميل...</div>;
   return (
     <>
-      {['/', '/login', '/register'].includes(loc.pathname) && <ThemeToggle />}
+      {['/', '/login', '/register'].includes(loc.pathname) && (
+        <>
+          <ThemeToggle />
+          <NavMenu />
+        </>
+      )}
       <OfflineStrip />
       <DailyDua />
       <ErrorBoundary>
