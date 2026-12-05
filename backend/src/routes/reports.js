@@ -65,8 +65,9 @@ function waDigits(raw) {
 
 function parentMessage({ studentName, month, stats, sub, teacherName }) {
   const lines = [`السلام عليكم ورحمة الله،`, `تقرير ${studentName} عن شهر ${monthAr(month)} في أكاديمية القرآن:`, ''];
-  lines.push(`• الحصص: حضر ${stats.attended} من ${stats.sessionsTotal} حصة`);
-  if (stats.surahs.length) lines.push(`• الحفظ الجديد: ${stats.surahs.join('، ')}`);
+  if (stats.sessionsTotal) lines.push(`• الحصص: حضر ${stats.attended} من ${stats.sessionsTotal} حصة`);
+  else lines.push('• الحصص: مفيش حصص متسجّلة الشهر ده');
+  if (stats.surahs.length) lines.push(`• الحفظ الجديد: ${stats.surahs.map((x) => `سورة ${x}`).join('، ')}`);
   else if (stats.hifzClasses) lines.push(`• الحفظ الجديد: ${stats.hifzClasses} حصة حفظ`);
   lines.push(`• المراجعة: ${stats.revisions} مرة`);
   if (stats.averageGrade != null) lines.push(`• متوسط التقييم: ${stats.averageGrade} من 10`);
@@ -83,7 +84,7 @@ function parentMessage({ studentName, month, stats, sub, teacherName }) {
   }
   lines.push('');
   lines.push(teacherName ? `${teacherName} - أكاديمية القرآن` : 'أكاديمية القرآن');
-  lines.push('لأي استفسار كلّمنا على نفس الرقم.');
+  lines.push('لأي استفسار ردّ على الرسالة دي.');
   return lines.join('\n');
 }
 
