@@ -49,12 +49,12 @@ function MySessions() {
 
 // Every student at a glance: how much is memorized and what is waiting for review today,
 // the most overdue student first. Tapping a student opens their tracker.
-function ReviewOverview({ onPick }) {
+function ReviewOverview({ onPick, version }) {
   const [rows, setRows] = useState([]);
 
   useEffect(() => {
     api('/api/memorization/overview').then((d) => setRows(d.students || [])).catch(() => {});
-  }, []);
+  }, [version]);
 
   const withWork = rows.filter((r) => r.due > 0);
   if (!rows.length) return null;
@@ -97,6 +97,7 @@ function Students() {
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
+  const [memoVersion, setMemoVersion] = useState(0);
 
   useEffect(() => {
     api('/api/users?role=student').then((d) => setStudents(d.users)).catch((e) => setError(e.message));
@@ -126,6 +127,7 @@ function Students() {
         },
       });
       setMsg(`تم تسجيل المتابعة لـ ${target.name}`);
+      setMemoVersion((v) => v + 1);
       setForm({ ...form, surah: '', pages: '', fromAyah: '', toAyah: '', grade: '', notes: '' });
       setTarget(null);
     } catch (err) {
@@ -140,7 +142,7 @@ function Students() {
 
   return (
     <div>
-      <ReviewOverview onPick={(st) => { setMemoFor(st); setTarget(null); setMsg(''); setError(''); }} />
+      <ReviewOverview version={memoVersion} onPick={(st) => { setMemoFor(st); setTarget(null); setMsg(''); setError(''); }} />
       {students.length > 3 && (
         <input
           className="quran-search"
@@ -210,7 +212,7 @@ function Students() {
       {memoFor && (
         <div>
           <h3>{memoFor.name} <button className="btn small ghost" onClick={() => setMemoFor(null)}>إغلاق</button></h3>
-          <Memorization key={memoFor._id} studentId={memoFor._id} canEdit />
+          <Memorization key={memoFor._id} studentId={memoFor._id} canEdit onChanged={() => setMemoVersion((v) => v + 1)} />
         </div>
       )}
       {msg && <div className="success">{msg}</div>}
