@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 // The extra sections live in one small menu so the headers and the welcome screen stay
 // tidy: a hamburger that opens the four links, on phones and on desktop alike.
 const LINKS = [
+  { to: '/teachers', label: 'المعلمون' },
   { to: '/hadith', label: 'الأحاديث' },
   { to: '/wird', label: 'ورد اليوم' },
   { to: '/prayer', label: 'المواقيت' },

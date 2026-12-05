@@ -73,8 +73,13 @@ router.post('/login', loginPerIp, loginPerAccount, async (req, res) => {
   }
 });
 
-router.get('/me', authRequired, (req, res) => {
-  res.json({ user: publicUser(req.user) });
+router.get('/me', authRequired, async (req, res) => {
+  const out = publicUser(req.user);
+  if (req.user.teacher) {
+    const t = await User.findById(req.user.teacher).select('name photo bio').lean();
+    if (t) out.teacherInfo = { _id: t._id, name: t.name, photo: t.photo || '', bio: t.bio || '' };
+  }
+  res.json({ user: out });
 });
 
 // The signed-in user changes their own password (needs the current one).

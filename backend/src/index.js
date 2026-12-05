@@ -49,6 +49,21 @@ app.get('/api/config', async (req, res) => {
   });
 });
 
+// Public teacher profiles: name, photo and bio only. Shown to visitors and students.
+app.get('/api/teachers', async (req, res) => {
+  try {
+    const teachers = await User.find({ role: 'teacher', active: true, approval: { $nin: ['pending', 'rejected'] } })
+      .select('name photo bio')
+      .sort({ name: 1 })
+      .lean();
+    res.json({
+      teachers: teachers.map((t) => ({ _id: t._id, name: t.name, photo: t.photo || '', bio: t.bio || '' })),
+    });
+  } catch (e) {
+    res.status(500).json({ message: 'حدث خطأ' });
+  }
+});
+
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/sessions', sessionRoutes);

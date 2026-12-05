@@ -1,0 +1,45 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { api } from '../api';
+import { useAuth } from '../store';
+
+// Who teaches at the academy: photo, name and a short bio. Public page, no login needed.
+export default function Teachers() {
+  const { user } = useAuth();
+  const [teachers, setTeachers] = useState([]);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api('/api/teachers')
+      .then((d) => setTeachers(d.teachers || []))
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  return (
+    <div className="center-screen">
+      <div className="welcome teachers-page">
+        <h1>المعلمون</h1>
+        <p className="muted">معلّمو أكاديمية القرآن</p>
+        {error && <div className="error">{error}</div>}
+        {loading && <p className="muted">جارٍ التحميل...</p>}
+        {!loading && !error && teachers.length === 0 && <p className="muted">لا يوجد معلمون مضافون بعد.</p>}
+        <div className="teacher-cards">
+          {teachers.map((t) => (
+            <div className="card teacher-card" key={t._id}>
+              {t.photo
+                ? <img className="avatar avatar-img lg" src={t.photo} alt="" />
+                : <div className="avatar lg">{(t.name || '?').charAt(0)}</div>}
+              <strong>{t.name}</strong>
+              {t.bio && <p className="teacher-bio">{t.bio}</p>}
+            </div>
+          ))}
+        </div>
+        <p className="muted small-note">
+          {user ? <Link to="/home">رجوع للرئيسية</Link> : <Link to="/">رجوع للصفحة الرئيسية</Link>}
+        </p>
+      </div>
+    </div>
+  );
+}

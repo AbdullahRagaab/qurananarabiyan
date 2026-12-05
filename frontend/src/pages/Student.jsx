@@ -269,16 +269,38 @@ function Progress() {
   );
 }
 
+// The student's own teacher: photo, name and bio, at the top of his page.
+function MyTeacher() {
+  const { user } = useAuth();
+  const t = user?.teacherInfo;
+  if (!t) return null;
+  return (
+    <div className="card teacher-card my-teacher" data-testid="my-teacher">
+      {t.photo
+        ? <img className="avatar avatar-img lg" src={t.photo} alt="" />
+        : <div className="avatar lg">{(t.name || '?').charAt(0)}</div>}
+      <div className="teacher-card-body">
+        <strong>{t.name}</strong>
+        <span className="muted small">معلمك</span>
+        {t.bio && <p className="teacher-bio">{t.bio}</p>}
+      </div>
+    </div>
+  );
+}
+
 export default function Student() {
   const { user } = useAuth();
   return (
-    <Tabs tabs={[
+    <>
+      <MyTeacher />
+      <Tabs tabs={[
       { label: 'حصصي', content: <Sessions /> },
       { label: 'الاشتراك', content: <Subscription /> },
       { label: 'تقدمي', content: <Progress /> },
       { label: 'تقريري الشهري', content: <Report fixedStudentId={user.id || user._id} /> },
       { label: 'الإشعارات', content: <NotifyCard /> },
       { label: 'حسابي', content: <Account /> },
-    ]} />
+      ]} />
+    </>
   );
 }
