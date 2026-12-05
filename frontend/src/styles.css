@@ -523,3 +523,15 @@ table { display: block; overflow-x: auto; max-width: 100%; }
 .btn.disabled { opacity: .45; cursor: not-allowed; color: var(--muted); border: 1px dashed var(--border); background: transparent; }
 .warn-line { color: #a4601a; }
 :root[data-theme='dark'] .warn-line { color: #e0a866; }
+
+/* Teacher bio + photo cropper */
+.user-bio { font-size: 13px; line-height: 1.7; color: var(--text); border-radius: 8px; padding: 8px 10px; margin: 4px 0; background: rgba(20,83,45,.06); }
+[data-theme='dark'] .user-bio { background: rgba(255,255,255,.06); }
+.teacher-bio { max-width: 520px; line-height: 1.7; }
+.bio-editor { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; margin: 6px 0; }
+.bio-editor textarea { width: 100%; font-family: inherit; font-size: 13px; padding: 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); }
+.crop-modal { max-width: 340px; }
+.crop-stage { position: relative; width: 260px; height: 260px; margin: 0 auto; border-radius: 50%; overflow: hidden; background: #111; touch-action: none; cursor: grab; box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); }
+.crop-stage img { position: absolute; user-select: none; }
+.crop-zoom { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; }
+.crop-zoom input { flex: 1; }

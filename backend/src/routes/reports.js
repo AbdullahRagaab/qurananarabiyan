@@ -17,7 +17,7 @@ router.get('/monthly', async (req, res) => {
   if (!studentId || !month || !/^\d{4}-\d{2}$/.test(month)) {
     return res.status(400).json({ message: 'حدّد الطالب والشهر (YYYY-MM)' });
   }
-  const student = await User.findOne({ _id: studentId, role: 'student' }).select('name email phone').populate('teacher', 'name photo');
+  const student = await User.findOne({ _id: studentId, role: 'student' }).select('name email phone').populate('teacher', 'name photo bio');
   if (!student) return res.status(404).json({ message: 'الطالب غير موجود' });
 
   const [sessions, progress, subscription] = await Promise.all([

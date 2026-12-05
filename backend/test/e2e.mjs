@@ -241,6 +241,23 @@ try {
   const cron = await req('/api/reminders/run', { method: 'POST', body: {}, headers: { 'x-cron-key': 'wrong' } });
   check('bad cron key rejected', cron.status === 401 || cron.status === 403, String(cron.status));
 
+  // ---- Teacher bio + photo set by the admin ----
+  const tId = teacher.data.user._id;
+  const tinyPhoto = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAA==';
+  const setBio = await req('/api/users/' + tId, { method: 'PATCH', token: adminToken, body: { bio: 'يدرّس التجويد والقراءات' } });
+  check('admin can set a teacher bio', setBio.status === 200 && setBio.data.user.bio === 'يدرّس التجويد والقراءات', String(setBio.status));
+  const adminSetPhoto = await req('/api/users/' + tId, { method: 'PATCH', token: adminToken, body: { photo: tinyPhoto } });
+  check('admin can set a teacher photo', adminSetPhoto.status === 200 && adminSetPhoto.data.user.photo === tinyPhoto, String(adminSetPhoto.status));
+  const adminBadPhoto = await req('/api/users/' + tId, { method: 'PATCH', token: adminToken, body: { photo: 'not-an-image' } });
+  check('a non-image photo is rejected', adminBadPhoto.status === 400, String(adminBadPhoto.status));
+  const adminClearPhoto = await req('/api/users/' + tId, { method: 'PATCH', token: adminToken, body: { photo: '' } });
+  check('admin can clear a teacher photo', adminClearPhoto.status === 200 && adminClearPhoto.data.user.photo === '', String(adminClearPhoto.status));
+  const bioVisible = await req('/api/users?role=teacher', { token: adminToken });
+  check('the bio comes back in the teacher list', (bioVisible.data.users || []).some((u) => u.bio === 'يدرّس التجويد والقراءات'), '');
+  const tTok2 = (await req('/api/auth/login', { method: 'POST', body: { email: 'teacher1@test.local', password: 'pass1234' } })).data.token;
+  const teacherBioEdit = await req('/api/users/' + tId, { method: 'PATCH', token: tTok2, body: { bio: 'x' } });
+  check('a teacher cannot edit profiles', teacherBioEdit.status === 403, String(teacherBioEdit.status));
+
   // ---- Progress reports + memorization tracker ----
   const tLogin = await req('/api/auth/login', { method: 'POST', body: { email: 'teacher1@test.local', password: 'pass1234' } });
   const teacherToken = tLogin.data.token;

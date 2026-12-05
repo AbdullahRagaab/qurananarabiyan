@@ -12,6 +12,8 @@ const userSchema = new mongoose.Schema(
     teacher: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     // Profile photo as a small compressed data URL. Teachers and admins only.
     photo: { type: String, default: '' },
+    // Short bio shown next to the teacher's name (teachers only).
+    bio: { type: String, trim: true, default: '', maxlength: 400 },
     active: { type: Boolean, default: true },
     // Self-registered students wait for the admin. Accounts created before this field existed count as approved.
     approval: { type: String, enum: ['approved', 'pending', 'rejected'], default: 'approved' },

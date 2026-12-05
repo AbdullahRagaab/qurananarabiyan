@@ -78,12 +78,21 @@ router.delete('/me/photo', requireRole('teacher', 'admin'), async (req, res) => 
 // Admin edits a user (name/phone/assign teacher/activate-deactivate/reset password).
 router.patch('/:id', requireRole('admin'), async (req, res) => {
   try {
-    const { name, phone, guardianPhone, teacherId, active, password, approval } = req.body || {};
+    const { name, phone, guardianPhone, teacherId, active, password, approval, bio, photo } = req.body || {};
     const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ message: 'المستخدم غير موجود' });
     if (name !== undefined) user.name = name.trim();
     if (phone !== undefined) user.phone = phone;
     if (guardianPhone !== undefined) user.guardianPhone = guardianPhone;
+    if (bio !== undefined) user.bio = String(bio).slice(0, 400);
+    if (photo !== undefined) {
+      const data = String(photo || '');
+      if (data) {
+        if (!PHOTO_RE.test(data)) return res.status(400).json({ message: 'الصورة غير صالحة' });
+        if (data.length > PHOTO_MAX) return res.status(413).json({ message: 'الصورة كبيرة، جرّب صورة أصغر' });
+      }
+      user.photo = data;
+    }
     if (teacherId !== undefined) user.teacher = teacherId || null;
     if (active !== undefined) user.active = !!active;
     if (approval !== undefined) {
