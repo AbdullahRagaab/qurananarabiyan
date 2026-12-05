@@ -9,6 +9,7 @@ import Teacher from './pages/Teacher';
 import Admin from './pages/Admin';
 import Welcome from './pages/Welcome';
 import ThemeToggle from './ThemeToggle';
+import DailyDua from './DailyDua';
 
 function Home() {
   const { user, logout } = useAuth();
@@ -44,6 +45,7 @@ export default function App() {
   return (
     <>
     {['/', '/login', '/register'].includes(loc.pathname) && <ThemeToggle />}
+    <DailyDua />
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
