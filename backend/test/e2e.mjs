@@ -231,8 +231,19 @@ try {
   check('overdue memorized surah is flagged due', m3.data.summary.due === 1 && m3.data.items.find((i) => i.surah === 67).due === true, JSON.stringify(m3.data.summary));
   const run2 = await req('/api/reminders/run', { method: 'POST', token: adminToken, body: {} });
   check('reminder run includes revision digest for the student', run2.data.ok && run2.data.revisionChecked === 1, JSON.stringify({ c: run2.data.revisionChecked, s: run2.data.revisionSent }));
+  const rt = await req('/api/memorization', { token: studentToken });
+  check('what to review today lists the overdue surah first', rt.data.reviewToday?.length === 1 && rt.data.reviewToday[0].surah === 67 && rt.data.reviewToday[0].overdueDays > 0, JSON.stringify(rt.data.reviewToday));
+  check('summary counts the overdue review', rt.data.summary.due === 1 && rt.data.summary.overdue === 1, JSON.stringify(rt.data.summary));
+  const ov = await req('/api/memorization/overview', { token: teacherToken });
+  const ovRow = (ov.data.students || []).find((r) => String(r.student._id) === String(sid));
+  check('the teacher overview shows each student memorized and due counts', !!ovRow && ovRow.memorized === 2 && ovRow.due === 1 && ovRow.oldestOverdueDays > 0, JSON.stringify(ovRow));
+  check('the most overdue student is listed first', String(ov.data.students?.[0]?.student?._id) === String(sid), JSON.stringify(ov.data.students?.map((r) => r.student.name)));
+  const ovForbidden = await req('/api/memorization/overview', { token: studentToken });
+  check('a student cannot read the class overview', ovForbidden.status === 403, String(ovForbidden.status));
   const done = await req('/api/memorization/67/revised', { method: 'POST', token: studentToken, body: {} });
   check('student taps revised: no longer due', done.status === 200 && done.data.item.due === false, JSON.stringify(done.data.item));
+  const rt2 = await req('/api/memorization', { token: studentToken });
+  check('reviewing clears the surah from the today list', rt2.data.reviewToday.length === 0 && rt2.data.summary.overdue === 0, JSON.stringify(rt2.data.summary));
 
   // ---- One reminder per channel (no duplicate email/push for the same class) ----
   const soon = new Date(Date.now() + 3600 * 1000);
