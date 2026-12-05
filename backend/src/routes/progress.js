@@ -59,7 +59,7 @@ router.get('/summary', async (req, res) => {
   let studentId = req.query.studentId;
   if (req.user.role === 'student') studentId = String(req.user._id);
   if (!studentId) return res.status(400).json({ message: 'حدّد الطالب' });
-  const entries = await Progress.find({ student: studentId }).populate('teacher', 'name').sort({ date: -1, createdAt: -1 });
+  const entries = await Progress.find({ student: studentId }).populate('teacher', 'name photo').sort({ date: -1, createdAt: -1 });
   const month = currentMonthTz();
   const sum = (arr) => arr.reduce((a, e) => a + (e.pages || 0), 0);
   const hifz = entries.filter((e) => e.type === 'hifz');
@@ -85,7 +85,7 @@ router.get('/', async (req, res) => {
   const filter = { student: studentId };
   if (req.query.month) filter.date = { $regex: `^${req.query.month}` };
   const entries = await Progress.find(filter)
-    .populate('teacher', 'name')
+    .populate('teacher', 'name photo')
     .sort({ date: -1, createdAt: -1 });
   res.json({ progress: entries });
 });

@@ -47,6 +47,34 @@ router.post('/', requireRole('admin'), async (req, res) => {
   }
 });
 
+// A teacher (or admin) sets their own profile photo. The phone compresses it first, so
+// what arrives is a small JPEG data URL; anything bigger is refused.
+const PHOTO_RE = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/;
+const PHOTO_MAX = 400 * 1024;
+
+router.post('/me/photo', requireRole('teacher', 'admin'), async (req, res) => {
+  try {
+    const data = String((req.body || {}).photo || '');
+    if (!PHOTO_RE.test(data)) return res.status(400).json({ message: 'الصورة غير صالحة' });
+    if (data.length > PHOTO_MAX) return res.status(413).json({ message: 'الصورة كبيرة، جرّب صورة أصغر' });
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ message: 'المستخدم غير موجود' });
+    user.photo = data;
+    await user.save();
+    res.json({ photo: user.photo });
+  } catch (e) {
+    res.status(500).json({ message: 'حدث خطأ' });
+  }
+});
+
+router.delete('/me/photo', requireRole('teacher', 'admin'), async (req, res) => {
+  const user = await User.findById(req.user._id);
+  if (!user) return res.status(404).json({ message: 'المستخدم غير موجود' });
+  user.photo = '';
+  await user.save();
+  res.json({ ok: true });
+});
+
 // Admin edits a user (name/phone/assign teacher/activate-deactivate/reset password).
 router.patch('/:id', requireRole('admin'), async (req, res) => {
   try {
