@@ -56,6 +56,9 @@ export default function ParentReports() {
     }
   }
 
+  // Preview the first student who has a guardian number, else the first row.
+  const previewRow = rows.find((r) => r.waPhone) || rows[0];
+
   return (
     <div className="card" data-testid="parent-reports">
       <h3>تقرير لولي الأمر</h3>
@@ -89,10 +92,9 @@ export default function ParentReports() {
                   <button className="btn small primary" onClick={() => savePhone(r)}>حفظ</button>
                   <button className="btn small" onClick={() => setEditing(null)}>إلغاء</button>
                 </div>
-              ) : (
+              ) : r.waPhone ? (
                 <span className="muted" dir="ltr">
-                  {r.waPhone ? `+${r.waPhone}` : 'مفيش رقم واتساب'}
-                  {r.usingGuardian ? ' (ولي الأمر)' : r.waPhone ? ' (رقم الطالب)' : ''}
+                  ولي الأمر: +{r.waPhone}
                   <button
                     className="btn small linkish"
                     onClick={() => { setEditing(r._id); setDraft(r.guardianPhone || ''); }}
@@ -100,22 +102,40 @@ export default function ParentReports() {
                     تعديل
                   </button>
                 </span>
+              ) : (
+                <span className="muted warn-line">
+                  مفيش رقم ولي أمر محفوظ - ضيفه الأول عشان تقدر تبعت
+                  <button
+                    className="btn small linkish"
+                    onClick={() => { setEditing(r._id); setDraft(r.guardianPhone || ''); }}
+                  >
+                    ضيف رقم
+                  </button>
+                </span>
               )}
             </div>
             <div className="row-side">
               {r.waPhone ? (
-                <a className="btn small primary" href={waLink(r)} target="_blank" rel="noreferrer">واتساب</a>
-              ) : null}
+                <>
+                  <span className="muted small" dir="ltr">هيتبعت على +{r.waPhone}</span>
+                  <a className="btn small primary" href={waLink(r)} target="_blank" rel="noreferrer">واتساب</a>
+                </>
+              ) : (
+                <span className="btn small disabled" aria-disabled="true" data-testid="wa-disabled">واتساب</span>
+              )}
               <button className="btn small" onClick={() => copy(r)}>نسخ النص</button>
             </div>
           </div>
         ))}
       </div>
 
-      {rows.length > 0 && (
+      {previewRow && (
         <details className="parent-preview">
-          <summary>معاينة رسالة {rows[0].name}</summary>
-          <pre>{rows[0].text}</pre>
+          <summary>
+            معاينة رسالة {previewRow.name}
+            {previewRow.waPhone ? ` - هتتبعت على +${previewRow.waPhone}` : ' - مفيش رقم ولي أمر، مش هتتبعت'}
+          </summary>
+          <pre>{previewRow.text}</pre>
         </details>
       )}
       <p className="muted small">شهر {fmtMonth(month)}</p>

@@ -129,8 +129,8 @@ router.get('/parent-overview', requireRole('admin'), async (req, res) => {
         name: s.name,
         phone: s.phone || '',
         guardianPhone: s.guardianPhone || '',
-        waPhone: waDigits(s.guardianPhone || s.phone),
-        usingGuardian: !!s.guardianPhone,
+        // Only a saved guardian number is used. Never fall back to the student's own phone.
+        waPhone: waDigits(s.guardianPhone),
         stats,
         subscription: sub ? { status: sub.status, amount: sub.amount } : null,
         text: parentMessage({ studentName: s.name, month, stats, sub, teacherName }),
