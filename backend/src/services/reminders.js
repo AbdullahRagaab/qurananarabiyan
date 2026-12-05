@@ -45,12 +45,24 @@ export async function runReminderTick({ hours, force = false } = {}) {
     .populate('students', 'name email');
   out.checked = sessions.length;
   const paid = await paidStudentIds();
+  let everyone = null; // paid students, loaded once, for classes created without picking students
 
   for (const session of sessions) {
     const mins = minutesUntil(session);
     if (mins === null || mins < 0 || mins > windowHours * 60) continue;
-    // Only assigned students with a confirmed subscription this month get a reminder (and the class link).
-    let recipients = (session.students || []).filter((s) => s && s.email && paid.has(String(s._id)));
+    // Only students with a confirmed subscription this month get a reminder (and the class link).
+    // A class created without picking students is for every subscribed student - same rule as the class list.
+    let recipients;
+    if ((session.students || []).length) {
+      recipients = session.students.filter((s) => s && s.email && paid.has(String(s._id)));
+    } else {
+      if (everyone === null) {
+        everyone = paid.size
+          ? await User.find({ _id: { $in: [...paid] }, role: 'student', active: true, approval: { $ne: 'rejected' } }).select('name email')
+          : [];
+      }
+      recipients = everyone;
+    }
     let sentForSession = 0;
     for (const student of recipients) {
       if (!force) {
