@@ -7,6 +7,16 @@ import { notifyUser } from '../services/notify.js';
 
 const router = Router();
 
+// Adds the student's own teacher (name, photo, bio) so the app can show his teacher card.
+async function withTeacher(u) {
+  const out = publicUser(u);
+  if (u && u.teacher) {
+    const t = await User.findById(u.teacher).select('name photo bio').lean();
+    if (t) out.teacherInfo = { _id: t._id, name: t.name, photo: t.photo || '', bio: t.bio || '' };
+  }
+  return out;
+}
+
 function publicUser(u) {
   return { id: u._id, name: u.name, email: u.email, role: u.role, phone: u.phone, teacher: u.teacher, photo: u.photo || '', bio: u.bio || '' };
 }
@@ -67,19 +77,14 @@ router.post('/login', loginPerIp, loginPerAccount, async (req, res) => {
     if (user.approval === 'pending') return res.status(403).json({ code: 'pending_approval', message: 'حسابك بانتظار موافقة الإدارة. ستتمكن من الدخول فور الموافقة.' });
     if (user.approval === 'rejected') return res.status(403).json({ code: 'rejected', message: 'تم رفض طلب التسجيل. تواصل مع الإدارة عند الحاجة.' });
     if (!user.active) return res.status(403).json({ message: 'الحساب موقوف، تواصل مع الإدارة' });
-    res.json({ token: signToken(user), user: publicUser(user) });
+    res.json({ token: signToken(user), user: await withTeacher(user) });
   } catch (e) {
     res.status(500).json({ message: 'حدث خطأ، حاول مرة أخرى' });
   }
 });
 
 router.get('/me', authRequired, async (req, res) => {
-  const out = publicUser(req.user);
-  if (req.user.teacher) {
-    const t = await User.findById(req.user.teacher).select('name photo bio').lean();
-    if (t) out.teacherInfo = { _id: t._id, name: t.name, photo: t.photo || '', bio: t.bio || '' };
-  }
-  res.json({ user: out });
+  res.json({ user: await withTeacher(req.user) });
 });
 
 // The signed-in user changes their own password (needs the current one).
