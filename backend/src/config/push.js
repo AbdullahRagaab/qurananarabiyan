@@ -1,4 +1,5 @@
 import { createRequire } from 'node:module';
+import { createHash } from 'node:crypto';
 
 const require = createRequire(import.meta.url);
 const webpush = require('web-push');
@@ -25,6 +26,14 @@ export function initPush() {
 
 export function publicKey() {
   return process.env.VAPID_PUBLIC_KEY || '';
+}
+
+// Short fingerprint of the current public key, so a subscription made with an older
+// key pair can be told apart from one made with the current pair.
+export function keyId() {
+  const key = publicKey();
+  if (!key) return '';
+  return createHash('sha256').update(key).digest('hex').slice(0, 16);
 }
 
 export async function sendPush(subscription, payload) {

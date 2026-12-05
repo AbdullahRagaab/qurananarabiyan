@@ -23,7 +23,9 @@ export async function notifyUser(user, { title, body, url, tag }) {
       else if (r.skipped) result.pushSkipped += 1;
       else {
         result.pushFailed += 1;
-        if (r.statusCode === 404 || r.statusCode === 410) await PushSubscription.deleteOne({ _id: s._id });
+        // 404/410: the device is gone. 403: the subscription was made with an old VAPID
+        // key, so drop it and let the app subscribe again with the current key.
+        if ([403, 404, 410].includes(r.statusCode)) await PushSubscription.deleteOne({ _id: s._id });
       }
     }
   } catch (e) {

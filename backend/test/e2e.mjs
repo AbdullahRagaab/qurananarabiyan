@@ -173,6 +173,13 @@ try {
 
   const me = await req('/api/notifications/me', { token: studentToken });
   check('notification settings', me.data.devices === 1 && me.data.pushConfigured === true, JSON.stringify(me.data));
+  check('the device is recorded with the current push key', me.data.keyMismatch === false, JSON.stringify(me.data));
+  execFileSync('node', ['-e', `import('mongoose').then(async m=>{await m.default.connect(${JSON.stringify(uri)});await m.default.connection.collection('pushsubscriptions').updateOne({user:new m.default.Types.ObjectId(${JSON.stringify(String(student.data.user.id))})},{$set:{keyId:'oldkey0000000000'}});process.exit(0)})`]);
+  const meStale = await req('/api/notifications/me', { token: studentToken });
+  check('a device from an older push key is flagged so the app subscribes again', meStale.data.keyMismatch === true, JSON.stringify(meStale.data));
+  const resub = await req('/api/notifications/subscribe', { method: 'POST', token: studentToken, body: { subscription: { endpoint: 'https://example.invalid/push/1', keys: { p256dh: 'x'.repeat(20), auth: 'y'.repeat(10) } } } });
+  const meFixed = await req('/api/notifications/me', { token: studentToken });
+  check('subscribing again clears the flag', resub.status === 201 && meFixed.data.keyMismatch === false && meFixed.data.devices === 1, JSON.stringify(meFixed.data));
 
   const test = await req('/api/notifications/test', { method: 'POST', token: studentToken });
   check('test notification is push only', test.data.ok === true && test.data.result.pushFailed === 1 && test.data.result.email === undefined, JSON.stringify(test.data.result));
