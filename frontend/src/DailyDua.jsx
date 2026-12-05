@@ -28,7 +28,11 @@ export default function DailyDua() {
         if (!alive || !data.items || !data.items.length) return;
         // Mark the day only once the dua is really shown, so an offline start does not use up the day.
         try { localStorage.setItem(KEY, t.label); } catch (e) { /* ignore */ }
-        setDua({ ...data.items[t.num % data.items.length], credit: data.credit });
+        // 'qa-dua-force' (an item number) lets us check a specific dua on a test device; normal users never have it.
+        let force = null;
+        try { force = localStorage.getItem('qa-dua-force'); } catch (e) { /* ignore */ }
+        const idx = force !== null && force !== '' ? Number(force) % data.items.length : t.num % data.items.length;
+        setDua({ ...data.items[idx], credit: data.credit });
       })
       .catch(() => {});
     return () => { alive = false; };
