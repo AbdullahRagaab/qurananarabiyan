@@ -31,11 +31,15 @@ export function emailShell({ title, intro, rows = [], ctaUrl, ctaText }) {
 
 // Sends a push notification to every device the user registered, plus an email
 // (unless the user turned email notifications off). Never throws.
-export async function notifyUser(user, { title, body, url, emailSubject, emailHtml, tag }) {
+// `channels` lets a caller send one channel only, so a loop that walks the channels
+// one by one does not send the same message twice.
+export async function notifyUser(user, { title, body, url, emailSubject, emailHtml, tag, channels }) {
   const result = { push: 0, pushFailed: 0, pushSkipped: 0, email: 'skipped' };
   if (!user) return result;
+  const wantPush = !Array.isArray(channels) || channels.includes('push');
+  const wantEmail = !Array.isArray(channels) || channels.includes('email');
   const link = url ? siteUrl(url) : siteUrl('/');
-  try {
+  if (wantPush) try {
     const subs = await PushSubscription.find({ user: user._id });
     for (const s of subs) {
       const r = await sendPush(
@@ -52,7 +56,7 @@ export async function notifyUser(user, { title, body, url, emailSubject, emailHt
   } catch (e) {
     console.error('[notify] push error:', e.message);
   }
-  if (user.email && user.emailNotifications !== false) {
+  if (wantEmail && user.email && user.emailNotifications !== false) {
     const mail = await sendMail({
       to: user.email,
       subject: emailSubject || title,

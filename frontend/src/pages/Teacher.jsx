@@ -6,8 +6,9 @@ import SessionForm from '../components/SessionForm';
 import Reminders from '../components/Reminders';
 import Report from '../components/Report';
 import NotifyCard from '../components/NotifyCard';
+import Account from '../components/Account';
 import Memorization, { useSurahs } from '../components/Memorization';
-import { progressTypeAr } from '../helpers';
+import { progressTypeAr, todayLocal } from '../helpers';
 
 function MySessions() {
   const [sessions, setSessions] = useState([]);
@@ -47,9 +48,10 @@ function Students() {
   const surahs = useSurahs();
   const [target, setTarget] = useState(null);
   const [memoFor, setMemoFor] = useState(null);
-  const [form, setForm] = useState({ date: new Date().toISOString().slice(0, 10), type: 'hifz', surah: '', pages: '', fromAyah: '', toAyah: '', grade: '', notes: '' });
+  const [form, setForm] = useState({ date: todayLocal(), type: 'hifz', surah: '', pages: '', fromAyah: '', toAyah: '', grade: '', notes: '' });
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
+  const [q, setQ] = useState('');
 
   useEffect(() => {
     api('/api/users?role=student').then((d) => setStudents(d.users)).catch((e) => setError(e.message));
@@ -86,10 +88,23 @@ function Students() {
     }
   }
 
+  const needle = q.trim().toLowerCase();
+  const shown = needle
+    ? students.filter((s) => `${s.name} ${s.phone || ''} ${s.email || ''}`.toLowerCase().includes(needle))
+    : students;
+
   return (
     <div>
+      {students.length > 3 && (
+        <input
+          className="quran-search"
+          placeholder="ابحث عن طالب بالاسم أو الرقم"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+      )}
       <div className="list">
-        {students.map((s) => (
+        {shown.map((s) => (
           <div className="card row-card" key={s._id}>
             <div className="row-main">
               <strong>{s.name}</strong>
@@ -102,6 +117,7 @@ function Students() {
           </div>
         ))}
         {!students.length && <p className="muted">لا يوجد طلاب بعد.</p>}
+        {students.length > 0 && !shown.length && <p className="muted">لا توجد نتائج مطابقة.</p>}
       </div>
 
       {target && (
@@ -164,6 +180,7 @@ export default function Teacher() {
       { label: 'تذكيرات', content: <Reminders /> },
       { label: 'التقارير', content: <Report fixedStudentId={null} /> },
       { label: 'الإشعارات', content: <NotifyCard /> },
+      { label: 'حسابي', content: <Account /> },
     ]} />
   );
 }

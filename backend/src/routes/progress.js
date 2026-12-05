@@ -5,6 +5,7 @@ import SurahMemo from '../models/SurahMemo.js';
 import { applyProgressToMemo, decorate, surahName } from '../services/memorization.js';
 import { notifyUser, emailShell, siteUrl } from '../services/notify.js';
 import { authRequired, requireRole } from '../middleware/auth.js';
+import { currentMonthTz } from '../services/access.js';
 
 const router = Router();
 router.use(authRequired);
@@ -14,6 +15,7 @@ router.post('/', requireRole('teacher', 'admin'), async (req, res) => {
   try {
     const { studentId, date, type, surah, fromAyah, toAyah, grade, notes, sessionId, pages, surahNo } = req.body || {};
     if (!studentId || !date || !type) return res.status(400).json({ message: 'الطالب والتاريخ والنوع مطلوبين' });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date))) return res.status(400).json({ message: 'التاريخ غير صحيح' });
     if (!['hifz', 'revision', 'tajweed', 'attendance'].includes(type)) {
       return res.status(400).json({ message: 'نوع المتابعة غير صحيح' });
     }
@@ -72,7 +74,7 @@ router.get('/summary', async (req, res) => {
   if (req.user.role === 'student') studentId = String(req.user._id);
   if (!studentId) return res.status(400).json({ message: 'حدّد الطالب' });
   const entries = await Progress.find({ student: studentId }).populate('teacher', 'name').sort({ date: -1, createdAt: -1 });
-  const month = new Date().toISOString().slice(0, 7);
+  const month = currentMonthTz();
   const sum = (arr) => arr.reduce((a, e) => a + (e.pages || 0), 0);
   const hifz = entries.filter((e) => e.type === 'hifz');
   const memos = (await SurahMemo.find({ student: studentId })).map((m) => decorate(m));

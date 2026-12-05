@@ -13,7 +13,11 @@ router.get('/', async (req, res) => {
   if (role) filter.role = role;
   if (req.user.role === 'admin' && req.query.approval) filter.approval = req.query.approval;
   if (req.user.role === 'student') filter.role = 'teacher';
-  if (req.user.role === 'teacher') filter.role = 'student';
+  if (req.user.role === 'teacher') {
+    // A teacher works with approved students only, not with pending or rejected sign-ups.
+    filter.role = 'student';
+    filter.approval = { $nin: ['pending', 'rejected'] };
+  }
   const users = await User.find(filter).select('-passwordHash').populate('teacher', 'name').sort({ createdAt: -1 });
   res.json({ users });
 });
@@ -23,6 +27,10 @@ router.post('/', requireRole('admin'), async (req, res) => {
   try {
     const { name, email, password, phone, role, teacherId } = req.body || {};
     if (!name || !email || !password || !role) return res.status(400).json({ message: 'البيانات غير مكتملة' });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(email).trim())) {
+      return res.status(400).json({ message: 'أدخل بريدًا إلكترونيًا صحيحًا' });
+    }
+    if (String(password).length < 6) return res.status(400).json({ message: 'كلمة المرور 6 أحرف على الأقل' });
     if (!['teacher', 'student', 'admin'].includes(role)) return res.status(400).json({ message: 'نوع الحساب غير صحيح' });
     const exists = await User.findOne({ email: email.toLowerCase().trim() });
     if (exists) return res.status(409).json({ message: 'هذا البريد الإلكتروني مسجل مسبقًا' });

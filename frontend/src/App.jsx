@@ -1,3 +1,4 @@
+import { Component, useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './store';
 import Login from './pages/Login';
@@ -11,9 +12,67 @@ import Welcome from './pages/Welcome';
 import ThemeToggle from './ThemeToggle';
 import DailyDua from './DailyDua';
 
+// A crash inside one screen must not leave a blank white page.
+class ErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { failed: false };
+  }
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error, info) {
+    console.error('screen crashed', error, info);
+  }
+  render() {
+    if (this.state.failed) {
+      return (
+        <div className="center-screen">
+          <div className="card auth-card">
+            <h1>حدث خطأ غير متوقع</h1>
+            <p className="muted">جرّب تحديث الصفحة. بياناتك محفوظة.</p>
+            <button className="btn primary" onClick={() => window.location.reload()}>تحديث الصفحة</button>
+            <Link className="btn" to="/">الصفحة الرئيسية</Link>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+// A quiet strip while the phone has no internet.
+function OfflineStrip() {
+  const [offline, setOffline] = useState(typeof navigator !== 'undefined' && navigator.onLine === false);
+  useEffect(() => {
+    const on = () => setOffline(false);
+    const off = () => setOffline(true);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => {
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+    };
+  }, []);
+  if (!offline) return null;
+  return <div className="offline-strip">لا يوجد اتصال بالإنترنت - الصفحات المحفوظة تعمل، والتحديثات تنتظر الشبكة.</div>;
+}
+
 function Home() {
-  const { user, logout } = useAuth();
+  const { user, logout, authError, refresh } = useAuth();
   const navigate = useNavigate();
+  if (!user && authError) {
+    return (
+      <div className="center-screen">
+        <div className="card auth-card">
+          <h1>تعذّر الاتصال</h1>
+          <p className="muted">لم نتمكن من الوصول إلى الخادم. تأكد من الإنترنت ثم حاول مرة أخرى.</p>
+          <button className="btn primary" onClick={refresh}>إعادة المحاولة</button>
+          <Link className="btn" to="/">رجوع للصفحة الرئيسية</Link>
+        </div>
+      </div>
+    );
+  }
   if (!user) return <Navigate to="/" replace />;
   const roleAr = { student: 'طالب', teacher: 'معلم', admin: 'إدارة' };
   return (
@@ -44,19 +103,22 @@ export default function App() {
   if (loading) return <div className="center-screen">جارٍ التحميل...</div>;
   return (
     <>
-    {['/', '/login', '/register'].includes(loc.pathname) && <ThemeToggle />}
-    <DailyDua />
-    <Routes>
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
-      <Route path="/mushaf" element={<Quran />} />
-      <Route path="/mushaf/:n" element={<Quran />} />
-      <Route path="/tafsir" element={<Tafsir />} />
-      <Route path="/tafsir/:n" element={<Tafsir />} />
-      <Route path="/" element={<Welcome />} />
-      <Route path="/home" element={<Home />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+      {['/', '/login', '/register'].includes(loc.pathname) && <ThemeToggle />}
+      <OfflineStrip />
+      <DailyDua />
+      <ErrorBoundary>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/mushaf" element={<Quran />} />
+          <Route path="/mushaf/:n" element={<Quran />} />
+          <Route path="/tafsir" element={<Tafsir />} />
+          <Route path="/tafsir/:n" element={<Tafsir />} />
+          <Route path="/" element={<Welcome />} />
+          <Route path="/home" element={<Home />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </ErrorBoundary>
     </>
   );
 }

@@ -82,6 +82,7 @@ export async function runReminderTick({ hours, force = false } = {}) {
               ctaText: session.meetingLink ? 'فتح رابط الحصة' : 'دخول الحصة من الموقع',
             }),
             tag: `session-${session._id}`,
+            channels: ['email'],
           });
           await ReminderLog.findOneAndUpdate(
             { session: session._id, user: student._id, channel },
@@ -98,6 +99,7 @@ export async function runReminderTick({ hours, force = false } = {}) {
               : `الحصة ${fmtSessionWhen(session)} - المعلم ${session.teacher?.name || '-'}`,
             url: '/',
             tag: `session-${session._id}`,
+            channels: ['push'],
           });
           if (res.push > 0) {
             await ReminderLog.findOneAndUpdate(
