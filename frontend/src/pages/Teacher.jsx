@@ -3,6 +3,7 @@ import { api } from '../api';
 import Tabs from '../components/Tabs';
 import SessionList from '../components/SessionList';
 import SessionForm from '../components/SessionForm';
+import SessionEdit from '../components/SessionEdit';
 import Reminders from '../components/Reminders';
 import Report from '../components/Report';
 import NotifyCard from '../components/NotifyCard';
@@ -13,6 +14,7 @@ import { progressTypeAr, todayLocal } from '../helpers';
 function MySessions() {
   const [sessions, setSessions] = useState([]);
   const [error, setError] = useState('');
+  const [edit, setEdit] = useState(null);
 
   const load = useCallback(() => {
     api('/api/sessions').then((d) => setSessions(d.sessions)).catch((e) => setError(e.message));
@@ -33,12 +35,14 @@ function MySessions() {
       <SessionForm isAdmin={false} onCreated={load} />
       {error && <div className="error">{error}</div>}
       <h3>حصصي</h3>
-      <SessionList sessions={sessions} actions={(s) => s.status === 'scheduled' && (
+      <SessionList sessions={sessions} actions={(s) => (
         <>
-          <button className="btn small" onClick={() => setStatus(s._id, 'done')}>تمت</button>
-          <button className="btn small danger" onClick={() => setStatus(s._id, 'cancelled')}>إلغاء</button>
+          {s.status === 'scheduled' && <button className="btn small" onClick={() => setEdit(s)}>تعديل</button>}
+          {s.status === 'scheduled' && <button className="btn small" onClick={() => setStatus(s._id, 'done')}>تمت</button>}
+          {s.status === 'scheduled' && <button className="btn small danger" onClick={() => setStatus(s._id, 'cancelled')}>إلغاء</button>}
         </>
       )} />
+      {edit && <SessionEdit session={edit} onClose={() => setEdit(null)} onSaved={load} />}
     </div>
   );
 }
