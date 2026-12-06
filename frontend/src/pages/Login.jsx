@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../store';
+import AuthShell from '../components/AuthShell';
 
 export default function Login() {
   const { login } = useAuth();
@@ -46,7 +47,7 @@ export default function Login() {
   }
 
   return (
-    <div className="center-screen">
+    <AuthShell>
       <form className="card auth-card" onSubmit={submit}>
         <h1>أكاديمية القرآن</h1>
         <p className="muted">قرآناً عربياً - دخول الأكاديمية</p>
@@ -78,6 +79,6 @@ export default function Login() {
         <p className="muted">طالب جديد؟ <Link to="/register">أنشئ حسابًا</Link> وانتظر موافقة الإدارة.</p>
         <p className="muted"><Link to="/">رجوع للصفحة الرئيسية</Link></p>
       </form>
-    </div>
+    </AuthShell>
   );
 }

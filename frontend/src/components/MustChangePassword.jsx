@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api, setToken } from '../api';
 import { useAuth } from '../store';
+import AuthShell from './AuthShell';
 
 // Shown right after signing in with a temporary password: nothing else opens until
 // the person picks a password of their own.
@@ -35,7 +36,7 @@ export default function MustChangePassword() {
   }
 
   return (
-    <div className="center-screen">
+    <AuthShell>
       <form className="card auth-card" onSubmit={submit}>
         <h1>كلمة مرور جديدة</h1>
         <p className="muted">
@@ -51,6 +52,6 @@ export default function MustChangePassword() {
         <button className="btn primary" disabled={busy}>{busy ? 'جارٍ الحفظ...' : 'حفظ كلمة المرور'}</button>
         <p className="muted"><button type="button" className="btn ghost small" onClick={logout}>خروج</button></p>
       </form>
-    </div>
+    </AuthShell>
   );
 }

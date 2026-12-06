@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../store';
+import AuthShell from '../components/AuthShell';
 
 export default function Register() {
   const { register } = useAuth();
@@ -29,18 +30,18 @@ export default function Register() {
 
   if (done) {
     return (
-      <div className="center-screen">
+      <AuthShell>
         <div className="card auth-card">
           <h1>تم استلام طلبك</h1>
           <div className="info-note">حسابك بانتظار موافقة الإدارة. ستتمكن من الدخول بمجرد موافقتهم عليه.</div>
           <p className="muted"><Link to="/login">رجوع لتسجيل الدخول</Link></p>
         </div>
-      </div>
+      </AuthShell>
     );
   }
 
   return (
-    <div className="center-screen">
+    <AuthShell>
       <form className="card auth-card" onSubmit={submit}>
         <h1>حساب طالب جديد</h1>
         <label>الاسم
@@ -76,6 +77,6 @@ export default function Register() {
         <button className="btn primary" disabled={busy}>{busy ? 'لحظة من فضلك...' : 'تسجيل'}</button>
         <p className="muted">عندك حساب؟ <Link to="/login">سجّل الدخول</Link></p>
       </form>
-    </div>
+    </AuthShell>
   );
 }
