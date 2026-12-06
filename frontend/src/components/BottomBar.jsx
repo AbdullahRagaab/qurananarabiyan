@@ -33,6 +33,7 @@ const PINNED = {
 };
 
 const SECTIONS = [
+  { to: '/reciters', label: 'القراء' },
   { to: '/hadith', label: 'الأحاديث' },
   { to: '/prayer', label: 'المواقيت' },
   { to: '/qibla', label: 'القبلة' },

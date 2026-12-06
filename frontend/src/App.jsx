@@ -13,11 +13,13 @@ import Welcome from './pages/Welcome';
 import ThemeToggle from './ThemeToggle';
 import NavMenu from './NavMenu';
 import BottomBar from './components/BottomBar';
+import PlayerBar from './components/PlayerBar';
 import DailyDua from './DailyDua';
 import Hadith from './pages/Hadith';
 import Prayer from './pages/Prayer';
 import Qibla from './pages/Qibla';
 import Wird, { WirdCard } from './pages/Wird';
+import Reciters from './pages/Reciters';
 
 // A crash inside one screen must not leave a blank white page.
 class ErrorBoundary extends Component {
@@ -128,6 +130,7 @@ export default function App() {
       )}
       <OfflineStrip />
       <DailyDua />
+      {user && !['/', '/login', '/register'].includes(loc.pathname) && <PlayerBar />}
       {user && !['/', '/login', '/register'].includes(loc.pathname) && <BottomBar />}
       <ErrorBoundary>
         <Routes>
@@ -143,6 +146,8 @@ export default function App() {
           <Route path="/prayer" element={<Prayer />} />
           <Route path="/qibla" element={<Qibla />} />
           <Route path="/wird" element={<Wird />} />
+          <Route path="/reciters" element={<Reciters />} />
+          <Route path="/reciters/:id" element={<Reciters />} />
           <Route path="/teachers" element={<Teachers />} />
           <Route path="/" element={<Welcome />} />
           <Route path="/home" element={<Home />} />
