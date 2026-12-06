@@ -1,8 +1,24 @@
 import { useEffect, useState } from 'react';
-import BottomNav from './BottomNav';
+import { getActiveTab, setActiveTab, setTabLabels } from '../nav';
 
-export default function Tabs({ tabs, bottom = [] }) {
-  const [active, setActive] = useState(0);
+export default function Tabs({ tabs }) {
+  const labels = tabs.map((t) => t.label);
+  const key = labels.join('|');
+  const [active, setActive] = useState(() => Math.max(0, labels.indexOf(getActiveTab())));
+
+  // Tell the bottom bar which tabs this screen has, and pick up a tab it asked for
+  // before the screen mounted (the bar lives outside the screen).
+  useEffect(() => {
+    setTabLabels(labels);
+    const wanted = labels.indexOf(getActiveTab());
+    if (wanted >= 0) setActive(wanted);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  useEffect(() => {
+    setActiveTab(labels[active]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, key]);
 
   // Any component can open a tab by its label: dispatch 'qa:tab' with the label.
   useEffect(() => {
@@ -16,13 +32,10 @@ export default function Tabs({ tabs, bottom = [] }) {
     window.addEventListener('qa:tab', open);
     return () => window.removeEventListener('qa:tab', open);
   }, [tabs]);
-  const pick = (i) => {
-    setActive(i);
-    window.scrollTo({ top: 0 });
-  };
+
   return (
     <div>
-      <div className={bottom.length ? 'tabs with-bottom' : 'tabs'}>
+      <div className="tabs">
         {tabs.map((t, i) => (
           <button key={t.label} className={`tab ${i === active ? 'active' : ''}`} onClick={() => setActive(i)}>
             {t.label}
@@ -30,9 +43,6 @@ export default function Tabs({ tabs, bottom = [] }) {
         ))}
       </div>
       <div>{tabs[active].content}</div>
-      {bottom.length > 0 && (
-        <BottomNav tabs={tabs} active={active} onSelect={pick} pinned={bottom} />
-      )}
     </div>
   );
 }
