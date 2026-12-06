@@ -821,3 +821,18 @@ input[type='month'] {
   padding-left: 12px;
   padding-right: 40px;
 }
+
+/* The temporary password the admin reads out: big and spaced so it is easy to copy. */
+.temp-pass {
+  display: inline-block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--soft-bg);
+  color: var(--heading);
+  direction: ltr;
+}
+[data-theme='dark'] .temp-pass { background: #1b2a22; color: #d6f5e3; }

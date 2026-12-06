@@ -25,6 +25,8 @@ const userSchema = new mongoose.Schema(
     revisionRemindedAt: { type: String, default: '' }, // YYYY-MM-DD of the last revision digest
     // Bumped on logout and on password change: every older token stops working.
     tokenVersion: { type: Number, default: 0 },
+    // Set when the admin issues a temporary password: the next login must change it first.
+    mustChangePassword: { type: Boolean, default: false },
     // Login lock: five wrong passwords lock the account for 15 minutes, stored in the
     // database so a restart or a deploy cannot reset it.
     failedLogins: { type: Number, default: 0 },

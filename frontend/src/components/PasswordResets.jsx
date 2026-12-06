@@ -1,0 +1,114 @@
+import { useCallback, useEffect, useState } from 'react';
+import { api } from '../api';
+import { Skeleton } from './Loading';
+import { fmtDateTime } from '../helpers';
+
+const roleAr = { student: 'طالب', teacher: 'معلم', admin: 'إدارة' };
+
+// "I forgot my password" requests. The admin issues a temporary password and reads it
+// once here, then sends it himself on WhatsApp. Nothing is mailed or texted.
+export default function PasswordResets({ onChange }) {
+  const [list, setList] = useState([]);
+  const [error, setError] = useState('');
+  const [loaded, setLoaded] = useState(false);
+  const [busy, setBusy] = useState('');
+  const [issued, setIssued] = useState(null);
+  const [copied, setCopied] = useState(false);
+
+  const load = useCallback(() => {
+    api('/api/password-resets')
+      .then((d) => {
+        setList(d.requests);
+        setLoaded(true);
+        onChange?.(d.requests.length);
+      })
+      .catch((e) => setError(e.message));
+  }, [onChange]);
+
+  useEffect(load, [load]);
+
+  async function approve(row) {
+    setError('');
+    setBusy(row._id);
+    try {
+      const d = await api(`/api/password-resets/${row._id}/approve`, { method: 'POST' });
+      setIssued(d);
+      setCopied(false);
+      load();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function dismiss(row) {
+    if (!window.confirm(`تجاهل طلب ${row.user.name}؟`)) return;
+    setBusy(row._id);
+    try {
+      await api(`/api/password-resets/${row._id}/dismiss`, { method: 'POST' });
+      load();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(issued.tempPassword);
+      setCopied(true);
+    } catch (e) {
+      setError('المتصفح منع النسخ، اكتبها بإيدك');
+    }
+  }
+
+  return (
+    <div>
+      <h3>كلمات السر</h3>
+      <p className="muted">
+        أي حد ينسى كلمة السر بيظهر هنا. اضغط "كلمة مرور مؤقتة" وابعتله الكلمة بنفسك على واتساب، وهو لازم يغيّرها أول ما يدخل.
+      </p>
+      {error && <div className="error">{error}</div>}
+
+      {issued && (
+        <div className="card row-card" data-testid="temp-password">
+          <div className="row-main">
+            <strong>كلمة المرور المؤقتة لـ {issued.name}</strong>
+            <span className="temp-pass" dir="ltr">{issued.tempPassword}</span>
+            <span className="muted">
+              الكلمة دي مش هتظهر تاني. ابعتها له على واتساب
+              {issued.phone ? ` (${issued.phone})` : ''} وهو هيطلب منه يغيّرها أول ما يدخل.
+            </span>
+          </div>
+          <div className="row-side">
+            <button className="btn small" onClick={copy}>{copied ? 'تم النسخ' : 'نسخ'}</button>
+            <button className="btn small" onClick={() => setIssued(null)}>تم</button>
+          </div>
+        </div>
+      )}
+
+      {!loaded && <Skeleton variant="list" rows={3} />}
+      {loaded && list.length === 0 && <p className="muted">مفيش طلبات كلمة سر دلوقتي.</p>}
+
+      <div className="list">
+        {list.map((r) => (
+          <div className="card row-card" key={r._id}>
+            <div className="row-main">
+              <strong>{r.user.name} <span className="badge scheduled">{roleAr[r.user.role] || r.user.role}</span></strong>
+              <span className="muted" dir="ltr">{r.user.email}{r.user.phone ? ` - ${r.user.phone}` : ''}</span>
+              <span className="muted">طلب: {fmtDateTime(r.createdAt)}</span>
+            </div>
+            <div className="row-side">
+              <button className="btn small primary" disabled={busy === r._id} onClick={() => approve(r)}>
+                {busy === r._id ? 'لحظة...' : 'كلمة مرور مؤقتة'}
+              </button>
+              <button className="btn small" disabled={busy === r._id} onClick={() => dismiss(r)}>تجاهل</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

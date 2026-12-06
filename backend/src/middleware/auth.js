@@ -13,6 +13,12 @@ export async function authRequired(req, res, next) {
     if (!user || !user.active || (user.approval && user.approval !== 'approved')) return res.status(401).json({ message: 'الحساب غير متاح' });
     // Logout and password changes bump the stored version, which kills older tokens.
     if ((user.tokenVersion || 0) !== payload.tv) return res.status(401).json({ message: 'جلسة غير صالحة، سجّل الدخول من جديد' });
+    // After a temporary password, only changing it (or signing out) is allowed.
+    if (user.mustChangePassword) {
+      const url = req.originalUrl || req.url || '';
+      const allowed = url.startsWith('/api/auth/password') || url.startsWith('/api/auth/me') || url.startsWith('/api/auth/logout');
+      if (!allowed) return res.status(403).json({ code: 'password_change_required', message: 'لازم تغيّر كلمة المرور الأول' });
+    }
     req.user = user;
     next();
   } catch {

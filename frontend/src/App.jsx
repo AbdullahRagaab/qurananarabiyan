@@ -22,6 +22,7 @@ import Qibla from './pages/Qibla';
 import Wird, { WirdCard } from './pages/Wird';
 import Reciters from './pages/Reciters';
 import Adhkar from './pages/Adhkar';
+import MustChangePassword from './components/MustChangePassword';
 
 // A crash inside one screen must not leave a blank white page.
 class ErrorBoundary extends Component {
@@ -122,6 +123,8 @@ export default function App() {
   const { loading, user } = useAuth();
   const loc = useLocation();
   if (loading) return <div className="center-screen"><Loading label="جارٍ تجهيز التطبيق..." /></div>;
+  // A temporary password from the admin has to be replaced before anything else opens.
+  if (user && user.mustChangePassword) return <MustChangePassword />;
   return (
     <>
       {['/', '/login', '/register'].includes(loc.pathname) && (
