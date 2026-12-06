@@ -812,3 +812,12 @@ body.qa-has-player { padding-bottom: calc(var(--player-h) + env(safe-area-inset-
   .spinner { animation-duration: 2.4s; }
   .skel-dot, .skel-line, .skel-block { animation: none; }
 }
+
+/* The month field keeps its whole label visible on phones: the browser's own widget
+   tucks the first letter under the calendar icon on some Android builds. */
+input[type='month'] {
+  direction: ltr;
+  text-align: left;
+  padding-left: 12px;
+  padding-right: 40px;
+}
