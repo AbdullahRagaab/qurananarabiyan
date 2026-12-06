@@ -55,9 +55,9 @@ export default function BottomBar() {
 
   const role = user?.role || 'student';
   const wanted = PINNED[role] || PINNED.student;
-  const pinned = wanted
-    .map((w) => labels.find((l) => l === w || l.startsWith(`${w} `) || l.startsWith(w)))
-    .filter(Boolean);
+  // The standalone pages (المصحف، التفسير، ...) have no Tabs mounted, so fall back to
+  // the role's own tab names: the bar must look the same there and keep the way back.
+  const pinned = wanted.map((w) => labels.find((l) => l === w || l.startsWith(w)) || w);
   const rest = labels.filter((l) => !pinned.includes(l));
   const onPage = loc.pathname === '/home';
   const isQuran = loc.pathname === '/mushaf' || loc.pathname.startsWith('/mushaf/');
