@@ -767,3 +767,48 @@ body.qa-has-player { padding-bottom: calc(var(--player-h) + env(safe-area-inset-
 [data-theme='dark'] .adhkar-tap { background: var(--green-light); color: #06210f; }
 .adhkar-done { color: var(--green); font-weight: 700; font-size: 14px; }
 [data-theme='dark'] .adhkar-done { color: var(--green-light); }
+
+/* ---------- one loading look everywhere ---------- */
+.loading-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 60vh;
+  padding: 32px 16px;
+  text-align: center;
+}
+.loading-mark { font-size: 19px; font-weight: 800; color: var(--heading); }
+.loading-line { margin: 0; font-size: 13px; color: var(--muted); }
+.spinner {
+  width: 26px; height: 26px; flex: none;
+  border-radius: 50%;
+  border: 3px solid var(--track);
+  border-top-color: var(--green-light);
+  animation: qa-spin .8s linear infinite;
+}
+.spinner.sm { width: 15px; height: 15px; border-width: 2px; }
+@keyframes qa-spin { to { transform: rotate(360deg); } }
+.loading-inline { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+
+.skel { display: flex; flex-direction: column; gap: 10px; }
+.skel-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--card);
+}
+.skel-row.tall { align-items: stretch; }
+.skel-dot { width: 38px; height: 38px; border-radius: 50%; flex: none; }
+.skel-lines { flex: 1 1 auto; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.skel-line { display: block; height: 11px; border-radius: 6px; }
+.skel-block { height: 92px; border-radius: 14px; border: 1px solid var(--border); }
+.skel-dot, .skel-line, .skel-block {
+  background: linear-gradient(90deg, var(--track) 25%, var(--soft-bg) 37%, var(--track) 63%);
+  background-size: 400% 100%;
+  animation: qa-shimmer 1.5s ease-in-out infinite;
+}
+@keyframes qa-shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation-duration: 2.4s; }
+  .skel-dot, .skel-line, .skel-block { animation: none; }
+}

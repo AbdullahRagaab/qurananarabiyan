@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import ThemeToggle from '../ThemeToggle';
 import NavMenu from '../NavMenu';
 import { arNum } from '../prayer';
+import { Skeleton } from '../components/Loading';
 
 // أذكار الصباح والمساء - the text is copied verbatim from حصن المسلم through the free
 // hisnmuslim.com API (see /adhkar/v1.json). Nothing here is written or paraphrased by us,
@@ -78,7 +79,7 @@ export default function Adhkar() {
           </div>
 
           {error && <div className="error">تعذّر تحميل الأذكار. افتح الصفحة مرة وأنت متصل بالإنترنت، وبعدها تعمل بدون إنترنت.</div>}
-          {!data && !error && <p className="muted">جارٍ التحميل...</p>}
+          {!data && !error && <Skeleton variant="list" rows={5} />}
 
           {data && (
             <>

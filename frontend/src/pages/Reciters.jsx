@@ -6,6 +6,7 @@ import { useAuth } from '../store';
 import {
   clearReciter, downloadSurah, fileUrl, listOf, loadReciters, mb, playSurah, removeSaved, savedUrls,
 } from '../player';
+import { Skeleton } from '../components/Loading';
 
 // A short, ordered list of the names people look for first; the rest stay one search away.
 const FAMOUS = [
@@ -49,7 +50,7 @@ export default function Reciters() {
   const current = useMemo(() => (all && id ? all.find((r) => String(r.id) === String(id)) : null), [all, id]);
 
   if (error) return <Shell title="القراء"><div className="error">تعذّر تحميل قائمة القراء. تأكد من الإنترنت وحاول مرة أخرى.</div></Shell>;
-  if (!all) return <Shell title="القراء"><p className="muted">جارٍ التحميل...</p></Shell>;
+  if (!all) return <Shell title="القراء"><Skeleton variant="list" rows={6} /></Shell>;
   if (id && !current) return <Shell title="القراء"><div className="error">القارئ غير موجود.</div><Link className="btn" to="/reciters">رجوع لقائمة القراء</Link></Shell>;
   if (current) return <SurahList reciter={current} saved={saved} refreshSaved={refreshSaved} />;
 

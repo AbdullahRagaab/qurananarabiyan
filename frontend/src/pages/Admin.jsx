@@ -13,6 +13,7 @@ import NotifyCard from '../components/NotifyCard';
 import PhotoCrop from '../components/PhotoCrop';
 import Account from '../components/Account';
 import { fmtDate, fmtDateTime, fmtMonth, fmtTime, methodAr, subStatusAr } from '../helpers';
+import { Skeleton } from '../components/Loading';
 
 function PlanPrices({ prices, onSaved }) {
   const [rows, setRows] = useState(() => Object.entries(prices || {}).map(([plan, price]) => ({ plan, price: String(price) })));
@@ -513,7 +514,7 @@ function Dashboard() {
     api('/api/dashboard').then(setD).catch((e) => setError(e.message));
   }, []);
   if (error) return <div className="error">{error}</div>;
-  if (!d) return <p className="muted">جارٍ التحميل...</p>;
+  if (!d) return <Skeleton variant="cards" rows={6} />;
   const fmt = (n) => Number(n || 0).toLocaleString('en-US');
   return (
     <div>

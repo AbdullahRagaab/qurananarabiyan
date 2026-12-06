@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import ThemeToggle from '../ThemeToggle';
 import NavMenu from '../NavMenu';
 import { arNum } from '../prayer';
+import { Skeleton } from '../components/Loading';
 
 // The daily wird: two pages of the Quran a day, the same page order as the printed Mushaf.
 // The page starts come from Tanzil's quran-data.xml (604 pages), the text is the same
@@ -151,7 +152,7 @@ export default function Wird() {
         </div>
 
         {error && <div className="error">تعذّر تحميل نص المصحف. افتح الصفحة مرة وأنت متصل بالإنترنت.</div>}
-        {!data && !error && <p className="muted">جارٍ التحميل...</p>}
+        {!data && !error && <Skeleton variant="text" rows={2} lines={7} />}
 
         {data && [groups.one, groups.two].map((pageGroups, pi) => (
           <div className="card quran-page" key={pi} dir="rtl" lang="ar">

@@ -3,6 +3,7 @@ import NavMenu from '../NavMenu';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { defaultReciter, lastReciter, playSurah } from '../player';
+import { Skeleton } from '../components/Loading';
 
 // Full Quran text (Tanzil Project, Uthmani). The file is an unmodified copy, cached by the
 // service worker so the reader works offline.
@@ -117,7 +118,7 @@ function OfflineButton() {
       {state === 'busy' && (
         <div>
           <div className="progress"><div className="progress-bar" style={{ width: pct + '%' }} /></div>
-          <div className="muted">جاري التحميل {pct}% ({mb(Math.min(bytes, TOTAL_BYTES))} / {mb(TOTAL_BYTES)} ميجا)</div>
+          <div className="muted">تنزيل {pct}% ({mb(Math.min(bytes, TOTAL_BYTES))} / {mb(TOTAL_BYTES)} ميجا)</div>
         </div>
       )}
       {state === 'done' && (
@@ -166,7 +167,7 @@ export default function Quran() {
   }, [data, q]);
 
   if (error) return <Shell><div className="error">تعذّر تحميل المصحف. افتح الصفحة مرة وأنت متصل بالإنترنت، وبعدها يعمل بدون إنترنت.</div></Shell>;
-  if (!data) return <Shell><p className="muted">جارٍ التحميل...</p></Shell>;
+  if (!data) return <Shell><Skeleton variant="list" rows={6} /></Shell>;
 
   if (!n) {
     return (

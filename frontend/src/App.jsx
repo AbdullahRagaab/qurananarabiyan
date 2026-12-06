@@ -13,6 +13,7 @@ import Welcome from './pages/Welcome';
 import ThemeToggle from './ThemeToggle';
 import NavMenu from './NavMenu';
 import BottomBar from './components/BottomBar';
+import Loading from './components/Loading';
 import PlayerBar from './components/PlayerBar';
 import DailyDua from './DailyDua';
 import Hadith from './pages/Hadith';
@@ -120,7 +121,7 @@ function Home() {
 export default function App() {
   const { loading, user } = useAuth();
   const loc = useLocation();
-  if (loading) return <div className="center-screen">جارٍ التحميل...</div>;
+  if (loading) return <div className="center-screen"><Loading label="جارٍ تجهيز التطبيق..." /></div>;
   return (
     <>
       {['/', '/login', '/register'].includes(loc.pathname) && (
