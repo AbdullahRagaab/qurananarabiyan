@@ -4,6 +4,7 @@ import ThemeToggle from '../ThemeToggle';
 import NavMenu from '../NavMenu';
 import { arNum } from '../prayer';
 import { Skeleton } from '../components/Loading';
+import HomeTitle from '../components/HomeTitle';
 
 // أذكار الصباح والمساء - the text is copied verbatim from حصن المسلم through the free
 // hisnmuslim.com API (see /adhkar/v1.json). Nothing here is written or paraphrased by us,
@@ -65,7 +66,7 @@ export default function Adhkar() {
   return (
     <div className="layout">
       <header className="topbar">
-        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">الأذكار</div></div><NavMenu inline />
+        <div className="brand-wrap"><ThemeToggle inline /><HomeTitle>الأذكار</HomeTitle></div><NavMenu inline />
         <nav className="top-nav">
           <Link className="btn ghost" to="/wird">ورد اليوم</Link>
           <Link className="btn ghost" to="/">الرئيسية</Link>
