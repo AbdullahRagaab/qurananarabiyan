@@ -2,6 +2,7 @@ import ThemeToggle from '../ThemeToggle';
 import NavMenu from '../NavMenu';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { defaultReciter, lastReciter, playSurah } from '../player';
 
 // Full Quran text (Tanzil Project, Uthmani). The file is an unmodified copy, cached by the
 // service worker so the reader works offline.
@@ -24,6 +25,28 @@ async function loadQuran() {
   }
   cache = { meta, verses };
   return cache;
+}
+
+// Plays the surah in the reciter the student picked last (القراء), without leaving the page.
+function PlaySurah({ n, className = 'icon-btn', children = '\u25b6', title }) {
+  const [busy, setBusy] = useState(false);
+  async function go(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (busy) return;
+    setBusy(true);
+    try {
+      const reciter = lastReciter() || (await defaultReciter());
+      await playSurah(reciter, n);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <button type="button" className={className} aria-label={title || 'تشغيل التلاوة'} title={title || 'تشغيل التلاوة'} onClick={go}>
+      {busy ? '\u2026' : children}
+    </button>
+  );
 }
 
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
@@ -130,6 +153,10 @@ export default function Quran() {
     loadQuran().then(setData).catch(() => setError(true));
   }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [n]);
+  // The surah play button uses the reciter the student picked last in القراء.
+  const [reciter, setReciter] = useState(lastReciter());
+  useEffect(() => { if (!reciter) defaultReciter().then(setReciter).catch(() => {}); }, []);
+  const reciterLabel = reciter ? 'تلاوة: ' + reciter.n : '';
 
   const list = useMemo(() => {
     if (!data) return [];
@@ -152,6 +179,7 @@ export default function Quran() {
               <span className="badge role">{arNum(m.i)}</span>
               <strong>{m.name}</strong>
               <span className="muted">{m.type === 'Meccan' ? 'مكية' : 'مدنية'} - {arNum(m.ayas)} آية</span>
+              <PlaySurah n={m.i} title={'تشغيل سورة ' + m.name} />
             </Link>
           ))}
         </div>
@@ -177,6 +205,11 @@ export default function Quran() {
         <button className="btn small" disabled={idx <= 1} onClick={() => navigate(`/mushaf/${idx - 1}`)}>السورة السابقة</button>
         <Link className="btn small" to="/mushaf">الفهرس</Link>
         <button className="btn small" disabled={idx >= 114} onClick={() => navigate(`/mushaf/${idx + 1}`)}>السورة التالية</button>
+      </div>
+      <div className="quran-listen">
+        <PlaySurah n={idx} className="btn small primary" title={'تشغيل سورة ' + meta.name}>{'▶ تلاوة السورة'}</PlaySurah>
+        <Link className="btn small" to="/reciters">تغيير القارئ</Link>
+        <span className="muted">{reciterLabel}</span>
       </div>
       <div className="card quran-page" dir="rtl" lang="ar">
         <h2 className="quran-title">سورة {meta.name}</h2>
