@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ThemeToggle from '../ThemeToggle';
@@ -133,13 +134,7 @@ export default function Wird() {
 
   return (
     <div className="layout">
-      <header className="topbar">
-        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">ورد اليوم</div></div><NavMenu inline />
-        <nav className="top-nav">
-          <Link className="btn ghost" to="/mushaf">المصحف</Link>
-          <Link className="btn ghost" to="/">الرئيسية</Link>
-        </nav>
-      </header>
+      <PageHeader title={'ورد اليوم'} extra={[{ to: '/mushaf', label: 'المصحف' }]} />
       <main className="content">
         <div className="card">
           <h3 style={{ marginTop: 0 }}>صفحة {arNum(pages[0])} و{arNum(pages[1])} من {arNum(604)}</h3>

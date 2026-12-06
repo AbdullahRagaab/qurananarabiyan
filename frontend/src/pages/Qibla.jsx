@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ThemeToggle from '../ThemeToggle';
@@ -89,12 +90,7 @@ export default function Qibla() {
 
   return (
     <div className="layout">
-      <header className="topbar">
-        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">اتجاه القبلة</div></div><NavMenu inline />
-        <nav className="top-nav">
-          <Link className="btn ghost" to="/">الرئيسية</Link>
-        </nav>
-      </header>
+      <PageHeader title={'اتجاه القبلة'} extra={[]} />
       <main className="content">
         <div className="card">
           <div className="city-row">
