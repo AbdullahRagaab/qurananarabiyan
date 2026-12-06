@@ -38,6 +38,7 @@ app.get('/api/health', (req, res) =>
     ok: true,
     name: 'qurananarabiyan-api',
     reminders: process.env.REMINDER_AUTO === 'on' ? 'auto' : 'manual',
+    digest: 'daily',
   })
 );
 
