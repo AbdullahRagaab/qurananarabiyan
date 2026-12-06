@@ -85,7 +85,15 @@ check(t && Array.isArray(t.teacherOf) && t.teacherOf[0] instanceof ObjectId, 'ا
 const plain = run(['--file', '/tmp/qa-restore-test.json', '--uri', targetUri, '--drop']);
 check(plain.status === 0, 'الاسترجاع من ملف .json من غير ضغط شغال');
 
-// 6. The guard: the same host and database as the app's own MONGO_URI is refused.
+// 6. An old plain-JSON backup is refused unless the caller insists.
+const legacy = JSON.parse(json);
+legacy.format = undefined;
+fs.writeFileSync('/tmp/qa-restore-legacy.json', JSON.stringify(legacy));
+const old = run(['--file', '/tmp/qa-restore-legacy.json', '--uri', targetUri, '--drop']);
+check(old.status === 4, 'نسخة قديمة بصيغة JSON عادي بتترفض من غير --allow-old-format');
+fs.rmSync('/tmp/qa-restore-legacy.json', { force: true });
+
+// 7. The guard: the same host and database as the app's own MONGO_URI is refused.
 const blocked = run(['--file', '/tmp/qa-restore-test.json', '--uri', sourceUri, '--drop'], { MONGO_URI: sourceUri });
 check(blocked.status === 3, 'الاسترجاع على داتابيز السيرفر نفسه مرفوض');
 check((await bdb.collection('users').countDocuments()) === expected.users, 'الداتابيز المصدر ما اتلمستش');

@@ -68,6 +68,15 @@ try {
   process.exit(2);
 }
 
+// Backups made before 7 Dec 2026 are plain JSON: their ObjectIds and dates are text, so
+// restoring one would leave ids and dates as strings. That needs an explicit flag.
+const oldFormat = data.format !== 'ejson';
+if (oldFormat && !process.argv.includes('--allow-old-format')) {
+  console.error('الملف ده بنسخة قديمة (JSON عادي): الـ_id والتواريخ فيه نص، والاسترجاع بيهم هيبقى ناقص.');
+  console.error('لو متأكد إنك عايزه، ضيف --allow-old-format. الأفضل تاخد نسخة جديدة بالصيغة الجديدة.');
+  process.exit(4);
+}
+
 const names = Object.keys(data.collections);
 if (!names.length) {
   console.error('النسخة فاضية، مش هستورد حاجة');
