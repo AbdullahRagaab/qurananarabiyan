@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import Logo from '../components/Logo';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../store';
@@ -6,6 +7,11 @@ import InstallRow from '../components/InstallRow';
 export default function Welcome() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  // The soft green gradient belongs to the whole screen, including behind the bottom bar.
+  useEffect(() => {
+    document.body.classList.add('qa-welcome');
+    return () => document.body.classList.remove('qa-welcome');
+  }, []);
   if (user) return <Navigate to="/home" replace />;
   return (
     <div className="center-screen">

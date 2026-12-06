@@ -142,7 +142,7 @@ export default function App() {
       <DailyDua />
       {/* The mini player is not tied to an account: a guest who plays a surah gets the same bar. */}
       {!['/', '/login', '/register'].includes(loc.pathname) && <PlayerBar />}
-      {!['/', '/login', '/register'].includes(loc.pathname) && <BottomBar />}
+      {!['/login', '/register'].includes(loc.pathname) && <BottomBar />}
       <ErrorBoundary>
         <Routes>
           <Route path="/login" element={<Login />} />
