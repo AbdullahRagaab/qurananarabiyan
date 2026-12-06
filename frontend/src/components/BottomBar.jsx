@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../store';
 import { openTab, useNavState } from '../nav';
+import { SECTION_LINKS, SectionIcon } from './Sections';
 
 // Mobile-only bottom bar, the same on every screen a signed-in user can reach: the two
 // Quran pages, the three tabs this role uses most, and "المزيد" for everything else.
@@ -48,8 +49,13 @@ export default function BottomBar() {
   const wanted = PINNED[role] || PINNED.student;
   // The standalone pages (المصحف، التفسير، ...) have no Tabs mounted, so fall back to
   // the role's own tab names: the bar must look the same there and keep the way back.
-  const pinned = wanted.map((w) => labels.find((l) => l === w || l.startsWith(w)) || w);
+  const guest = !user;
+  const pinned = guest ? [] : wanted.map((w) => labels.find((l) => l === w || l.startsWith(w)) || w);
   const rest = labels.filter((l) => !pinned.includes(l));
+  // guests: two Quran pages + two sections on the bar, everything else in المزيد
+  const GUEST_BAR = ['/prayer', '/adhkar'];
+  const barLinks = guest ? SECTION_LINKS.filter((l) => GUEST_BAR.includes(l.to)) : [];
+  const sheetLinks = SECTION_LINKS.filter((l) => !barLinks.includes(l));
   const onPage = loc.pathname === '/home';
   const isQuran = loc.pathname === '/mushaf' || loc.pathname.startsWith('/mushaf/');
   const isTafsir = loc.pathname === '/tafsir' || loc.pathname.startsWith('/tafsir/');
@@ -66,6 +72,18 @@ export default function BottomBar() {
           <div className="bottom-sheet-backdrop" onClick={() => setOpen(false)} />
           <div className="bottom-sheet" role="dialog" aria-label="المزيد">
             <div className="sheet-title">المزيد</div>
+            {sheetLinks.map((l) => (
+              <Link key={l.to} to={l.to} className="sheet-item" onClick={() => setOpen(false)}>
+                <span className="ic"><SectionIcon name={l.icon} /></span>
+                <span>{l.label}</span>
+              </Link>
+            ))}
+            {guest && (
+              <Link to="/login" className="sheet-item" onClick={() => setOpen(false)}>
+                <span className="ic">👤</span>
+                <span>تسجيل الدخول</span>
+              </Link>
+            )}
             {rest.map((label) => (
               <button key={label} type="button" className="sheet-item" onClick={() => { goTab(label); setOpen(false); }}>
                 <span className="ic">{ICONS[label] || '•'}</span>
@@ -84,6 +102,12 @@ export default function BottomBar() {
           <span className="ic">{ICONS['التفسير']}</span>
           <span className="lbl">التفسير</span>
         </Link>
+        {barLinks.map((l) => (
+          <Link key={l.to} className={loc.pathname === l.to ? 'active' : ''} to={l.to}>
+            <span className="ic"><SectionIcon name={l.icon} /></span>
+            <span className="lbl">{l.label}</span>
+          </Link>
+        ))}
         {pinned.map((label) => (
           <button
             key={label}

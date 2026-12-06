@@ -928,7 +928,7 @@ input[type='month'] {
 
 /* the public bottom bar is also shown on desktop; same rules as the phone bar */
 @media (min-width: 768px) {
-  .bottom-nav.public {
+  .bottom-nav {
     display: flex;
     position: fixed;
     inset-inline: 0;
@@ -941,8 +941,8 @@ input[type='month'] {
     align-items: stretch;
     box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.06);
   }
-  .bottom-nav.public button,
-  .bottom-nav.public a {
+  .bottom-nav button,
+  .bottom-nav a {
     flex: 1 1 0;
     min-width: 0;
     display: flex;
@@ -959,15 +959,15 @@ input[type='month'] {
     padding: 3px 1px;
     cursor: pointer;
   }
-  .bottom-nav.public a { text-decoration: none; }
-  .bottom-nav.public button .ic,
-  .bottom-nav.public a .ic { font-size: 19px; line-height: 1; filter: grayscale(1) opacity(0.7); }
-  .bottom-nav.public button .lbl,
-  .bottom-nav.public a .lbl { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .bottom-nav.public button.active,
-  .bottom-nav.public a.active { color: var(--green); font-weight: 700; }
-  .bottom-nav.public button.active .ic,
-  .bottom-nav.public a.active .ic { filter: none; }
-  [data-theme='dark'] .bottom-nav.public button.active { color: var(--green-light); }
-  body.qa-has-bottom-nav.qa-public { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); }
+  .bottom-nav a { text-decoration: none; }
+  .bottom-nav button .ic,
+  .bottom-nav a .ic { font-size: 19px; line-height: 1; filter: grayscale(1) opacity(0.7); }
+  .bottom-nav button .lbl,
+  .bottom-nav a .lbl { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bottom-nav button.active,
+  .bottom-nav a.active { color: var(--green); font-weight: 700; }
+  .bottom-nav button.active .ic,
+  .bottom-nav a.active .ic { filter: none; }
+  [data-theme='dark'] .bottom-nav button.active { color: var(--green-light); }
+  body.qa-has-bottom-nav { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); }
 }
