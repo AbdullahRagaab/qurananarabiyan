@@ -6,6 +6,7 @@ import { rateLimit } from '../middleware/rateLimit.js';
 import { notifyUser } from '../services/notify.js';
 import { absolutePhotoUrl } from '../services/photos.js';
 import PasswordReset from '../models/PasswordReset.js';
+import { tempPasswordProblem } from '../helpers/tempPassword.js';
 
 const router = Router();
 
@@ -94,6 +95,18 @@ router.post('/login', loginPerIp, loginPerAccount, async (req, res) => {
         return res.status(403).json({ code: 'locked', message: `الحساب مقفول ${LOCK_MINUTES} دقيقة بعد ${LOCK_AFTER} محاولات خاطئة.` });
       }
       return res.status(401).json({ message: 'البريد الإلكتروني أو كلمة المرور غير صحيحة' });
+    }
+    if (user.mustChangePassword) {
+      const problem = tempPasswordProblem(user);
+      if (problem === 'used') {
+        return res.status(403).json({ code: 'temp_password_used', message: 'كلمة المرور المؤقتة استُخدمت مرة واحدة. اطلب كلمة مؤقتة جديدة من الإدارة.' });
+      }
+      if (problem === 'expired') {
+        return res.status(403).json({ code: 'temp_password_expired', message: 'كلمة المرور المؤقتة انتهت صلاحيتها. اطلب كلمة مؤقتة جديدة من الإدارة.' });
+      }
+      // One login only: the session it opens is the proof for changing it.
+      user.tempPasswordUsedAt = new Date();
+      await user.save();
     }
     if (user.approval === 'pending') return res.status(403).json({ code: 'pending_approval', message: 'حسابك بانتظار موافقة الإدارة. ستتمكن من الدخول فور الموافقة.' });
     if (user.approval === 'rejected') return res.status(403).json({ code: 'rejected', message: 'تم رفض طلب التسجيل. تواصل مع الإدارة عند الحاجة.' });
@@ -184,6 +197,8 @@ router.post('/password', authRequired, passwordPerUser, async (req, res) => {
     }
     me.passwordHash = await bcrypt.hash(String(newPassword), 10);
     me.mustChangePassword = false;
+    me.tempPasswordUsedAt = null;
+    me.tempPasswordExpiresAt = null;
     // Every other device is signed out; this session gets a fresh token.
     me.tokenVersion = (me.tokenVersion || 0) + 1;
     await me.save();

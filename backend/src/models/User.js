@@ -27,6 +27,9 @@ const userSchema = new mongoose.Schema(
     tokenVersion: { type: Number, default: 0 },
     // Set when the admin issues a temporary password: the next login must change it first.
     mustChangePassword: { type: Boolean, default: false },
+    // A temporary password works once and only for a few days.
+    tempPasswordUsedAt: { type: Date, default: null },
+    tempPasswordExpiresAt: { type: Date, default: null },
     // Login lock: five wrong passwords lock the account for 15 minutes, stored in the
     // database so a restart or a deploy cannot reset it.
     failedLogins: { type: Number, default: 0 },
