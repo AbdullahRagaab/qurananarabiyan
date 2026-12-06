@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import ThemeToggle from '../ThemeToggle';
 import NavMenu from '../NavMenu';
 import { findRecord, hadithUrl, loadMeta, loadRoot, loadSearch, normalizeAr } from '../hadith';
+import { Skeleton } from '../components/Loading';
 
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const arNum = (n) => String(n).replace(/\d/g, (d) => AR_DIGITS[d]);
@@ -62,7 +63,7 @@ function OfflineButton() {
     <div className="info-note">
       كل باب يُحفظ عند فتحه لأول مرة. وللأحاديث كاملة بدون إنترنت (حوالي 5 ميجا بعد الضغط) حمّلها مرة واحدة:{' '}
       <button className="btn small primary" onClick={go} disabled={state === 'busy'}>
-        {state === 'busy' ? `جاري التحميل ${done}/${total}` : 'تحميل الأحاديث كاملة للأوفلاين'}
+        {state === 'busy' ? `تنزيل ${done}/${total}` : 'تحميل الأحاديث كاملة للأوفلاين'}
       </button>
       {state === 'done' && <span className="success"> تم، الأحاديث جاهزة بدون إنترنت.</span>}
       {state === 'fail' && <span className="error"> فشل التحميل، حاول مرة أخرى وأنت متصل بالإنترنت.</span>}
@@ -122,7 +123,7 @@ function HadithIndex() {
   }, [query]);
 
   if (error) return <Shell><div className="error">تعذّر تحميل الأحاديث. افتح الصفحة مرة وأنت متصل بالإنترنت.</div></Shell>;
-  if (!meta) return <Shell><p className="muted">جارٍ التحميل...</p></Shell>;
+  if (!meta) return <Shell><Skeleton variant="list" rows={6} /></Shell>;
 
   const total = meta.roots.reduce((a, r) => a + r.count, 0);
 
@@ -187,7 +188,7 @@ function HadithRoot() {
   }, [data, cat]);
 
   if (error) return <Shell><div className="error">تعذّر تحميل هذا الباب. افتحه مرة وأنت متصل بالإنترنت.</div></Shell>;
-  if (!data) return <Shell><p className="muted">جارٍ التحميل...</p></Shell>;
+  if (!data) return <Shell><Skeleton variant="list" rows={6} /></Shell>;
 
   return (
     <Shell title={data.root.title}>
@@ -236,7 +237,7 @@ function HadithDetail() {
   }, [id]);
 
   if (error) return <Shell><div className="error">الحديث غير موجود.</div><Link to="/hadith">رجوع للأحاديث</Link></Shell>;
-  if (!rec) return <Shell><p className="muted">جارٍ التحميل...</p></Shell>;
+  if (!rec) return <Shell><Skeleton variant="text" rows={1} lines={5} /></Shell>;
 
   const x = rec.record;
   return (

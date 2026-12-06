@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { currentMonth, fmtMonth } from '../helpers';
+import { Skeleton } from './Loading';
 
 // Monthly report for parents: one ready message per student and a one-tap
 // WhatsApp link. Nothing is sent from here; the admin taps send himself.
@@ -70,7 +71,7 @@ export default function ParentReports() {
       </label>
       {error && <div className="error">{error}</div>}
       {msg && <div className="success">{msg}</div>}
-      {busy && <p className="muted">جارٍ التحميل...</p>}
+      {busy && <Skeleton variant="list" rows={4} />}
 
       {!busy && rows.length === 0 && <p className="muted">لا يوجد طلاب.</p>}
 

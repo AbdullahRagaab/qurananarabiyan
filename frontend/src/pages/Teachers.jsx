@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../store';
+import { Skeleton } from '../components/Loading';
 
 // Who teaches at the academy: photo, name and a short bio. Public page, no login needed.
 export default function Teachers() {
@@ -23,7 +24,7 @@ export default function Teachers() {
         <h1>المعلمون</h1>
         <p className="muted">معلّمو أكاديمية القرآن</p>
         {error && <div className="error">{error}</div>}
-        {loading && <p className="muted">جارٍ التحميل...</p>}
+        {loading && <Skeleton variant="list" rows={3} />}
         {!loading && !error && teachers.length === 0 && <p className="muted">لا يوجد معلمون مضافون بعد.</p>}
         <div className="teacher-cards">
           {teachers.map((t) => (

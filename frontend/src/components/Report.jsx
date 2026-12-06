@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { currentMonth, fmtDate, fmtMonth, fmtTime, methodAr, progressTypeAr, sessionStatusAr, subStatusAr } from '../helpers';
+import { Spinner } from './Loading';
 
 // Monthly report. If fixedStudentId is null, shows a student picker (teacher/admin).
 export default function Report({ fixedStudentId }) {
@@ -55,7 +56,7 @@ export default function Report({ fixedStudentId }) {
           </label>
         </div>
         {error && <div className="error">{error}</div>}
-        <button className="btn primary" disabled={busy}>{busy ? 'جارٍ التحميل...' : 'عرض التقرير'}</button>
+        <button className="btn primary" disabled={busy}>{busy ? <><Spinner small /> جارٍ التحميل...</> : 'عرض التقرير'}</button>
       </form>
 
       {report && (

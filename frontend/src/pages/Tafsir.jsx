@@ -2,6 +2,7 @@ import ThemeToggle from '../ThemeToggle';
 import NavMenu from '../NavMenu';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import Loading, { Skeleton } from '../components/Loading';
 
 // Quran text (Tanzil, same unmodified file the plain reader uses) with Tafsir al-Muyassar under each verse.
 // Tafsir files: one unmodified QuranEnc.com file per surah, cached by the service worker for offline use.
@@ -88,7 +89,7 @@ function OfflineButton() {
     <div className="info-note">
       يُحفظ التفسير لكل سورة عند فتحها لأول مرة. وإذا أردت التفسير كاملًا بدون إنترنت (حوالي 1 ميجا بعد الضغط، 4 ميجا بعد الفتح) فحمّله مرة واحدة:{' '}
       <button className="btn small primary" onClick={go} disabled={state === 'busy'}>
-        {state === 'busy' ? `جاري التحميل ${done}/114` : 'تحميل التفسير كامل للأوفلاين'}
+        {state === 'busy' ? `تنزيل ${done}/114` : 'تحميل التفسير كامل للأوفلاين'}
       </button>
       {state === 'done' && <span className="success"> تم، التفسير كامل جاهز بدون إنترنت.</span>}
       {state === 'fail' && <span className="error"> فشل التحميل، حاول مرة أخرى وأنت متصل بالإنترنت.</span>}
@@ -121,7 +122,7 @@ export default function Tafsir() {
   }, [data, q]);
 
   if (error) return <Shell><div className="error">تعذّر تحميل المصحف. افتح الصفحة مرة وأنت متصل بالإنترنت.</div></Shell>;
-  if (!data) return <Shell><p className="muted">جارٍ التحميل...</p></Shell>;
+  if (!data) return <Shell><Skeleton variant="list" rows={6} /></Shell>;
 
   if (!n) {
     return (
@@ -176,7 +177,7 @@ export default function Tafsir() {
               </button>
               {open[v.n] && (
                 <div className="tafsir-box">
-                  {t ? <p>{t.translation}</p> : <p className="muted">{tError ? 'غير متاح' : 'جارٍ التحميل...'}</p>}
+                  {t ? <p>{t.translation}</p> : <p className="muted">{tError ? 'غير متاح' : <Loading inline label="جارٍ تحميل التفسير..." />}</p>}
                   {t && t.footnotes ? <p className="muted">{t.footnotes}</p> : null}
                 </div>
               )}
