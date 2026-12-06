@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { useAuth } from './store';
 import { DESKTOP_LINKS, SectionIcon } from './components/Sections';
 
 // The seven sections sit as one centred group in the middle of the page's own green header.
@@ -7,10 +8,13 @@ import { DESKTOP_LINKS, SectionIcon } from './components/Sections';
 // same green bar, the wide screen keeps it on the header row. Same list, same icons everywhere.
 export default function NavMenu({ inline = false }) {
   const loc = useLocation();
+  const { user } = useAuth();
   if (!inline) return null;
+  // المعلمون is for signed-in users only: a guest never gets the link
+  const links = user ? DESKTOP_LINKS : DESKTOP_LINKS.filter((l) => l.to !== '/teachers');
   return (
     <nav className="qa-sections" aria-label="أقسام التطبيق">
-      {DESKTOP_LINKS.map((l) => (
+      {links.map((l) => (
         <Link
           key={l.to}
           to={l.to}

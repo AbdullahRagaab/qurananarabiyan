@@ -55,7 +55,8 @@ export default function BottomBar() {
   // guests: two Quran pages + two sections on the bar, everything else in المزيد
   const GUEST_BAR = ['/prayer', '/adhkar'];
   const barLinks = guest ? SECTION_LINKS.filter((l) => GUEST_BAR.includes(l.to)) : [];
-  const sheetLinks = SECTION_LINKS.filter((l) => !barLinks.includes(l));
+  // a guest has no teachers page: it is not in the sheet and has no route
+  const sheetLinks = SECTION_LINKS.filter((l) => !barLinks.includes(l) && !(guest && l.to === '/teachers'));
   const onPage = loc.pathname === '/home';
   const isQuran = loc.pathname === '/mushaf' || loc.pathname.startsWith('/mushaf/');
   const isTafsir = loc.pathname === '/tafsir' || loc.pathname.startsWith('/tafsir/');
