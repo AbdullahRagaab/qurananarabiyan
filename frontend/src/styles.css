@@ -570,7 +570,7 @@ table { display: block; overflow-x: auto; max-width: 100%; }
 /* ---------- mobile bottom bar ---------- */
 /* One fixed bar at the very bottom. Everything floating stacks above it, and the page
    reserves its height, so no icon and no line ever ends up underneath it. */
-:root { --nav-h: 64px; --sections-h: 56px; }
+:root { --nav-h: 64px; --more-h: 0px; }
 
 .bottom-nav { display: none; }
 
