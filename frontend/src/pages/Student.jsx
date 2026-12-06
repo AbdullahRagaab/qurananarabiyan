@@ -8,7 +8,6 @@ import Report from '../components/Report';
 import NotifyCard from '../components/NotifyCard';
 import Account from '../components/Account';
 import { compressImage, currentMonth, fmtDate, fmtMonth, methodAr, progressTypeAr, subStatusAr } from '../helpers';
-import { MonthField, DateTimeField } from '../components/DateFields';
 
 function Sessions() {
   const [sessions, setSessions] = useState([]);
@@ -138,7 +137,7 @@ function Subscription() {
         <h3>اشتراك جديد</h3>
         <div className="grid2">
           <label>شهر الاشتراك
-            <MonthField value={form.month} onChange={(v) => setForm({ ...form, month: v })} />
+            <input type="month" value={form.month} onChange={set('month')} required />
           </label>
           <label>الباقة
             {planNames.length ? (
@@ -163,7 +162,7 @@ function Subscription() {
             <input value={form.senderNumber} onChange={set('senderNumber')} dir="ltr" placeholder="01xxxxxxxxx" />
           </label>
           <label>وقت التحويل
-            <DateTimeField value={form.paidAt} allowEmpty onChange={(v) => setForm({ ...form, paidAt: v })} />
+            <input type="datetime-local" value={form.paidAt} onChange={set('paidAt')} />
           </label>
           <label>رقم العملية (اختياري)
             <input value={form.reference} onChange={set('reference')} dir="ltr" />
