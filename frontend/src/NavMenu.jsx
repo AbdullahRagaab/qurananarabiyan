@@ -6,6 +6,7 @@ import { Link, useLocation } from 'react-router-dom';
 const LINKS = [
   { to: '/reciters', label: 'القراء' },
   { to: '/teachers', label: 'المعلمون' },
+  { to: '/adhkar', label: 'الأذكار' },
   { to: '/hadith', label: 'الأحاديث' },
   { to: '/wird', label: 'ورد اليوم' },
   { to: '/prayer', label: 'المواقيت' },

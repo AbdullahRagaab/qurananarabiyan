@@ -742,3 +742,28 @@ body.qa-has-player { padding-bottom: calc(var(--player-h) + env(safe-area-inset-
 .quran-listen { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .quran-listen .muted { font-size: 11px; }
 .quran-surah .icon-btn { margin-inline-start: auto; }
+
+/* الأذكار */
+.adhkar-page { max-width: 720px; }
+.adhkar-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+.adhkar-tabs button {
+  flex: 1 1 0; padding: 9px 6px; border-radius: 12px;
+  border: 1px solid var(--border); background: var(--soft-bg); color: var(--text);
+  font-family: inherit; font-size: 14px; cursor: pointer;
+}
+.adhkar-tabs button.on { background: var(--soft-green); color: var(--soft-green-text); border-color: var(--stat-border); font-weight: 700; }
+.adhkar-head { display: flex; flex-direction: column; gap: 8px; }
+.adhkar-head-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.adhkar-item { display: flex; flex-direction: column; gap: 10px; }
+.adhkar-item.done { border-color: var(--stat-border); background: var(--soft-green); }
+.adhkar-text { margin: 0; font-size: 17px; line-height: 2; color: var(--text); }
+.adhkar-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.adhkar-tap {
+  min-width: 44px; height: 44px; padding: 0 12px;
+  border-radius: 22px; border: 0;
+  background: var(--green); color: #fff; font-family: inherit; font-size: 15px; font-weight: 700;
+  cursor: pointer;
+}
+[data-theme='dark'] .adhkar-tap { background: var(--green-light); color: #06210f; }
+.adhkar-done { color: var(--green); font-weight: 700; font-size: 14px; }
+[data-theme='dark'] .adhkar-done { color: var(--green-light); }
