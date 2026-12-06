@@ -941,3 +941,8 @@ input[type='month'] {
 .qa-sections a .ic { font-size: 17px; line-height: 1; display: flex; }
 .qa-sections a.on { color: #fff; font-weight: 700; border-bottom-color: var(--gold); }
 @media (max-width: 767px) { .qa-sections { display: none !important; } }
+/* wide screens: the group sits on the true centre of the header, the side items flow around it */
+@media (min-width: 1100px) {
+  .topbar { position: relative; }
+  .topbar .qa-sections { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); flex: none; max-width: calc(100% - 640px); }
+}
