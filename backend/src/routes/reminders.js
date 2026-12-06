@@ -3,6 +3,7 @@ import Session from '../models/Session.js';
 import ReminderLog from '../models/ReminderLog.js';
 import { authRequired } from '../middleware/auth.js';
 import { runReminderTick, minutesUntil } from '../services/reminders.js';
+import { runDailyDigest } from '../services/digest.js';
 
 const router = Router();
 
@@ -60,7 +61,11 @@ router.get('/upcoming', authRequired, async (req, res) => {
 // Sends the reminders for the window right now (button in the admin panel, or cron).
 router.post('/run', cronOrStaff, async (req, res) => {
   try {
-    const result = await runReminderTick({ hours: req.body?.hours, force: Boolean(req.body?.force) });
+    // The daily schedule sends {"digest":true}: one combined notification per student.
+    // Anything else keeps the older per-item behaviour for the admin buttons.
+    const result = req.body?.digest
+      ? await runDailyDigest({ force: Boolean(req.body?.force) })
+      : await runReminderTick({ hours: req.body?.hours, force: Boolean(req.body?.force) });
     res.json({ ok: true, ...result });
   } catch (e) {
     console.error('[reminders] manual run failed:', e.message);
