@@ -73,7 +73,7 @@ export default function Login() {
               {sending ? 'جارٍ الإرسال...' : 'اطلب كلمة مرور مؤقتة'}
             </button>
             {note && <p className="muted">{note}</p>}
-            <button type="button" className="btn ghost small" onClick={() => { setForgot(false); setNote(''); }}>رجوع</button>
+            <button type="button" className="btn small" onClick={() => { setForgot(false); setNote(''); }}>رجوع</button>
           </div>
         )}
         <p className="muted">طالب جديد؟ <Link to="/register">أنشئ حسابًا</Link> وانتظر موافقة الإدارة.</p>
