@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ThemeToggle from '../ThemeToggle';
-import NavMenu from '../NavMenu';
 import { CITIES, METHODS, PRAYER_LABELS, arNum, clock, prayerTimes } from '../prayer';
 
 const PLACE_KEY = 'qa_place';
@@ -104,7 +103,7 @@ export default function Prayer() {
   return (
     <div className="layout">
       <header className="topbar">
-        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">مواقيت الصلاة</div></div><NavMenu inline />
+        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">مواقيت الصلاة</div></div>
         <nav className="top-nav">
           <Link className="btn ghost" to="/">الرئيسية</Link>
         </nav>
