@@ -23,6 +23,12 @@ import Reciters from './pages/Reciters';
 import Adhkar from './pages/Adhkar';
 import MustChangePassword from './components/MustChangePassword';
 
+// المعلمون has no guest version: a guest who lands on the URL goes to the guest landing page.
+function SignedIn({ children }) {
+  const { user } = useAuth();
+  return user ? children : <Navigate to="/" replace />;
+}
+
 // A crash inside one screen must not leave a blank white page.
 class ErrorBoundary extends Component {
   constructor(props) {
@@ -154,7 +160,7 @@ export default function App() {
           <Route path="/reciters" element={<Reciters />} />
           <Route path="/reciters/:id" element={<Reciters />} />
           <Route path="/adhkar" element={<Adhkar />} />
-          <Route path="/teachers" element={<Teachers />} />
+          <Route path="/teachers" element={<SignedIn><Teachers /></SignedIn>} />
           <Route path="/" element={<Welcome />} />
           <Route path="/home" element={<Home />} />
           <Route path="*" element={<Navigate to="/" replace />} />
