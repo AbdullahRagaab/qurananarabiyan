@@ -729,6 +729,7 @@ body.qa-has-player { padding-bottom: calc(var(--player-h) + env(safe-area-inset-
   body.qa-has-player.qa-has-bottom-nav .install-bar {
     bottom: calc(var(--nav-h) + var(--more-h) + var(--player-h) + env(safe-area-inset-bottom, 0px));
   }
+}
 
 /* القراء */
 .reciters-page { max-width: 720px; }
