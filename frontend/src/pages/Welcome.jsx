@@ -1,11 +1,10 @@
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../store';
-import { useInstall } from '../install';
+import InstallRow from '../components/InstallRow';
 
 export default function Welcome() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const inst = useInstall();
   if (user) return <Navigate to="/home" replace />;
   return (
     <div className="center-screen">
@@ -21,12 +20,7 @@ export default function Welcome() {
           <strong>دخول كزائر</strong>
           <span>المصحف والتفسير والأحاديث، بدون حساب وبدون أي نظام الأكاديمية</span>
         </button>
-        {!inst.installed && inst.canPrompt && (
-          <button className="btn small" onClick={inst.install}>تثبيت التطبيق على الهاتف</button>
-        )}
-        {!inst.installed && !inst.canPrompt && inst.ios && (
-          <p className="muted small-note">للتثبيت على الآيفون: من سفاري اضغط زر المشاركة ثم "إضافة إلى الشاشة الرئيسية".</p>
-        )}
+        <InstallRow />
         <p className="muted small-note"><Link to="/register">طالب جديد؟ أنشئ حسابًا</Link></p>
         <p className="credits">القرآن: tanzil.net · التفسير الميسر: QuranEnc · الأدعية: حصن المسلم (<a href="https://github.com/asellam/HisnElMuslim" target="_blank" rel="noreferrer">HisnElMuslim</a>، MIT، <a href="/dua/LICENSE-HisnElMuslim.txt" target="_blank" rel="noreferrer">الترخيص</a>) · الأحاديث: <a href="https://hadeethenc.com" target="_blank" rel="noreferrer">HadeethEnc.com</a></p>
       </div>
