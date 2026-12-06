@@ -839,16 +839,15 @@ input[type='month'] {
 
 /* ---------- sign-in screens: login, register, forced password change ---------- */
 /* `.card` stretches to the page width for content screens, so the auth card sets its own size
-   here, after that rule. One centred card, and on a wide screen a panel with the academy name. */
+   here, after that rule: one card, 420px at most, centred on a plain background. */
 .auth-page {
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 56px;
-  padding: 32px 24px;
-  background: radial-gradient(900px 480px at 82% -10%, var(--soft-green), transparent 65%), var(--bg);
+  padding: 24px 16px;
+  background: var(--bg);
 }
 .auth-main { width: 100%; max-width: 420px; }
 .card.auth-card {
@@ -861,26 +860,4 @@ input[type='month'] {
 }
 .card.auth-card h1 { text-align: start; font-size: 24px; margin: 0; }
 .card.auth-card > p.muted:first-of-type { text-align: start; margin: 0; }
-.auth-panel { display: none; }
-@media (min-width: 900px) {
-  .auth-panel {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    width: 320px;
-    flex: none;
-    color: var(--heading);
-  }
-  .auth-panel-mark {
-    width: 56px; height: 56px; border-radius: 16px;
-    display: flex; align-items: center; justify-content: center;
-    background: var(--green); color: #fff; font-size: 26px; font-weight: 700;
-  }
-  .auth-panel h2 { margin: 0; font-size: 26px; color: var(--heading); }
-  .auth-panel p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.9; }
-}
-@media (max-width: 899px) {
-  .auth-page { padding: 16px; background: var(--bg); }
-}
-[data-theme='dark'] .auth-page { background: radial-gradient(900px 480px at 82% -10%, #14261c, transparent 65%), var(--bg); }
 [data-theme='dark'] .card.auth-card { box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4); }
