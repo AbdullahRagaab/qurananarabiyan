@@ -2,12 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../store';
 import { openTab, useNavState } from '../nav';
-import { SECTION_LINKS, SectionIcon } from './Sections';
 
 // Mobile-only bottom bar, the same on every screen a signed-in user can reach: the two
 // Quran pages, the three tabs this role uses most, and "المزيد" for everything else.
-// It is the last element on the page, so nothing floating (offline strip, install
-// banner, a player later) can sit on top of it - those stack above it (styles.css).
+// The seven extra sections are a permanent row of their own above this bar (SectionsRow).
 const ICONS = {
   'المصحف': '📖',
   'التفسير': '📗',
@@ -73,12 +71,6 @@ export default function BottomBar() {
                 <span className="ic">{ICONS[label] || '•'}</span>
                 <span>{label}</span>
               </button>
-            ))}
-            {SECTION_LINKS.map((s) => (
-              <Link key={s.to} className="sheet-item" to={s.to} onClick={() => setOpen(false)}>
-                <span className="ic"><SectionIcon name={s.icon} /></span>
-                <span>{s.label}</span>
-              </Link>
             ))}
           </div>
         </>

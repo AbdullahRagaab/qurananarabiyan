@@ -570,7 +570,7 @@ table { display: block; overflow-x: auto; max-width: 100%; }
 /* ---------- mobile bottom bar ---------- */
 /* One fixed bar at the very bottom. Everything floating stacks above it, and the page
    reserves its height, so no icon and no line ever ends up underneath it. */
-:root { --nav-h: 64px; --more-h: 54px; }
+:root { --nav-h: 64px; --sections-h: 56px; }
 
 .bottom-nav { display: none; }
 
@@ -631,7 +631,7 @@ table { display: block; overflow-x: auto; max-width: 100%; }
   .bottom-sheet {
     position: fixed;
     inset-inline: 8px;
-    bottom: calc(var(--nav-h) + var(--more-h) + 10px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--nav-h) + 10px + env(safe-area-inset-bottom, 0px));
     z-index: 66;
     background: var(--card);
     border: 1px solid var(--border);
@@ -668,11 +668,11 @@ table { display: block; overflow-x: auto; max-width: 100%; }
     position: fixed;
     inset-inline: 0;
     top: auto;
-    bottom: calc(var(--nav-h) + var(--more-h) + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
     z-index: 68;
   }
   body.qa-has-bottom-nav .install-bar {
-    bottom: calc(var(--nav-h) + var(--more-h) + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
     z-index: 68;
   }
 }
@@ -680,7 +680,7 @@ table { display: block; overflow-x: auto; max-width: 100%; }
 /* ---------- recitation audio ---------- */
 /* The player sits directly above the bottom bar (never over it) and the page reserves
    its height, the same rule the offline strip follows. */
-:root { --player-h: 66px; }
+:root { --player-h: 78px; }
 
 .player-bar {
   position: fixed;
@@ -716,37 +716,19 @@ table { display: block; overflow-x: auto; max-width: 100%; }
 body.qa-has-player { padding-bottom: calc(var(--player-h) + env(safe-area-inset-bottom, 0px)); }
 
 @media (max-width: 767px) {
-  /* The bottom of a phone screen stacks, from the bottom up: the app's own bar, the
-     permanent sections row, then the mini player. Each one is measured into the page
-     padding so nothing is hidden behind them. */
-  body.qa-has-bottom-nav .more-row { bottom: var(--nav-h); }
-  .player-bar { bottom: calc(var(--more-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: 6px; }
-  body.qa-has-bottom-nav .player-bar {
-    bottom: calc(var(--nav-h) + var(--more-h) + env(safe-area-inset-bottom, 0px));
-  }
-  /* With the mini player on screen the المزيد sheet opens above it, and the backdrop stays
-     under the player, so the player keeps its own clicks. */
+  /* The mini player sits on the app's own bar, and the المزيد sheet opens above it. */
+  .player-bar { bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: 6px; }
   body.qa-has-player .bottom-sheet {
-    bottom: calc(var(--nav-h) + var(--more-h) + var(--player-h) + 10px + env(safe-area-inset-bottom, 0px));
-    max-height: 42vh;
+    bottom: calc(var(--nav-h) + var(--player-h) + 10px + env(safe-area-inset-bottom, 0px));
+    max-height: 46vh;
   }
-  body.qa-has-sections {
-    padding-bottom: calc(var(--more-h) + env(safe-area-inset-bottom, 0px));
+  body.qa-has-player.qa-has-bottom-nav {
+    padding-bottom: calc(var(--nav-h) + var(--player-h) + env(safe-area-inset-bottom, 0px));
   }
-  body.qa-has-sections.qa-has-bottom-nav {
-    padding-bottom: calc(var(--nav-h) + var(--more-h) + env(safe-area-inset-bottom, 0px));
+  body.qa-has-player.qa-has-bottom-nav .offline-strip,
+  body.qa-has-player.qa-has-bottom-nav .install-bar {
+    bottom: calc(var(--nav-h) + var(--player-h) + env(safe-area-inset-bottom, 0px));
   }
-  body.qa-has-sections.qa-has-player {
-    padding-bottom: calc(var(--more-h) + var(--player-h) + env(safe-area-inset-bottom, 0px));
-  }
-  body.qa-has-sections.qa-has-player.qa-has-bottom-nav {
-    padding-bottom: calc(var(--nav-h) + var(--more-h) + var(--player-h) + env(safe-area-inset-bottom, 0px));
-  }
-  body.qa-has-sections.qa-has-player.qa-has-bottom-nav .offline-strip,
-  body.qa-has-sections.qa-has-player.qa-has-bottom-nav .install-bar {
-    bottom: calc(var(--nav-h) + var(--more-h) + var(--player-h) + env(safe-area-inset-bottom, 0px));
-  }
-}
 
 /* القراء */
 .reciters-page { max-width: 720px; }
@@ -943,38 +925,60 @@ input[type='month'] {
 
 /* Phone: the same shape as the app's own bottom bar - icon above label, one row, scrolls
    sideways if seven items do not fit, and the close button stays pinned at the edge. */
-.more-row {
+/* ---------- the seven sections: one bar, pinned at the top on every screen ---------- */
+/* It sits on the green header, so it reads as part of it. Every page header sticks right
+   under it and the page starts below both, so nothing is ever hidden behind it. */
+.sections-bar {
   position: fixed;
   inset-inline: 0;
-  bottom: 0;
-  z-index: 69;
+  top: 0;
+  z-index: 75;
+  background: var(--green);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.10);
+  padding: 0 4px;
+}
+.sections-bar-list {
   display: flex;
   align-items: stretch;
-  background: var(--card);
-  border-top: 1px solid var(--border);
-  box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.05);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  justify-content: center;
+  gap: 1px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
-.more-row-list { flex: 1 1 auto; min-width: 0; display: flex; overflow-x: auto; scrollbar-width: none; }
-.more-row-list::-webkit-scrollbar { display: none; }
-.more-row-list a {
+.sections-bar-list::-webkit-scrollbar { display: none; }
+.sections-bar-list a {
   flex: none;
-  min-width: 64px;
+  min-width: 52px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: 9px 6px;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font-size: 11px;
+  gap: 2px;
+  padding: 7px 4px;
+  border-bottom: 2px solid transparent;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 10.5px;
+  line-height: 1.1;
   text-decoration: none;
 }
-.more-row-list a .ic { font-size: 19px; line-height: 1; display: flex; color: inherit; }
-.more-row-list a .lbl { white-space: nowrap; }
-.more-row-list a.on { color: var(--green); font-weight: 700; }
+.sections-bar-list a .ic { font-size: 18px; line-height: 1; display: flex; }
+.sections-bar-list a .lbl { white-space: nowrap; }
+.sections-bar-list a.on { color: #fff; font-weight: 700; border-bottom-color: var(--gold); }
 
-[data-theme='dark'] .more-row-list a.on { color: var(--green-light); }
+body.qa-has-sections { padding-top: var(--sections-h); }
+body.qa-has-sections .topbar { top: var(--sections-h); }
+body.qa-has-sections .theme-toggle:not(.inline) { top: calc(var(--sections-h) + 10px); }
+
+@media (min-width: 768px) {
+  :root { --sections-h: 46px; }
+  .sections-bar-list a {
+    min-width: 0;
+    flex-direction: row;
+    gap: 7px;
+    padding: 10px 14px 8px;
+    font-size: 13px;
+  }
+  .sections-bar-list a .ic { font-size: 17px; }
+}
 
