@@ -4,6 +4,7 @@ import ThemeToggle from '../ThemeToggle';
 import NavMenu from '../NavMenu';
 import { CITIES, arNum, qiblaBearing } from '../prayer';
 import { loadPlace, savePlace } from './Prayer';
+import HomeTitle from '../components/HomeTitle';
 
 // The degree ring: a tick every 5°, a longer one every 30°, and the number at every 30°.
 // The dial itself does not turn (the needle does), so the numbers stay upright and readable.
@@ -90,7 +91,7 @@ export default function Qibla() {
   return (
     <div className="layout">
       <header className="topbar">
-        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">اتجاه القبلة</div></div><NavMenu inline />
+        <div className="brand-wrap"><ThemeToggle inline /><HomeTitle>اتجاه القبلة</HomeTitle></div><NavMenu inline />
         <nav className="top-nav">
           <Link className="btn ghost" to="/">الرئيسية</Link>
         </nav>

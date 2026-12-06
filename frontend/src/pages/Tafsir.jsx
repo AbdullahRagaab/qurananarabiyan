@@ -3,6 +3,7 @@ import NavMenu from '../NavMenu';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Loading, { Skeleton } from '../components/Loading';
+import HomeTitle from '../components/HomeTitle';
 
 // Quran text (Tanzil, same unmodified file the plain reader uses) with Tafsir al-Muyassar under each verse.
 // Tafsir files: one unmodified QuranEnc.com file per surah, cached by the service worker for offline use.
@@ -56,7 +57,7 @@ function Shell({ children }) {
   return (
     <div className="layout">
       <header className="topbar">
-        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">المصحف بالتفسير</div></div><NavMenu inline />
+        <div className="brand-wrap"><ThemeToggle inline /><HomeTitle>المصحف بالتفسير</HomeTitle></div><NavMenu inline />
         <div className="who">
           <Link className="btn ghost" to="/mushaf">المصحف</Link>
           <Link className="btn ghost" to="/">الرئيسية</Link>

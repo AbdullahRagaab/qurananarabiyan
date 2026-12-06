@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { defaultReciter, lastReciter, playSurah, toggle, usePlayer } from '../player';
 import { Skeleton } from '../components/Loading';
+import HomeTitle from '../components/HomeTitle';
 
 // Full Quran text (Tanzil Project, Uthmani). The file is an unmodified copy, cached by the
 // service worker so the reader works offline.
@@ -146,7 +147,7 @@ function Shell({ children }) {
   return (
     <div className="layout">
       <header className="topbar">
-        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">المصحف</div></div><NavMenu inline />
+        <div className="brand-wrap"><ThemeToggle inline /><HomeTitle>المصحف</HomeTitle></div><NavMenu inline />
         <div className="who"><Link className="btn ghost" to="/tafsir">المصحف بالتفسير</Link><Link className="btn ghost" to="/">الرئيسية</Link></div>
       </header>
       <main className="content">{children}</main>

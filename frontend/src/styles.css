@@ -976,3 +976,10 @@ input, select, textarea { min-height: 44px; }
 .empty-state { display: flex; flex-direction: column; gap: 6px; }
 .empty-state h3 { margin: 0; }
 .empty-state p { margin: 0; max-width: 60ch; }
+
+/* A phone header keeps the title, the theme toggle and خروج only. */
+a.brand { text-decoration: none; color: inherit; }
+@media (max-width: 767px) {
+  .topbar .top-nav,
+  .topbar .who a.btn { display: none !important; }
+}
