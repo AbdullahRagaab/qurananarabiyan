@@ -4,22 +4,22 @@ import User from '../models/User.js';
 import { authRequired, signToken } from '../middleware/auth.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 import { notifyUser } from '../services/notify.js';
-import { photoUrlOf } from '../services/photos.js';
+import { absolutePhotoUrl } from '../services/photos.js';
 
 const router = Router();
 
 // Adds the student's own teacher (name, photo, bio) so the app can show his teacher card.
-async function withTeacher(u) {
-  const out = publicUser(u);
+async function withTeacher(u, req) {
+  const out = publicUser(u, req);
   if (u && u.teacher) {
     const t = await User.findById(u.teacher).select('name photo bio').lean();
-    if (t) out.teacherInfo = { _id: t._id, name: t.name, photoUrl: photoUrlOf(t), bio: t.bio || '' };
+    if (t) out.teacherInfo = { _id: t._id, name: t.name, photoUrl: absolutePhotoUrl(req, t), bio: t.bio || '' };
   }
   return out;
 }
 
-function publicUser(u) {
-  return { id: u._id, name: u.name, email: u.email, role: u.role, phone: u.phone, teacher: u.teacher, photoUrl: photoUrlOf(u), bio: u.bio || '' };
+function publicUser(u, req) {
+  return { id: u._id, name: u.name, email: u.email, role: u.role, phone: u.phone, teacher: u.teacher, photoUrl: absolutePhotoUrl(req, u), bio: u.bio || '' };
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -102,14 +102,14 @@ router.post('/login', loginPerIp, loginPerAccount, async (req, res) => {
       user.lockUntil = null;
       await user.save();
     }
-    res.json({ token: signToken(user), user: await withTeacher(user) });
+    res.json({ token: signToken(user), user: await withTeacher(user, req) });
   } catch (e) {
     res.status(500).json({ message: 'حدث خطأ، حاول مرة أخرى' });
   }
 });
 
 router.get('/me', authRequired, async (req, res) => {
-  res.json({ user: await withTeacher(req.user) });
+  res.json({ user: await withTeacher(req.user, req) });
 });
 
 // The signed-in user changes their own password (needs the current one).

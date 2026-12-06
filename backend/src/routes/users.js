@@ -2,7 +2,7 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import User from '../models/User.js';
 import { authRequired, requireRole } from '../middleware/auth.js';
-import { photoUrlOf } from '../services/photos.js';
+import { photoUrlOf, absolutePhotoUrl } from '../services/photos.js';
 import { readImage } from '../services/image.js';
 import { uploadPhoto, cloudinaryConfigured } from '../services/cloudinary.js';
 
@@ -53,7 +53,7 @@ router.get('/', async (req, res) => {
     .populate('teacher', 'name')
     .sort({ createdAt: -1 })
     .lean();
-  res.json({ users: users.map((u) => ({ ...u, photo: undefined, photoUrl: photoUrlOf(u) })) });
+  res.json({ users: users.map((u) => ({ ...u, photo: undefined, photoUrl: absolutePhotoUrl(req, u) })) });
 });
 
 // Admin creates a teacher or student account.
@@ -111,7 +111,7 @@ router.post('/me/photo', requireRole('teacher', 'admin'), async (req, res) => {
     }
     user.photo = stored.photo;
     await user.save();
-    res.json({ photoUrl: photoUrlOf(user) });
+    res.json({ photoUrl: absolutePhotoUrl(req, user) });
   } catch (e) {
     res.status(500).json({ message: 'حدث خطأ' });
   }

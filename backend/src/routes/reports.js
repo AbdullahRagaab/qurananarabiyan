@@ -6,7 +6,7 @@ import User from '../models/User.js';
 import { authRequired, requireRole } from '../middleware/auth.js';
 import { monthAr } from '../helpers/labels.js';
 import { teacherOwnsStudent } from '../services/access.js';
-import { photoUrlOf } from '../services/photos.js';
+import { absolutePhotoUrl } from '../services/photos.js';
 
 const router = Router();
 router.use(authRequired);
@@ -25,7 +25,7 @@ router.get('/monthly', async (req, res) => {
     return res.status(403).json({ message: 'الطالب ده مش من طلابك' });
   }
   // The teacher's photo travels as a cached URL, not as bytes inside the report.
-  if (student.teacher) student.teacher.photo = photoUrlOf(student.teacher);
+  if (student.teacher) student.teacher.photo = absolutePhotoUrl(req, student.teacher);
 
   const [sessions, progress, subscription] = await Promise.all([
     Session.find({ date: { $regex: `^${month}` }, $or: [{ students: studentId }, { students: { $size: 0 } }] })
