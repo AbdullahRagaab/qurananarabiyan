@@ -27,7 +27,10 @@ export function fmtDateTime(v) {
   return d.toLocaleString('ar-EG', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 
-const MONTHS_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+export const MONTHS_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+
+// Years in the same numerals as the rest of the dates (ar-EG).
+const fmtYear = (y) => new Intl.NumberFormat('ar-EG', { useGrouping: false }).format(y);
 
 // "2026-12" -> "ديسمبر 2026" (a raw 2026-12 flips to 12-2026 in right-to-left text).
 export function fmtMonth(m) {
@@ -35,7 +38,7 @@ export function fmtMonth(m) {
   const hit = /^(\d{4})-(\d{2})$/.exec(v);
   if (!hit) return v;
   const idx = Number(hit[2]) - 1;
-  return `${MONTHS_AR[idx] || hit[2]} ${hit[1]}`;
+  return `${MONTHS_AR[idx] || hit[2]} ${fmtYear(hit[1])}`;
 }
 
 // Today's date on the device, as YYYY-MM-DD (the UTC version is yesterday for the first hours after midnight).
