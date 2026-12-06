@@ -409,8 +409,8 @@ try {
   check('teacher sets a profile photo', setPhoto.status === 200 && String(setPhoto.data.photoUrl || '').includes('/photo'), String(setPhoto.status));
   const meWithPhoto = await req('/api/auth/me', { token: teacherToken });
   const mePhotoUrl = meWithPhoto.data.user?.photoUrl || '';
-  check('own photo comes back on /me as a small URL', mePhotoUrl.includes('/photo') && !String(mePhotoUrl).startsWith('data:'), mePhotoUrl);
-  const photoRes = await fetch(BASE + mePhotoUrl);
+  check('own photo comes back on /me as an absolute small URL', /^https?:\/\//.test(mePhotoUrl) && mePhotoUrl.includes('/photo'), mePhotoUrl);
+  const photoRes = await fetch(mePhotoUrl.startsWith('http') ? mePhotoUrl : BASE + mePhotoUrl);
   check('the photo URL serves the image with a long cache', photoRes.status === 200 && /^image\/(png|jpeg|webp)/.test(photoRes.headers.get('content-type') || '') && /immutable/.test(photoRes.headers.get('cache-control') || ''), `${photoRes.status} ${photoRes.headers.get('content-type')} ${photoRes.headers.get('cache-control')}`);
   const teachersForStudent = await req('/api/users?role=teacher', { token: studentToken });
   const t1 = (teachersForStudent.data.users || []).find((u) => u.name === 'Teacher One');

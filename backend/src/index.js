@@ -18,7 +18,7 @@ import memorizationRoutes from './routes/memorization.js';
 import settingsRoutes from './routes/settings.js';
 import { initPush, pushConfigured, publicKey } from './config/push.js';
 import { cloudinaryConfigured } from './services/cloudinary.js';
-import { photoUrlOf } from './services/photos.js';
+import { absolutePhotoUrl } from './services/photos.js';
 import { getPlanPrices } from './services/settings.js';
 import { startReminderScheduler } from './services/reminders.js';
 
@@ -68,7 +68,7 @@ app.get('/api/teachers', async (req, res) => {
       // Test accounts are labelled TEST (or [تجربة]) and never show on the public page.
       teachers: teachers
         .filter((t) => !/TEST|تجرب/i.test(String(t.name || '')))
-        .map((t) => ({ _id: t._id, name: t.name, photoUrl: photoUrlOf(t), bio: t.bio || '' })),
+        .map((t) => ({ _id: t._id, name: t.name, photoUrl: absolutePhotoUrl(req, t), bio: t.bio || '' })),
     });
   } catch (e) {
     res.status(500).json({ message: 'حدث خطأ' });
