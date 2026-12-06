@@ -64,7 +64,7 @@ export default function Login() {
             <button type="button" className="btn ghost small" onClick={() => { setForgot(true); setNote(''); }}>نسيت كلمة السر</button>
           </p>
         ) : (
-          <div className="info-note">
+          <div className="info-note forgot-box">
             <p className="muted">اكتب بريدك الإلكتروني أو رقم تليفونك، والإدارة هتوصل لك بكلمة مرور مؤقتة على واتساب.</p>
             <label>البريد أو رقم التليفون
               <input value={identifier} onChange={(e) => setIdentifier(e.target.value)} dir="ltr" />
