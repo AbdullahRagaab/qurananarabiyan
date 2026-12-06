@@ -7,6 +7,8 @@ import SessionList from '../components/SessionList';
 import Report from '../components/Report';
 import NotifyCard from '../components/NotifyCard';
 import Account from '../components/Account';
+import { Link } from 'react-router-dom';
+import { openTab } from '../nav';
 import { compressImage, currentMonth, fmtDate, fmtMonth, methodAr, progressTypeAr, subStatusAr } from '../helpers';
 
 function Sessions() {
@@ -24,8 +26,15 @@ function Sessions() {
   if (error) return <div className="error">{error}</div>;
   if (locked) {
     return (
-      <div className="info-note">
-        تظهر الحصص وروابطها بعد تأكيد اشتراك الشهر الحالي. ارفع إثبات التحويل من تبويب الاشتراك، وبعد أن تؤكده الإدارة ستظهر الحصص هنا.
+      <div className="card empty-state">
+        <h3>لا توجد حصص بعد</h3>
+        <p className="muted">
+          تظهر الحصص وروابطها بعد تأكيد اشتراك الشهر الحالي. ارفع إثبات التحويل من تبويب الاشتراك، وبعد أن تؤكده الإدارة ستظهر الحصص هنا.
+        </p>
+        <div className="row-actions">
+          <button type="button" className="btn primary" onClick={() => openTab('الاشتراك')}>اذهب إلى الاشتراك</button>
+          <Link className="btn" to="/mushaf">افتح المصحف</Link>
+        </div>
       </div>
     );
   }

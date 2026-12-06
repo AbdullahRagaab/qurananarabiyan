@@ -2,12 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { currentMonth, fmtDateTime, fmtMonth, methodAr } from '../helpers';
 
-const fmt = (n) => Number(n || 0).toLocaleString('en-US');
+const fmt = (n) => Number(n || 0).toLocaleString('ar-EG');
 
 function monthOptions() {
   const out = [];
   const d = new Date();
-  for (let i = 0; i < 4; i++) {
+  for (let i = 3; i >= 0; i--) {
     const x = new Date(d.getFullYear(), d.getMonth() - i, 1);
     out.push(`${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`);
   }
@@ -57,7 +57,7 @@ export default function FeesOverview({ onChanged }) {
   return (
     <div className="card" data-testid="fees-overview">
       <h3>اشتراكات الشهر</h3>
-      <div className="chips">
+      <div className="chips months">
         {monthOptions().map((m) => (
           <button key={m} className={`chip ${month === m ? 'on' : ''}`} onClick={() => { setMonth(m); setMsg(''); }}>
             {fmtMonth(m)}

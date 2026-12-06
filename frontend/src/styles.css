@@ -213,7 +213,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--green-light
 .review-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .review-name { flex: 1; min-width: 120px; }
 
-.stats { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 10px 0; }
 .stat {
   background: var(--stat-bg);
   border: 1px solid var(--stat-border);
@@ -732,7 +732,7 @@ body.qa-has-player { padding-bottom: calc(var(--player-h) + env(safe-area-inset-
 }
 
 /* القراء */
-.reciters-page { max-width: 720px; }
+.reciters-page { max-width: 828px; width: 100%; margin-inline: auto; }
 .reciters-intro { font-size: 13px; margin: 0 0 10px; }
 .reciters-credit { font-size: 11px; line-height: 1.7; margin-top: 14px; }
 .reciters-credit a { color: inherit; }
@@ -765,7 +765,7 @@ body.qa-has-player { padding-bottom: calc(var(--player-h) + env(safe-area-inset-
 .quran-surah .icon-btn { margin-inline-start: auto; }
 
 /* الأذكار */
-.adhkar-page { max-width: 720px; }
+.adhkar-page { max-width: 828px; width: 100%; margin-inline: auto; }
 .adhkar-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
 .adhkar-tabs button {
   flex: 1 1 0; padding: 9px 6px; border-radius: 12px;
@@ -953,3 +953,25 @@ input[type='month'] {
   .topbar .top-nav .btn:not([href="/"]), .topbar .who .btn:not([href="/"]) { display: none; }
   .topbar .brand { order: 3; margin-inline-start: auto; }
 }
+
+/* ---------- audit fixes ---------- */
+.auth-card .btn.ghost { color: var(--green); border-color: var(--border); background: var(--soft-bg); }
+[data-theme='dark'] .auth-card .btn.ghost { color: var(--green-light); border-color: var(--border); background: var(--surface); }
+.auth-card a { color: var(--green); text-decoration: underline; display: inline-flex; align-items: center; min-height: 44px; }
+[data-theme='dark'] .auth-card a { color: var(--green-light); }
+.btn { min-height: 44px; }
+.btn.small { min-height: 44px; padding: 10px 14px; }
+.icon-btn { width: 44px; height: 44px; }
+.theme-toggle.inline { width: 44px; height: 44px; }
+input, select, textarea { min-height: 44px; }
+.chip { min-height: 44px; padding: 10px 16px; }
+[data-theme='dark'] .bottom-nav button,
+[data-theme='dark'] .bottom-nav a { color: #b9c4bc; }
+[data-theme='dark'] .bottom-nav button .ic,
+[data-theme='dark'] .bottom-nav a .ic { filter: grayscale(1) opacity(0.9); }
+.chips.months { flex-direction: row; flex-wrap: wrap; }
+
+.row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+.empty-state { display: flex; flex-direction: column; gap: 6px; }
+.empty-state h3 { margin: 0; }
+.empty-state p { margin: 0; max-width: 60ch; }
