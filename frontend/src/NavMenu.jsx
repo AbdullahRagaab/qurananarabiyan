@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
-// The extra sections: on a wide screen they are a visible tab strip, on a phone they come up
-// as a bottom sheet that closes on the X, the dimmed backdrop, a swipe down or the back button.
+// The extra sections: a bar of its own under the header on a wide screen, and on a phone one
+// horizontal row at the bottom (like the app's own bar) that closes on the X, an item, a swipe
+// down or the phone back button.
 const LINKS = [
   { to: '/reciters', label: 'القراء', ic: '🎧' },
   { to: '/teachers', label: 'المعلمون', ic: '👥' },
@@ -55,14 +56,36 @@ export default function NavMenu({ inline = false }) {
   }
 
   if (!phone) {
+    // Inside a page header the seven items get their own full-width bar under the green row.
+    if (inline) {
+      return (
+        <nav className="more-tabs inline" aria-label="أقسام التطبيق">
+          {LINKS.map((l) => (
+            <Link key={l.to} to={l.to} className={loc.pathname === l.to ? 'on' : ''} aria-current={loc.pathname === l.to ? 'page' : undefined}>
+              <span className="ic">{l.ic}</span><span className="lbl">{l.label}</span>
+            </Link>
+          ))}
+        </nav>
+      );
+    }
     return (
-      <nav className={inline ? 'more-tabs inline' : 'more-tabs'} aria-label="أقسام التطبيق">
-        {LINKS.map((l) => (
-          <Link key={l.to} to={l.to} className={loc.pathname === l.to ? 'on' : ''} aria-current={loc.pathname === l.to ? 'page' : undefined}>
-            <span className="ic">{l.ic}</span>{l.label}
-          </Link>
-        ))}
-      </nav>
+      <div className="nav-menu">
+        <button type="button" className="nav-menu-btn" aria-label={open ? 'إغلاق القائمة' : 'المزيد'} aria-expanded={open} onClick={() => (open ? shut() : openSheet())}>
+          {open ? '✕' : '☰'}
+        </button>
+        {open && (
+          <>
+            <div className="nav-menu-backdrop" onClick={shut} />
+            <nav className="nav-menu-panel" aria-label="أقسام التطبيق">
+              {LINKS.map((l) => (
+                <Link key={l.to} to={l.to} onClick={() => { pushed.current = false; setOpen(false); }}>
+                  <span className="ic">{l.ic}</span> {l.label}
+                </Link>
+              ))}
+            </nav>
+          </>
+        )}
+      </div>
     );
   }
 
@@ -79,20 +102,15 @@ export default function NavMenu({ inline = false }) {
       </button>
       {open && (
         <>
-          <div className="more-sheet-backdrop" onClick={shut} />
-          <nav
-            className="more-sheet"
+          <div className="more-row-backdrop" onClick={shut} />
+          <div
+            className="more-row"
             role="dialog"
             aria-label="المزيد"
             onTouchStart={(e) => { startY.current = e.touches[0].clientY; }}
             onTouchEnd={(e) => { if (e.changedTouches[0].clientY - startY.current > 60) shut(); }}
           >
-            <div className="more-grab" aria-hidden="true" />
-            <div className="more-head">
-              <span>المزيد</span>
-              <button type="button" onClick={shut} aria-label="إغلاق">✕</button>
-            </div>
-            <div className="more-list">
+            <nav className="more-row-list" aria-label="أقسام التطبيق">
               {LINKS.map((l) => (
                 <Link
                   key={l.to}
@@ -100,11 +118,13 @@ export default function NavMenu({ inline = false }) {
                   className={loc.pathname === l.to ? 'on' : ''}
                   onClick={() => { pushed.current = false; setOpen(false); }}
                 >
-                  <span className="ic">{l.ic}</span>{l.label}
+                  <span className="ic">{l.ic}</span>
+                  <span className="lbl">{l.label}</span>
                 </Link>
               ))}
-            </div>
-          </nav>
+            </nav>
+            <button type="button" className="more-row-x" onClick={shut} aria-label="إغلاق">✕</button>
+          </div>
         </>
       )}
     </div>
