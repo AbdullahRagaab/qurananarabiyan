@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
-import { currentMonth, fmtDateTime, fmtMonth, methodAr } from '../helpers';
+import { arDigits, currentMonth, fmtDateTime, fmtMonth, methodAr } from '../helpers';
 
 const fmt = (n) => Number(n || 0).toLocaleString('ar-EG');
 
@@ -66,9 +66,9 @@ export default function FeesOverview({ onChanged }) {
       </div>
 
       <div className="stats">
-        <div className="stat"><b>{totals.paid}</b><span>دفعوا</span></div>
-        <div className="stat"><b>{totals.pending}</b><span>تحت المراجعة</span></div>
-        <div className="stat"><b style={totals.unpaid ? { color: 'var(--gold)' } : undefined}>{totals.unpaid}</b><span>لم يدفعوا</span></div>
+        <div className="stat"><b>{arDigits(totals.paid)}</b><span>دفعوا</span></div>
+        <div className="stat"><b>{arDigits(totals.pending)}</b><span>تحت المراجعة</span></div>
+        <div className="stat"><b style={totals.unpaid ? { color: 'var(--gold)' } : undefined}>{arDigits(totals.unpaid)}</b><span>لم يدفعوا</span></div>
       </div>
       <p className="muted">
         المحصّل {fmt(totals.revenue)} جنيه

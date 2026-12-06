@@ -13,7 +13,7 @@ import FeesOverview from '../components/FeesOverview';
 import NotifyCard from '../components/NotifyCard';
 import PhotoCrop from '../components/PhotoCrop';
 import Account from '../components/Account';
-import { fmtDate, fmtDateTime, fmtMonth, fmtTime, methodAr, subStatusAr } from '../helpers';
+import { arDigits, fmtDate, fmtDateTime, fmtMonth, fmtTime, methodAr, subStatusAr } from '../helpers';
 import { Skeleton } from '../components/Loading';
 
 function PlanPrices({ prices, onSaved }) {
@@ -511,7 +511,7 @@ function Registrations({ onChange }) {
 function Stat({ label, value, tone }) {
   return (
     <div className="stat" style={tone ? { borderColor: tone } : undefined}>
-      <b>{value}</b>
+      <b>{typeof value === 'number' ? arDigits(value) : value}</b>
       <span>{label}</span>
     </div>
   );
