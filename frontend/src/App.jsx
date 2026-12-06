@@ -20,6 +20,7 @@ import Prayer from './pages/Prayer';
 import Qibla from './pages/Qibla';
 import Wird, { WirdCard } from './pages/Wird';
 import Reciters from './pages/Reciters';
+import Adhkar from './pages/Adhkar';
 
 // A crash inside one screen must not leave a blank white page.
 class ErrorBoundary extends Component {
@@ -148,6 +149,7 @@ export default function App() {
           <Route path="/wird" element={<Wird />} />
           <Route path="/reciters" element={<Reciters />} />
           <Route path="/reciters/:id" element={<Reciters />} />
+          <Route path="/adhkar" element={<Adhkar />} />
           <Route path="/teachers" element={<Teachers />} />
           <Route path="/" element={<Welcome />} />
           <Route path="/home" element={<Home />} />

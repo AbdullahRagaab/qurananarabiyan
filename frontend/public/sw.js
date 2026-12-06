@@ -1,6 +1,6 @@
 /* Service worker: offline Quran reader + app shell cache, and push notifications. */
 const CACHE = 'qa-v3';
-const QURAN_FILES = ['/quran/quran-uthmani.txt', '/quran/surahs.json', '/quran/pages.json', '/dua/duas-v2.json'];
+const QURAN_FILES = ['/quran/quran-uthmani.txt', '/quran/surahs.json', '/quran/pages.json', '/dua/duas-v2.json', '/adhkar/v1.json'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(QURAN_FILES)).catch(() => {}).then(() => self.skipWaiting()));
@@ -28,7 +28,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return; // never touch the API or other sites
 
   // Quran text and built assets never change for a given URL: cache first.
-  if (url.pathname.startsWith('/quran/') || url.pathname.startsWith('/dua/') || url.pathname.startsWith('/tafsir/muyassar/') || url.pathname.startsWith('/hadith/v1/') || url.pathname.startsWith('/assets/')) {
+  if (url.pathname.startsWith('/quran/') || url.pathname.startsWith('/adhkar/') || url.pathname.startsWith('/dua/') || url.pathname.startsWith('/tafsir/muyassar/') || url.pathname.startsWith('/hadith/v1/') || url.pathname.startsWith('/assets/')) {
     event.respondWith(
       caches.match(req).then((hit) => hit || net(req).then((res) => {
         if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }

@@ -34,6 +34,7 @@ const PINNED = {
 
 const SECTIONS = [
   { to: '/reciters', label: 'القراء', ic: '🎧' },
+  { to: '/adhkar', label: 'الأذكار', ic: '📿' },
   { to: '/hadith', label: 'الأحاديث', ic: '📜' },
   { to: '/prayer', label: 'المواقيت', ic: '🕐' },
   { to: '/qibla', label: 'القبلة', ic: '🧭' },
