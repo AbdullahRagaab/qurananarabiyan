@@ -33,12 +33,12 @@ const PINNED = {
 };
 
 const SECTIONS = [
-  { to: '/reciters', label: 'القراء' },
-  { to: '/hadith', label: 'الأحاديث' },
-  { to: '/prayer', label: 'المواقيت' },
-  { to: '/qibla', label: 'القبلة' },
-  { to: '/wird', label: 'ورد اليوم' },
-  { to: '/teachers', label: 'المعلمون' },
+  { to: '/reciters', label: 'القراء', ic: '🎧' },
+  { to: '/hadith', label: 'الأحاديث', ic: '📜' },
+  { to: '/prayer', label: 'المواقيت', ic: '🕐' },
+  { to: '/qibla', label: 'القبلة', ic: '🧭' },
+  { to: '/wird', label: 'ورد اليوم', ic: '🌿' },
+  { to: '/teachers', label: 'المعلمون', ic: '👨‍🏫' },
 ];
 
 export default function BottomBar() {
@@ -84,7 +84,7 @@ export default function BottomBar() {
             ))}
             {SECTIONS.map((s) => (
               <Link key={s.to} className="sheet-item" to={s.to} onClick={() => setOpen(false)}>
-                <span className="ic">↗</span>
+                <span className="ic">{s.ic}</span>
                 <span>{s.label}</span>
               </Link>
             ))}
