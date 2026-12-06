@@ -127,7 +127,8 @@ export default function App() {
   if (user && user.mustChangePassword) return <MustChangePassword />;
   return (
     <>
-      {['/', '/login', '/register'].includes(loc.pathname) && (
+      {/* Only the landing page carries the theme toggle and the menu; the sign-in screens have no app navigation. */}
+      {loc.pathname === '/' && (
         <>
           <ThemeToggle />
           <NavMenu />
