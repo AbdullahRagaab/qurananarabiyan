@@ -65,7 +65,7 @@ export default function Adhkar() {
   return (
     <div className="layout">
       <header className="topbar">
-        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">الأذكار</div><NavMenu inline /></div>
+        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">الأذكار</div></div><NavMenu inline />
         <nav className="top-nav">
           <Link className="btn ghost" to="/wird">ورد اليوم</Link>
           <Link className="btn ghost" to="/">الرئيسية</Link>

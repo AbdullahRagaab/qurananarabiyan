@@ -146,7 +146,7 @@ function Shell({ children }) {
   return (
     <div className="layout">
       <header className="topbar">
-        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">المصحف</div><NavMenu inline /></div>
+        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">المصحف</div></div><NavMenu inline />
         <div className="who"><Link className="btn ghost" to="/tafsir">المصحف بالتفسير</Link><Link className="btn ghost" to="/">الرئيسية</Link></div>
       </header>
       <main className="content">{children}</main>

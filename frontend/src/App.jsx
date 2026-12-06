@@ -91,7 +91,7 @@ function Home() {
     <div className="layout">
       <header className="topbar">
         <div className="top-row">
-          <div className="brand-wrap"><ThemeToggle inline /><div className="brand">قرآناً عربياً</div><NavMenu inline /></div>
+          <div className="brand-wrap"><ThemeToggle inline /><div className="brand">قرآناً عربياً</div></div><NavMenu inline />
           <div className="who">
             <button
               className="who-btn"
