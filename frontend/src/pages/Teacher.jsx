@@ -10,6 +10,7 @@ import NotifyCard from '../components/NotifyCard';
 import Account from '../components/Account';
 import Memorization, { useSurahs } from '../components/Memorization';
 import { progressTypeAr, todayLocal } from '../helpers';
+import { DateField } from '../components/DateFields';
 
 function MySessions() {
   const [sessions, setSessions] = useState([]);
@@ -173,7 +174,7 @@ function Students() {
           <h3>تقرير حصة {target.name}</h3>
           <div className="grid2">
             <label>التاريخ
-              <input type="date" value={form.date} onChange={set('date')} required />
+              <DateField value={form.date} onChange={(v) => setForm({ ...form, date: v })} />
             </label>
             <label>النوع
               <select value={form.type} onChange={set('type')}>

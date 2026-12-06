@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { currentMonth, fmtMonth } from '../helpers';
 import { Skeleton } from './Loading';
+import { MonthField } from './DateFields';
 
 // Monthly report for parents: one ready message per student and a one-tap
 // WhatsApp link. Nothing is sent from here; the admin taps send himself.
@@ -67,7 +68,7 @@ export default function ParentReports() {
         اختر الشهر، وبعدين اضغط "واتساب" جنب أي طالب. الرسالة بتفتح جاهزة في واتساب وأنت اللي بتبعت.
       </p>
       <label>الشهر
-        <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
+        <MonthField value={month} onChange={setMonth} />
       </label>
       {error && <div className="error">{error}</div>}
       {msg && <div className="success">{msg}</div>}
