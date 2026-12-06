@@ -22,7 +22,6 @@ import Wird, { WirdCard } from './pages/Wird';
 import Reciters from './pages/Reciters';
 import Adhkar from './pages/Adhkar';
 import MustChangePassword from './components/MustChangePassword';
-import HomeTitle from './components/HomeTitle';
 
 // المعلمون has no guest version: a guest who lands on the URL goes to the guest landing page.
 function SignedIn({ children }) {
@@ -97,7 +96,7 @@ function Home() {
     <div className="layout">
       <header className="topbar">
         <div className="top-row">
-          <div className="brand-wrap"><ThemeToggle inline /><HomeTitle>قرآناً عربياً</HomeTitle></div>
+          <div className="brand-wrap"><ThemeToggle inline /><div className="brand">قرآناً عربياً</div></div>
           <div className="who">
             <button
               className="who-btn"

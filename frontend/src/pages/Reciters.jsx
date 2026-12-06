@@ -7,7 +7,6 @@ import {
   clearReciter, downloadSurah, fileUrl, listOf, loadReciters, mb, playSurah, removeSaved, savedUrls, toggle, usePlayer,
 } from '../player';
 import { Skeleton } from '../components/Loading';
-import HomeTitle from '../components/HomeTitle';
 
 // A short, ordered list of the names people look for first; the rest stay one search away.
 const FAMOUS = [
@@ -48,7 +47,7 @@ function Shell({ title, children }) {
   return (
     <div className="layout">
       <header className="topbar">
-        <div className="brand-wrap"><ThemeToggle inline /><HomeTitle>{title}</HomeTitle></div><NavMenu inline />
+        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">{title}</div></div><NavMenu inline />
         <div className="who"><Link className="btn ghost" to="/">الرئيسية</Link></div>
       </header>
       <main className="content">{children}</main>
