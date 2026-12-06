@@ -614,6 +614,7 @@ table { display: block; overflow-x: auto; max-width: 100%; }
     font-size: 11px;
     line-height: 1.1;
     padding: 3px 1px;
+    min-height: 44px;
     cursor: pointer;
   }
   .bottom-nav a { text-decoration: none; }
