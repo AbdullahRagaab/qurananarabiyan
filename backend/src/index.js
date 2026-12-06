@@ -16,6 +16,7 @@ import reminderRoutes from './routes/reminders.js';
 import backupRoutes from './routes/backup.js';
 import memorizationRoutes from './routes/memorization.js';
 import settingsRoutes from './routes/settings.js';
+import passwordResetRoutes from './routes/passwordResets.js';
 import { initPush, pushConfigured, publicKey } from './config/push.js';
 import { cloudinaryConfigured } from './services/cloudinary.js';
 import { absolutePhotoUrl } from './services/photos.js';
@@ -87,6 +88,7 @@ app.use('/api/backup', backupRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/memorization', memorizationRoutes);
 app.use('/api/settings', settingsRoutes);
+app.use('/api/password-resets', passwordResetRoutes);
 
 app.use((req, res) => res.status(404).json({ message: 'المسار غير موجود' }));
 

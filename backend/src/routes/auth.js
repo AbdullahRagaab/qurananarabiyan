@@ -5,6 +5,7 @@ import { authRequired, signToken } from '../middleware/auth.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 import { notifyUser } from '../services/notify.js';
 import { absolutePhotoUrl } from '../services/photos.js';
+import PasswordReset from '../models/PasswordReset.js';
 
 const router = Router();
 
@@ -19,7 +20,7 @@ async function withTeacher(u, req) {
 }
 
 function publicUser(u, req) {
-  return { id: u._id, name: u.name, email: u.email, role: u.role, phone: u.phone, teacher: u.teacher, photoUrl: absolutePhotoUrl(req, u), bio: u.bio || '' };
+  return { id: u._id, name: u.name, email: u.email, role: u.role, phone: u.phone, teacher: u.teacher, photoUrl: absolutePhotoUrl(req, u), bio: u.bio || '', mustChangePassword: !!u.mustChangePassword };
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -112,18 +113,64 @@ router.get('/me', authRequired, async (req, res) => {
   res.json({ user: await withTeacher(req.user, req) });
 });
 
+// "I forgot my password": the answer is always the same, so it never reveals whether
+// an account exists. A real request shows up in the admin panel.
+const resetPerIp = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 6,
+  key: (r) => `reset:${r.ip}`,
+  message: 'طلبات كثيرة من نفس الجهاز، جرّب بعد ساعة',
+});
+const RESET_ANSWER = 'لو الحساب موجود عندنا، الإدارة هتوصل لك بكلمة مرور مؤقتة على واتساب.';
+
+router.post('/reset-request', resetPerIp, async (req, res) => {
+  try {
+    const identifier = String((req.body || {}).identifier || '').trim();
+    if (!identifier) return res.status(400).json({ message: 'اكتب بريدك الإلكتروني أو رقم تليفونك' });
+    const digits = identifier.replace(/[^0-9]/g, '');
+    const or = [{ email: identifier.toLowerCase() }];
+    if (digits.length >= 8) or.push({ phone: identifier }, { phone: digits });
+    const user = await User.findOne({ $or: or }).select('_id name');
+    if (user) {
+      const open = await PasswordReset.findOne({ user: user._id, status: 'pending' });
+      if (!open) {
+        await PasswordReset.create({ user: user._id, identifier });
+        // Tell the admins quietly: never blocks and never changes the answer.
+        try {
+          const admins = await User.find({ role: 'admin', active: true });
+          for (const a of admins) {
+            await notifyUser(a, {
+              title: 'طلب كلمة سر جديد',
+              body: 'فيه حد نسي كلمة السر وبيستنى منك كلمة مؤقتة. افتح "كلمات السر" في لوحة الإدارة.',
+              url: '/',
+              tag: 'password-reset',
+            });
+          }
+        } catch (e) {
+          console.error('[reset] admin notify failed:', e.message);
+        }
+      }
+    }
+    res.json({ message: RESET_ANSWER });
+  } catch (e) {
+    res.json({ message: RESET_ANSWER });
+  }
+});
+
 // The signed-in user changes their own password (needs the current one).
 const passwordPerUser = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, key: (r) => `pwd:${r.user?._id || r.ip}` });
 router.post('/password', authRequired, passwordPerUser, async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body || {};
-    if (!currentPassword || !newPassword) {
+    // With a temporary password the session itself is the proof, so only the new one is needed.
+    const temporary = !!req.user.mustChangePassword;
+    if (!newPassword || (!currentPassword && !temporary)) {
       return res.status(400).json({ message: 'كلمة المرور الحالية والجديدة مطلوبتان' });
     }
     if (String(newPassword).length < 6) {
       return res.status(400).json({ message: 'يجب أن تكون كلمة المرور الجديدة 6 أحرف على الأقل' });
     }
-    if (String(newPassword) === String(currentPassword)) {
+    if (currentPassword && String(newPassword) === String(currentPassword)) {
       return res.status(400).json({ message: 'كلمة المرور الجديدة مثل القديمة' });
     }
     if (req.user.role === 'admin' && String(newPassword).length < ADMIN_PASSWORD_MIN) {
@@ -131,9 +178,12 @@ router.post('/password', authRequired, passwordPerUser, async (req, res) => {
     }
     const me = await User.findById(req.user._id);
     if (!me) return res.status(401).json({ message: 'جلسة غير صالحة، سجّل الدخول من جديد' });
-    const ok = await bcrypt.compare(String(currentPassword), me.passwordHash);
-    if (!ok) return res.status(400).json({ message: 'كلمة المرور الحالية غير صحيحة' });
+    if (!temporary) {
+      const ok = await bcrypt.compare(String(currentPassword), me.passwordHash);
+      if (!ok) return res.status(400).json({ message: 'كلمة المرور الحالية غير صحيحة' });
+    }
     me.passwordHash = await bcrypt.hash(String(newPassword), 10);
+    me.mustChangePassword = false;
     // Every other device is signed out; this session gets a fresh token.
     me.tokenVersion = (me.tokenVersion || 0) + 1;
     await me.save();

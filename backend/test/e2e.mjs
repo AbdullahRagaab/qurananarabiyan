@@ -460,6 +460,60 @@ try {
   const locked = await req('/api/auth/login', { method: 'POST', body: { email: 'lockme@test.local', password: 'pass1234' } });
   check('five wrong passwords lock the account', attempts.slice(0, 4).every((c) => c === 401) && attempts[4] === 403 && locked.status === 403 && locked.data.code === 'locked', `${attempts.join(',')} then ${locked.status}`);
 
+  // ---- Forgot password: request, admin queue, temporary password, forced change ----
+  await req('/api/users', { method: 'POST', token: adminToken, body: { name: 'TEST نسي كلمة السر', email: 'resetme@test.local', password: 'pass1234', role: 'student', phone: '01099998888' } });
+  const prResetMeLogin = await req('/api/auth/login', { method: 'POST', body: { email: 'resetme@test.local', password: 'pass1234' } });
+
+  const prUnknownAsk = await req('/api/auth/reset-request', { method: 'POST', body: { identifier: 'nobody@test.local' } });
+  const prRealAsk = await req('/api/auth/reset-request', { method: 'POST', body: { identifier: 'resetme@test.local' } });
+  check('forgot-password answers the same for a real and an unknown account', prUnknownAsk.status === 200 && prRealAsk.status === 200 && prUnknownAsk.data.message === prRealAsk.data.message && /الإدارة/.test(prRealAsk.data.message || ''), JSON.stringify([prUnknownAsk.status, prRealAsk.status, prRealAsk.data.message]));
+  const prAskByPhone = await req('/api/auth/reset-request', { method: 'POST', body: { identifier: '01099998888' } });
+  check('a request can also be made with the phone number', prAskByPhone.status === 200 && prAskByPhone.data.message === prRealAsk.data.message, String(prAskByPhone.status));
+
+  const prNotAdmin = await req('/api/password-resets', { token: teacherToken });
+  check('only an admin sees the password queue', prNotAdmin.status === 403, String(prNotAdmin.status));
+  const prQueue = await req('/api/password-resets', { token: adminToken });
+  const prRows = prQueue.data.requests || [];
+  const prMine = prRows.filter((r) => r.user && r.user.email === 'resetme@test.local');
+  check('the request shows up for the admin with the person details', prQueue.status === 200 && prMine.length === 1 && prMine[0].user.name === 'TEST نسي كلمة السر' && prMine[0].user.role === 'student' && !!prMine[0].createdAt, JSON.stringify({ status: prQueue.status, count: prMine.length, name: prMine[0] && prMine[0].user.name }));
+  check('an unknown account leaves no request behind', !prRows.some((r) => r.identifier === 'nobody@test.local'), '');
+
+  const prApprove = await req(`/api/password-resets/${prMine[0]._id}/approve`, { method: 'POST', token: adminToken });
+  const prTemp = prApprove.data.tempPassword;
+  check('approving gives a temporary password once', prApprove.status === 200 && /^[a-z2-9]{5}-[a-z2-9]{5}$/.test(prTemp || '') && !!prApprove.data.handledAt, JSON.stringify({ status: prApprove.status, hasTemp: !!prTemp }));
+  const prApproveAgain = await req(`/api/password-resets/${prMine[0]._id}/approve`, { method: 'POST', token: adminToken });
+  check('the same request cannot be approved twice', prApproveAgain.status === 404, String(prApproveAgain.status));
+  const prQueue2 = await req('/api/password-resets', { token: adminToken });
+  check('an approved request leaves the queue', !(prQueue2.data.requests || []).some((r) => r._id === prMine[0]._id), '');
+
+  const prTempLogin = await req('/api/auth/login', { method: 'POST', body: { email: 'resetme@test.local', password: prTemp } });
+  check('the temporary password logs in and is flagged for change', prTempLogin.status === 200 && prTempLogin.data.user.mustChangePassword === true, JSON.stringify({ status: prTempLogin.status, flag: prTempLogin.data.user && prTempLogin.data.user.mustChangePassword }));
+  const prBlocked = await req('/api/sessions', { token: prTempLogin.data.token });
+  check('nothing else opens until the password is changed', prBlocked.status === 403 && prBlocked.data.code === 'password_change_required', `${prBlocked.status} ${prBlocked.data.code}`);
+  const prDeadSession = await req('/api/sessions', { token: prResetMeLogin.data.token });
+  check('the old session dies when a temporary password is issued', prDeadSession.status === 401, String(prDeadSession.status));
+  const prChange = await req('/api/auth/password', { method: 'POST', token: prTempLogin.data.token, body: { newPassword: 'resetpass77' } });
+  check('the temporary password is replaced without asking for the old one', prChange.status === 200 && !!prChange.data.token, String(prChange.status));
+  const prAfterChange = await req('/api/sessions', { token: prChange.data.token });
+  check('after the change the app works normally', prAfterChange.status === 200, String(prAfterChange.status));
+  const prTempDead = await req('/api/auth/login', { method: 'POST', body: { email: 'resetme@test.local', password: prTemp } });
+  check('the temporary password stops working after the change', prTempDead.status === 401, String(prTempDead.status));
+
+  // ---- Dismissing a request leaves the account alone ----
+  await req('/api/users', { method: 'POST', token: adminToken, body: { name: 'TEST طلب ملغي', email: 'dismissme@test.local', password: 'pass1234', role: 'student' } });
+  await req('/api/auth/reset-request', { method: 'POST', body: { identifier: 'dismissme@test.local' } });
+  const prQueue3 = await req('/api/password-resets', { token: adminToken });
+  const prDRow = (prQueue3.data.requests || []).find((r) => r.user && r.user.email === 'dismissme@test.local');
+  const prDismiss = await req(`/api/password-resets/${prDRow._id}/dismiss`, { method: 'POST', token: adminToken });
+  const prQueue4 = await req('/api/password-resets', { token: adminToken });
+  const prStillWorks = await req('/api/auth/login', { method: 'POST', body: { email: 'dismissme@test.local', password: 'pass1234' } });
+  check('dismissing a request leaves the account alone', prDismiss.status === 200 && !(prQueue4.data.requests || []).some((r) => r.user && r.user.email === 'dismissme@test.local') && prStillWorks.status === 200, JSON.stringify({ dismiss: prDismiss.status, login: prStillWorks.status }));
+
+  // ---- The request endpoint is rate limited ----
+  const prBurst = [];
+  for (let i = 0; i < 4; i++) prBurst.push((await req('/api/auth/reset-request', { method: 'POST', body: { identifier: `burst${i}@test.local` } })).status);
+  check('too many reset requests from one device are stopped', prBurst.includes(429), prBurst.join(','));
+
   // ---- Admin passwords must be long ----
   const weakAdmin = await req('/api/users', { method: 'POST', token: adminToken, body: { name: 'Admin Two', email: 'admin2@test.local', password: 'short1234', role: 'admin' } });
   check('a short admin password is refused', weakAdmin.status === 400, String(weakAdmin.status));

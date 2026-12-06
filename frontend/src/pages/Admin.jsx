@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import Tabs from '../components/Tabs';
+import PasswordResets from '../components/PasswordResets';
 import SessionList from '../components/SessionList';
 import SessionForm from '../components/SessionForm';
 import SessionEdit from '../components/SessionEdit';
@@ -595,13 +596,16 @@ function Dashboard() {
 
 export default function Admin() {
   const [pendingCount, setPendingCount] = useState(0);
+  const [resetCount, setResetCount] = useState(0);
   useEffect(() => {
     api('/api/users?approval=pending').then((d) => setPendingCount(d.users.length)).catch(() => {});
+    api('/api/password-resets').then((d) => setResetCount(d.requests.length)).catch(() => {});
   }, []);
   return (
     <Tabs tabs={[
       { label: 'الرئيسية', content: <Dashboard /> },
       { label: pendingCount ? `طلبات التسجيل (${pendingCount})` : 'طلبات التسجيل', content: <Registrations onChange={setPendingCount} /> },
+      { label: resetCount ? `كلمات السر (${resetCount})` : 'كلمات السر', content: <PasswordResets onChange={setResetCount} /> },
       { label: 'المدفوعات', content: <Payments /> },
       { label: 'المستخدمون', content: <Users /> },
       { label: 'الحصص', content: <Sessions /> },
