@@ -1,3 +1,6 @@
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+export const arDigits = (v) => String(v).replace(/\d/g, (d) => AR_DIGITS[d]);
+
 export const sessionStatusAr = { scheduled: 'مجدولة', done: 'تمت', cancelled: 'ملغية' };
 export const subStatusAr = { pending: 'قيد المراجعة', confirmed: 'مؤكد', rejected: 'مرفوض' };
 export const methodAr = { vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي' };
@@ -17,7 +20,7 @@ export function fmtTime(t) {
   const [h, m] = t.split(':').map(Number);
   const suffix = h >= 12 ? 'م' : 'ص';
   const h12 = h % 12 === 0 ? 12 : h % 12;
-  return `${h12}:${String(m).padStart(2, '0')} ${suffix}`;
+  return `${arDigits(h12)}:${arDigits(String(m).padStart(2, '0'))} ${suffix}`;
 }
 
 export function fmtDateTime(v) {
@@ -35,7 +38,7 @@ export function fmtMonth(m) {
   const hit = /^(\d{4})-(\d{2})$/.exec(v);
   if (!hit) return v;
   const idx = Number(hit[2]) - 1;
-  return `${MONTHS_AR[idx] || hit[2]} ${hit[1]}`;
+  return `${MONTHS_AR[idx] || hit[2]} ${arDigits(hit[1])}`;
 }
 
 // Today's date on the device, as YYYY-MM-DD (the UTC version is yesterday for the first hours after midnight).

@@ -236,9 +236,14 @@ function Users() {
   }
 
   const roleAr = { student: 'طالب', teacher: 'معلم', admin: 'إدارة' };
+  const [showNew, setShowNew] = useState(false);
 
   return (
     <div>
+      {!showNew && (
+        <button type="button" className="btn primary" onClick={() => setShowNew(true)}>+ حساب جديد</button>
+      )}
+      {showNew && (
       <form className="card form-card" onSubmit={create}>
         <h3>حساب جديد</h3>
         <div className="grid2">
@@ -272,8 +277,12 @@ function Users() {
         </div>
         {error && <div className="error">{error}</div>}
         {msg && <div className="success">{msg}</div>}
-        <button className="btn primary">إنشاء</button>
+        <div className="row-actions">
+          <button className="btn primary">إنشاء</button>
+          <button type="button" className="btn small" onClick={() => setShowNew(false)}>إلغاء</button>
+        </div>
       </form>
+      )}
 
       <h3>المستخدمون</h3>
       <div className="filter-bar">
@@ -516,7 +525,7 @@ function Dashboard() {
   }, []);
   if (error) return <div className="error">{error}</div>;
   if (!d) return <Skeleton variant="cards" rows={6} />;
-  const fmt = (n) => Number(n || 0).toLocaleString('en-US');
+  const fmt = (n) => Number(n || 0).toLocaleString('ar-EG');
   return (
     <div>
       <h3>نظرة عامة - شهر {fmtMonth(d.month)}</h3>
