@@ -10,7 +10,7 @@ export default function PageHeader({ title, extra = [] }) {
       <div className="brand-wrap"><ThemeToggle inline /><div className="brand">{title}</div></div>
       <NavMenu inline />
       <div className="who">
-        {extra.map((e) => <Link key={e.to} className="btn ghost" to={e.to}>{e.label}</Link>)}
+        {extra.map((e) => <Link key={e.to} className="btn ghost wide-only" to={e.to}>{e.label}</Link>)}
         <Link className="btn ghost" to="/">الرئيسية</Link>
       </div>
     </header>
