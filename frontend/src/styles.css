@@ -576,7 +576,7 @@ table { display: block; overflow-x: auto; max-width: 100%; }
 
 @media (max-width: 767px) {
   body.qa-has-bottom-nav {
-    padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(var(--nav-h) + var(--more-h) + env(safe-area-inset-bottom, 0px));
   }
   /* the hamburger is redundant while the bar is on screen */
   body.qa-has-bottom-nav .nav-menu:not(.inline) { display: none; }
@@ -589,7 +589,7 @@ table { display: block; overflow-x: auto; max-width: 100%; }
     display: flex;
     position: fixed;
     inset-inline: 0;
-    bottom: 0;
+    bottom: var(--more-h);
     z-index: 70;
     background: var(--card);
     border-top: 1px solid var(--border);
@@ -631,7 +631,7 @@ table { display: block; overflow-x: auto; max-width: 100%; }
   .bottom-sheet {
     position: fixed;
     inset-inline: 8px;
-    bottom: calc(var(--nav-h) + 10px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--nav-h) + var(--more-h) + 10px + env(safe-area-inset-bottom, 0px));
     z-index: 66;
     background: var(--card);
     border: 1px solid var(--border);
@@ -668,11 +668,11 @@ table { display: block; overflow-x: auto; max-width: 100%; }
     position: fixed;
     inset-inline: 0;
     top: auto;
-    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--nav-h) + var(--more-h) + env(safe-area-inset-bottom, 0px));
     z-index: 68;
   }
   body.qa-has-bottom-nav .install-bar {
-    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--nav-h) + var(--more-h) + env(safe-area-inset-bottom, 0px));
     z-index: 68;
   }
 }
@@ -717,17 +717,17 @@ body.qa-has-player { padding-bottom: calc(var(--player-h) + env(safe-area-inset-
 
 @media (max-width: 767px) {
   /* The mini player sits on the app's own bar, and the المزيد sheet opens above it. */
-  .player-bar { bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: 6px; }
+  .player-bar { bottom: calc(var(--nav-h) + var(--more-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: 6px; }
   body.qa-has-player .bottom-sheet {
-    bottom: calc(var(--nav-h) + var(--player-h) + 10px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--nav-h) + var(--more-h) + var(--player-h) + 10px + env(safe-area-inset-bottom, 0px));
     max-height: 46vh;
   }
   body.qa-has-player.qa-has-bottom-nav {
-    padding-bottom: calc(var(--nav-h) + var(--player-h) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(var(--nav-h) + var(--more-h) + var(--player-h) + env(safe-area-inset-bottom, 0px));
   }
   body.qa-has-player.qa-has-bottom-nav .offline-strip,
   body.qa-has-player.qa-has-bottom-nav .install-bar {
-    bottom: calc(var(--nav-h) + var(--player-h) + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--nav-h) + var(--more-h) + var(--player-h) + env(safe-area-inset-bottom, 0px));
   }
 
 /* القراء */
@@ -925,10 +925,9 @@ input[type='month'] {
 
 /* Phone: the same shape as the app's own bottom bar - icon above label, one row, scrolls
    sideways if seven items do not fit, and the close button stays pinned at the edge. */
-/* ---------- the seven sections: one centred group inside the green header ---------- */
-/* It uses the header's own colours, keeps its active item marked with the gold underline,
-   and on a phone it wraps onto a second line of the same green bar. */
-.sections-inline {
+/* ---------- the seven sections ---------- */
+/* Wide screen: one centred group inside the page's own green header, in the header's colours. */
+.qa-sections {
   display: flex;
   align-items: stretch;
   justify-content: center;
@@ -938,8 +937,8 @@ input[type='month'] {
   overflow-x: auto;
   scrollbar-width: none;
 }
-.sections-inline::-webkit-scrollbar { display: none; }
-.sections-inline a {
+.qa-sections::-webkit-scrollbar { display: none; }
+.qa-sections a {
   flex: none;
   display: flex;
   align-items: center;
@@ -952,24 +951,41 @@ input[type='month'] {
   text-decoration: none;
   white-space: nowrap;
 }
-.sections-inline a .ic { font-size: 17px; line-height: 1; display: flex; }
-.sections-inline a.on { color: #fff; font-weight: 700; border-bottom-color: var(--gold); }
+.qa-sections a .ic { font-size: 17px; line-height: 1; display: flex; }
+.qa-sections a.on { color: #fff; font-weight: 700; border-bottom-color: var(--gold); }
 
+/* Phone: the same seven items are a row pinned at the very bottom of the screen, always
+   visible, under the app's own bottom bar. The mini player stacks directly above them. */
 @media (max-width: 767px) {
-  .sections-inline {
-    flex-basis: 100%;
-    order: 99;
-    margin: 4px -12px -6px;
-    padding: 0 4px;
+  :root { --more-h: 54px; }
+  .qa-sections {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 71;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.05);
+    padding: 0 4px calc(4px + env(safe-area-inset-bottom, 0px));
   }
-  .sections-inline a {
+  .qa-sections a {
+    flex: none;
     flex-direction: column;
+    align-items: center;
+    justify-content: center;
     gap: 2px;
+    min-width: 46px;
     padding: 6px 5px;
     font-size: 10px;
-    min-width: 46px;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
   }
-  .sections-inline a .ic { font-size: 17px; }
+  .qa-sections a .ic { font-size: 17px; }
+  .qa-sections a.on { color: var(--green); font-weight: 700; border-bottom-color: var(--green); }
+  [data-theme='dark'] .qa-sections a.on { color: var(--green-light); border-bottom-color: var(--green-light); }
 }
 }
 
