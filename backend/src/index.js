@@ -22,17 +22,24 @@ import { cloudinaryConfigured } from './services/cloudinary.js';
 import { absolutePhotoUrl } from './services/photos.js';
 import { getPlanPrices } from './services/settings.js';
 import { startReminderScheduler } from './services/reminders.js';
+import { securityHeaders } from './middleware/security.js';
 
 dotenv.config();
 
 const app = express();
+app.disable('x-powered-by');
 app.set('trust proxy', 1); // Render sits behind a proxy; needed for per-IP rate limits
+app.use(securityHeaders);
 
+// The app's own domains. They are the fallback when CORS_ORIGINS is missing, so a lost
+// environment variable can never open the API to every site. The old name stays in the
+// list because students still have the old link installed.
+const OWN_ORIGINS = ['https://qurananarabiyan.vercel.app', 'https://quran-academy-black.vercel.app'];
 const origins = (process.env.CORS_ORIGINS || '')
   .split(',')
   .map((o) => o.trim())
   .filter(Boolean);
-app.use(cors({ origin: origins.length ? origins : true }));
+app.use(cors({ origin: origins.length ? origins : OWN_ORIGINS }));
 app.use(express.json({ limit: '8mb' }));
 
 app.get('/api/health', (req, res) =>
