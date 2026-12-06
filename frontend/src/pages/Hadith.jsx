@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import ThemeToggle from '../ThemeToggle';
@@ -22,14 +23,7 @@ function Credit() {
 function Shell({ title, children }) {
   return (
     <div className="layout">
-      <header className="topbar">
-        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">{title || 'الأحاديث'}</div></div><NavMenu inline />
-        <nav className="top-nav">
-          <Link className="btn ghost" to="/mushaf">المصحف</Link>
-          <Link className="btn ghost" to="/tafsir">التفسير</Link>
-          <Link className="btn ghost" to="/">الرئيسية</Link>
-        </nav>
-      </header>
+      <PageHeader title={title || 'الأحاديث'} extra={[{ to: '/mushaf', label: 'المصحف' }, { to: '/tafsir', label: 'التفسير' }]} />
       <main className="content">{children}</main>
     </div>
   );

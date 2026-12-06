@@ -1,5 +1,6 @@
 import ThemeToggle from '../ThemeToggle';
 import NavMenu from '../NavMenu';
+import PageHeader from '../components/PageHeader';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { defaultReciter, lastReciter, playSurah, toggle, usePlayer } from '../player';
@@ -145,10 +146,7 @@ function OfflineButton() {
 function Shell({ children }) {
   return (
     <div className="layout">
-      <header className="topbar">
-        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">المصحف</div></div><NavMenu inline />
-        <div className="who"><Link className="btn ghost" to="/tafsir">المصحف بالتفسير</Link><Link className="btn ghost" to="/">الرئيسية</Link></div>
-      </header>
+      <PageHeader title={'المصحف'} extra={[{ to: '/tafsir', label: 'المصحف بالتفسير' }]} />
       <main className="content">{children}</main>
     </div>
   );

@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ThemeToggle from '../ThemeToggle';
@@ -103,12 +104,7 @@ export default function Prayer() {
 
   return (
     <div className="layout">
-      <header className="topbar">
-        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">مواقيت الصلاة</div></div><NavMenu inline />
-        <nav className="top-nav">
-          <Link className="btn ghost" to="/">الرئيسية</Link>
-        </nav>
-      </header>
+      <PageHeader title={'مواقيت الصلاة'} extra={[]} />
       <main className="content">
         <div className="card">
           <div className="city-row">

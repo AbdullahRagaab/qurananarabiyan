@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import ThemeToggle from '../ThemeToggle';
@@ -46,10 +47,7 @@ let dataCache = null;
 function Shell({ title, children }) {
   return (
     <div className="layout">
-      <header className="topbar">
-        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">{title}</div></div><NavMenu inline />
-        <div className="who"><Link className="btn ghost" to="/">الرئيسية</Link></div>
-      </header>
+      <PageHeader title={title} extra={[]} />
       <main className="content">{children}</main>
     </div>
   );
