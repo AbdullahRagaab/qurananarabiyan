@@ -29,8 +29,8 @@ export default function Teachers() {
         <div className="teacher-cards">
           {teachers.map((t) => (
             <div className="card teacher-card" key={t._id}>
-              {t.photo
-                ? <img className="avatar avatar-img lg" src={t.photo} alt="" />
+              {t.photoUrl
+                ? <img className="avatar avatar-img lg" src={t.photoUrl} alt="" />
                 : <div className="avatar lg">{(t.name || '?').charAt(0)}</div>}
               <strong>{t.name}</strong>
               {t.bio && <p className="teacher-bio">{t.bio}</p>}

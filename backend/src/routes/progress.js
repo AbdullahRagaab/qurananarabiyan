@@ -5,7 +5,7 @@ import SurahMemo from '../models/SurahMemo.js';
 import { applyProgressToMemo, decorate, surahName } from '../services/memorization.js';
 import { notifyUser, siteUrl } from '../services/notify.js';
 import { authRequired, requireRole } from '../middleware/auth.js';
-import { currentMonthTz } from '../services/access.js';
+import { currentMonthTz, teacherOwnsStudent } from '../services/access.js';
 
 const router = Router();
 router.use(authRequired);
@@ -59,7 +59,10 @@ router.get('/summary', async (req, res) => {
   let studentId = req.query.studentId;
   if (req.user.role === 'student') studentId = String(req.user._id);
   if (!studentId) return res.status(400).json({ message: 'حدّد الطالب' });
-  const entries = await Progress.find({ student: studentId }).populate('teacher', 'name photo').sort({ date: -1, createdAt: -1 });
+  if (!(await teacherOwnsStudent(studentId, req.user))) {
+    return res.status(403).json({ message: 'الطالب ده مش من طلابك' });
+  }
+  const entries = await Progress.find({ student: studentId }).populate('teacher', 'name').sort({ date: -1, createdAt: -1 });
   const month = currentMonthTz();
   const sum = (arr) => arr.reduce((a, e) => a + (e.pages || 0), 0);
   const hifz = entries.filter((e) => e.type === 'hifz');
@@ -82,10 +85,13 @@ router.get('/', async (req, res) => {
   let studentId = req.query.studentId;
   if (req.user.role === 'student') studentId = String(req.user._id);
   if (!studentId) return res.status(400).json({ message: 'حدّد الطالب' });
+  if (!(await teacherOwnsStudent(studentId, req.user))) {
+    return res.status(403).json({ message: 'الطالب ده مش من طلابك' });
+  }
   const filter = { student: studentId };
   if (req.query.month) filter.date = { $regex: `^${req.query.month}` };
   const entries = await Progress.find(filter)
-    .populate('teacher', 'name photo')
+    .populate('teacher', 'name')
     .sort({ date: -1, createdAt: -1 });
   res.json({ progress: entries });
 });

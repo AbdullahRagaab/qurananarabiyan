@@ -54,6 +54,8 @@ export function AuthProvider({ children }) {
   }
 
   function logout() {
+    // The server bumps the token version, so this token stops working everywhere.
+    api('/api/auth/logout', { method: 'POST' }).catch(() => {});
     setToken(null);
     setCachedUser(null);
     setUser(null);

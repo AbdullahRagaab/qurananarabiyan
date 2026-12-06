@@ -7,8 +7,12 @@ export async function authRequired(req, res, next) {
   if (!token) return res.status(401).json({ message: 'مطلوب تسجيل الدخول' });
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);
+    // Tokens minted before token versions existed are refused: everyone signs in once more.
+    if (typeof payload.tv !== 'number') return res.status(401).json({ message: 'جلسة غير صالحة، سجّل الدخول من جديد' });
     const user = await User.findById(payload.id).select('-passwordHash');
     if (!user || !user.active || (user.approval && user.approval !== 'approved')) return res.status(401).json({ message: 'الحساب غير متاح' });
+    // Logout and password changes bump the stored version, which kills older tokens.
+    if ((user.tokenVersion || 0) !== payload.tv) return res.status(401).json({ message: 'جلسة غير صالحة، سجّل الدخول من جديد' });
     req.user = user;
     next();
   } catch {
@@ -26,5 +30,5 @@ export function requireRole(...roles) {
 }
 
 export function signToken(user) {
-  return jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: '30d' });
+  return jwt.sign({ id: user._id, role: user.role, tv: user.tokenVersion || 0 }, process.env.JWT_SECRET, { expiresIn: '7d' });
 }

@@ -308,8 +308,8 @@ function Users() {
               {shown.map((u) => (
                 <div className="card user-card" key={u._id}>
                   <div className="user-head">
-                    {u.photo
-                      ? <img className="avatar avatar-img" src={u.photo} alt="" />
+                    {u.photoUrl
+                      ? <img className="avatar avatar-img" src={u.photoUrl} alt="" />
                       : <div className={`avatar av-${u.role}`}>{((u.name || '?').replace(/[^\p{L}\p{N}]/gu, '').charAt(0) || '?')}</div>}
                     <div className="user-id">
                       <strong>{u.name}</strong>
@@ -349,7 +349,7 @@ function Users() {
                       </label>
                       <div className="btn-row">
                         <button className="btn small primary" disabled={pBusy} onClick={() => saveBio(u)}>{pBusy ? '...' : 'حفظ النبذة'}</button>
-                        {u.photo && <button className="btn small" onClick={() => clearPhoto(u)}>حذف الصورة</button>}
+                        {u.photoUrl && <button className="btn small" onClick={() => clearPhoto(u)}>حذف الصورة</button>}
                         <button className="btn small" onClick={() => setProfileEdit(null)}>إلغاء</button>
                       </div>
                     </div>

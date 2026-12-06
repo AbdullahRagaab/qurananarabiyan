@@ -23,8 +23,17 @@ const userSchema = new mongoose.Schema(
     heardFrom: { type: String, trim: true, default: '' },
     regNotes: { type: String, trim: true, default: '' },
     revisionRemindedAt: { type: String, default: '' }, // YYYY-MM-DD of the last revision digest
+    // Bumped on logout and on password change: every older token stops working.
+    tokenVersion: { type: Number, default: 0 },
+    // Login lock: five wrong passwords lock the account for 15 minutes, stored in the
+    // database so a restart or a deploy cannot reset it.
+    failedLogins: { type: Number, default: 0 },
+    lockUntil: { type: Date, default: null },
   },
   { timestamps: true }
 );
+
+userSchema.index({ role: 1, active: 1, approval: 1 });
+userSchema.index({ teacher: 1 });
 
 export default mongoose.model('User', userSchema);

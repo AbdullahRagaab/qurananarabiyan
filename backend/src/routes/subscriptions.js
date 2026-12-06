@@ -8,6 +8,7 @@ import { notifyUser, siteUrl } from '../services/notify.js';
 import { methodAr } from '../helpers/labels.js';
 import { monthFees, remindFee } from '../services/fees.js';
 import { currentMonthTz } from '../services/access.js';
+import { readImage } from '../services/image.js';
 
 const router = Router();
 router.use(authRequired);
@@ -29,11 +30,12 @@ router.post('/', requireRole('student'), async (req, res) => {
     if (!['vodafone_cash', 'instapay'].includes(method)) {
       return res.status(400).json({ message: 'طريقة الدفع غير صحيحة' });
     }
-    if (typeof screenshot !== 'string' || !screenshot.startsWith('data:image/')) {
-      return res.status(400).json({ message: 'لقطة الشاشة يجب أن تكون صورة' });
-    }
-    if (screenshot.length > 2_500_000) {
-      return res.status(400).json({ message: 'الصورة كبيرة، جرّب صورة أخرى' });
+    // The bytes are checked, not the label: an SVG or any non-image payload is refused.
+    const shot = readImage(screenshot, { maxBytes: 1_800_000 });
+    if (!shot.ok) {
+      return shot.reason === 'too-big'
+        ? res.status(400).json({ message: 'الصورة كبيرة، جرّب صورة أخرى' })
+        : res.status(400).json({ message: 'لقطة الشاشة يجب أن تكون صورة JPG أو PNG' });
     }
     const existing = await Subscription.findOne({ student: req.user._id, month });
     // A rejected transfer can be sent again with a new screenshot; a pending or
@@ -119,7 +121,9 @@ router.get('/:id/receipt', async (req, res) => {
   }
   if (sub.screenshot && sub.screenshot.startsWith('data:image/')) {
     const m = sub.screenshot.match(/^data:(image\/[a-z0-9.+-]+);base64,([\s\S]+)$/i);
-    if (!m) return res.status(500).json({ message: 'الصورة غير سليمة' });
+    if (!m || !['image/jpeg', 'image/png', 'image/webp'].includes(m[1].toLowerCase())) {
+      return res.status(500).json({ message: 'الصورة غير سليمة' });
+    }
     res.set('Content-Type', m[1]);
     return res.send(Buffer.from(m[2], 'base64'));
   }

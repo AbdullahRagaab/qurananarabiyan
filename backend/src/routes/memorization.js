@@ -3,6 +3,7 @@ import SurahMemo from '../models/SurahMemo.js';
 import User from '../models/User.js';
 import { authRequired } from '../middleware/auth.js';
 import { decorate, overdueAlertDays, reviewToday, revisionDays, todayTz } from '../services/memorization.js';
+import { teacherOwnsStudent } from '../services/access.js';
 
 const router = Router();
 router.use(authRequired);
@@ -17,6 +18,10 @@ async function resolveStudent(req, res) {
   const student = await User.findOne({ _id: studentId, role: 'student' }).select('_id name');
   if (!student) {
     res.status(404).json({ message: 'الطالب غير موجود' });
+    return null;
+  }
+  if (!(await teacherOwnsStudent(student._id, req.user))) {
+    res.status(403).json({ message: 'الطالب ده مش من طلابك' });
     return null;
   }
   return student;

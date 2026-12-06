@@ -1,4 +1,5 @@
 import Subscription from '../models/Subscription.js';
+import User from '../models/User.js';
 
 const TZ = process.env.APP_TIMEZONE || 'Africa/Cairo';
 
@@ -16,6 +17,13 @@ export function currentMonthTz() {
 export async function paidStudentIds() {
   const subs = await Subscription.find({ month: currentMonthTz(), status: 'confirmed' }).select('student');
   return new Set(subs.map((s) => String(s.student)));
+}
+
+// A teacher may only read the students assigned to him; admins see everyone.
+export async function teacherOwnsStudent(studentId, user) {
+  if (!user || user.role !== 'teacher') return true;
+  const n = await User.countDocuments({ _id: studentId, teacher: user._id });
+  return n > 0;
 }
 
 export async function isPaidStudent(userId) {

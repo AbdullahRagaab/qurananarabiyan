@@ -36,6 +36,32 @@ export async function uploadReceipt(dataUrl, { studentId, month } = {}) {
   }
 }
 
+// A teacher photo becomes a normal cached image URL: the list endpoints stop carrying
+// the bytes, and Cloudinary re-encodes the image on the way in.
+export async function uploadPhoto(dataUrl, { userId } = {}) {
+  if (!cloudinaryConfigured()) return { ok: false, skipped: true, reason: 'cloudinary-not-configured' };
+  cloudinary.config({
+    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+    api_key: process.env.CLOUDINARY_API_KEY,
+    api_secret: process.env.CLOUDINARY_API_SECRET,
+    secure: true,
+  });
+  try {
+    const res = await cloudinary.uploader.upload(dataUrl, {
+      folder: 'quran-academy/photos',
+      public_id: userId ? `photo-${userId}` : undefined,
+      overwrite: true,
+      resource_type: 'image',
+      transformation: [{ width: 480, height: 480, crop: 'fill', gravity: 'face', quality: 'auto:good' }],
+      timeout: 45000,
+    });
+    return { ok: true, url: res.secure_url, bytes: res.bytes };
+  } catch (e) {
+    console.error('[cloudinary] photo upload failed:', e.message);
+    return { ok: false, error: e.message };
+  }
+}
+
 // A short-lived signed URL for a private (authenticated) receipt.
 // Only the API mints these, and only after it has checked who is asking.
 export function receiptSignedUrl(publicId, ttlSeconds = 300) {
