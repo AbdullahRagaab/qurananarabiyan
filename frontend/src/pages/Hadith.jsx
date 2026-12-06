@@ -23,7 +23,7 @@ function Shell({ title, children }) {
   return (
     <div className="layout">
       <header className="topbar">
-        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">{title || 'الأحاديث'}</div><NavMenu inline /></div>
+        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">{title || 'الأحاديث'}</div></div><NavMenu inline />
         <nav className="top-nav">
           <Link className="btn ghost" to="/mushaf">المصحف</Link>
           <Link className="btn ghost" to="/tafsir">التفسير</Link>

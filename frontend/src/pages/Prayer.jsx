@@ -104,7 +104,7 @@ export default function Prayer() {
   return (
     <div className="layout">
       <header className="topbar">
-        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">مواقيت الصلاة</div><NavMenu inline /></div>
+        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">مواقيت الصلاة</div></div><NavMenu inline />
         <nav className="top-nav">
           <Link className="btn ghost" to="/">الرئيسية</Link>
         </nav>

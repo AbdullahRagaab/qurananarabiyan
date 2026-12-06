@@ -74,7 +74,7 @@ export default function Qibla() {
   return (
     <div className="layout">
       <header className="topbar">
-        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">اتجاه القبلة</div><NavMenu inline /></div>
+        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">اتجاه القبلة</div></div><NavMenu inline />
         <nav className="top-nav">
           <Link className="btn ghost" to="/">الرئيسية</Link>
         </nav>

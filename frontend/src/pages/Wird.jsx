@@ -134,7 +134,7 @@ export default function Wird() {
   return (
     <div className="layout">
       <header className="topbar">
-        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">ورد اليوم</div><NavMenu inline /></div>
+        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">ورد اليوم</div></div><NavMenu inline />
         <nav className="top-nav">
           <Link className="btn ghost" to="/mushaf">المصحف</Link>
           <Link className="btn ghost" to="/">الرئيسية</Link>
