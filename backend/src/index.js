@@ -33,7 +33,13 @@ const origins = (process.env.CORS_ORIGINS || '')
 app.use(cors({ origin: origins.length ? origins : true }));
 app.use(express.json({ limit: '8mb' }));
 
-app.get('/api/health', (req, res) => res.json({ ok: true, name: 'qurananarabiyan-api' }));
+app.get('/api/health', (req, res) =>
+  res.json({
+    ok: true,
+    name: 'qurananarabiyan-api',
+    reminders: process.env.REMINDER_AUTO === 'on' ? 'auto' : 'manual',
+  })
+);
 
 app.get('/api/config', async (req, res) => {
   res.json({
@@ -110,7 +116,10 @@ connectDB()
     console.log(
       `[channels] push=${pushConfigured() ? 'on' : 'off'} cloudinary=${cloudinaryConfigured() ? 'on' : 'off'}`
     );
-    startReminderScheduler();
+    // Automatic background reminders are paused (Dec 6 2026): the reminder cron is off and the
+    // academy wants manual reminders only. Set REMINDER_AUTO=on in the Render environment to restore.
+    if (process.env.REMINDER_AUTO === 'on') startReminderScheduler();
+    else console.log('[reminders] automatic reminders off (manual only)');
   })
   .then(() => app.listen(port, () => console.log(`API listening on port ${port}`)))
   .catch((e) => {
