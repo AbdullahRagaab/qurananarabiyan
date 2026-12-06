@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ThemeToggle from '../ThemeToggle';
-import NavMenu from '../NavMenu';
 import { arNum } from '../prayer';
 import { Skeleton } from '../components/Loading';
 
@@ -134,7 +133,7 @@ export default function Wird() {
   return (
     <div className="layout">
       <header className="topbar">
-        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">ورد اليوم</div></div><NavMenu inline />
+        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">ورد اليوم</div></div>
         <nav className="top-nav">
           <Link className="btn ghost" to="/mushaf">المصحف</Link>
           <Link className="btn ghost" to="/">الرئيسية</Link>

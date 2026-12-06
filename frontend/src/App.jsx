@@ -11,8 +11,8 @@ import Teacher from './pages/Teacher';
 import Admin from './pages/Admin';
 import Welcome from './pages/Welcome';
 import ThemeToggle from './ThemeToggle';
-import NavMenu from './NavMenu';
 import BottomBar from './components/BottomBar';
+import SectionsRow, { isPublicPath } from './components/SectionsRow';
 import Loading from './components/Loading';
 import PlayerBar from './components/PlayerBar';
 import DailyDua from './DailyDua';
@@ -91,7 +91,7 @@ function Home() {
     <div className="layout">
       <header className="topbar">
         <div className="top-row">
-          <div className="brand-wrap"><ThemeToggle inline /><div className="brand">قرآناً عربياً</div></div><NavMenu inline />
+          <div className="brand-wrap"><ThemeToggle inline /><div className="brand">قرآناً عربياً</div></div>
           <div className="who">
             <button
               className="who-btn"
@@ -131,14 +131,14 @@ export default function App() {
       {loc.pathname === '/' && (
         <>
           <ThemeToggle />
-          <NavMenu />
         </>
       )}
+      <SectionsRow />
       <OfflineStrip />
       <DailyDua />
       {/* The mini player is not tied to an account: a guest who plays a surah gets the same bar. */}
       {!['/', '/login', '/register'].includes(loc.pathname) && <PlayerBar />}
-      {user && !['/', '/login', '/register'].includes(loc.pathname) && <BottomBar />}
+      {user && !['/', '/login', '/register'].includes(loc.pathname) && !isPublicPath(loc.pathname) && <BottomBar />}
       <ErrorBoundary>
         <Routes>
           <Route path="/login" element={<Login />} />

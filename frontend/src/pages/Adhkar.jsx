@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ThemeToggle from '../ThemeToggle';
-import NavMenu from '../NavMenu';
 import { arNum } from '../prayer';
 import { Skeleton } from '../components/Loading';
 
@@ -65,7 +64,7 @@ export default function Adhkar() {
   return (
     <div className="layout">
       <header className="topbar">
-        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">الأذكار</div></div><NavMenu inline />
+        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">الأذكار</div></div>
         <nav className="top-nav">
           <Link className="btn ghost" to="/wird">ورد اليوم</Link>
           <Link className="btn ghost" to="/">الرئيسية</Link>
