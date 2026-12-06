@@ -1,6 +1,8 @@
 /* Service worker: offline Quran reader + app shell cache, and push notifications. */
 const CACHE = 'qa-v3';
-const QURAN_FILES = ['/quran/quran-uthmani.txt', '/quran/surahs.json', '/quran/pages.json', '/dua/duas-v2.json', '/adhkar/v1.json'];
+// Only the small files are fetched up front. The full Quran text is 1.37 MB, so it is
+// cached the first time the mushaf, the tafsir or the wird page asks for it.
+const QURAN_FILES = ['/quran/surahs.json', '/quran/pages.json', '/dua/duas-v2.json', '/adhkar/v1.json'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(QURAN_FILES)).catch(() => {}).then(() => self.skipWaiting()));

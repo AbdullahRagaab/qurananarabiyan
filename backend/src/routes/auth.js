@@ -4,6 +4,7 @@ import User from '../models/User.js';
 import { authRequired, signToken } from '../middleware/auth.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 import { notifyUser } from '../services/notify.js';
+import { photoUrlOf } from '../services/photos.js';
 
 const router = Router();
 
@@ -12,16 +13,22 @@ async function withTeacher(u) {
   const out = publicUser(u);
   if (u && u.teacher) {
     const t = await User.findById(u.teacher).select('name photo bio').lean();
-    if (t) out.teacherInfo = { _id: t._id, name: t.name, photo: t.photo || '', bio: t.bio || '' };
+    if (t) out.teacherInfo = { _id: t._id, name: t.name, photoUrl: photoUrlOf(t), bio: t.bio || '' };
   }
   return out;
 }
 
 function publicUser(u) {
-  return { id: u._id, name: u.name, email: u.email, role: u.role, phone: u.phone, teacher: u.teacher, photo: u.photo || '', bio: u.bio || '' };
+  return { id: u._id, name: u.name, email: u.email, role: u.role, phone: u.phone, teacher: u.teacher, photoUrl: photoUrlOf(u), bio: u.bio || '' };
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+// Five wrong passwords lock the account for 15 minutes, and the lock lives in the database.
+const LOCK_AFTER = 5;
+const LOCK_MINUTES = 15;
+// Admin accounts carry the whole academy, so their password has to be a long one.
+const ADMIN_PASSWORD_MIN = 12;
 
 // Students sign up themselves, then wait for the admin to approve the account.
 const registerPerIp = rateLimit({ windowMs: 60 * 60 * 1000, max: 10, key: (r) => `reg:${r.ip}` });
@@ -72,11 +79,29 @@ router.post('/login', loginPerIp, loginPerAccount, async (req, res) => {
     if (!email || !password) return res.status(400).json({ message: 'البريد الإلكتروني وكلمة المرور مطلوبان' });
     const user = await User.findOne({ email: email.toLowerCase().trim() });
     if (!user) return res.status(401).json({ message: 'البريد الإلكتروني أو كلمة المرور غير صحيحة' });
+    if (user.lockUntil && user.lockUntil.getTime() > Date.now()) {
+      const mins = Math.max(1, Math.ceil((user.lockUntil.getTime() - Date.now()) / 60000));
+      return res.status(403).json({ code: 'locked', message: `الحساب مقفول مؤقتًا بعد محاولات دخول خاطئة. جرّب بعد ${mins} دقيقة.` });
+    }
     const ok = await bcrypt.compare(password, user.passwordHash);
-    if (!ok) return res.status(401).json({ message: 'البريد الإلكتروني أو كلمة المرور غير صحيحة' });
+    if (!ok) {
+      const failed = (user.failedLogins || 0) + 1;
+      user.failedLogins = failed >= LOCK_AFTER ? 0 : failed;
+      if (failed >= LOCK_AFTER) user.lockUntil = new Date(Date.now() + LOCK_MINUTES * 60000);
+      await user.save();
+      if (failed >= LOCK_AFTER) {
+        return res.status(403).json({ code: 'locked', message: `الحساب مقفول ${LOCK_MINUTES} دقيقة بعد ${LOCK_AFTER} محاولات خاطئة.` });
+      }
+      return res.status(401).json({ message: 'البريد الإلكتروني أو كلمة المرور غير صحيحة' });
+    }
     if (user.approval === 'pending') return res.status(403).json({ code: 'pending_approval', message: 'حسابك بانتظار موافقة الإدارة. ستتمكن من الدخول فور الموافقة.' });
     if (user.approval === 'rejected') return res.status(403).json({ code: 'rejected', message: 'تم رفض طلب التسجيل. تواصل مع الإدارة عند الحاجة.' });
     if (!user.active) return res.status(403).json({ message: 'الحساب موقوف، تواصل مع الإدارة' });
+    if (user.failedLogins || user.lockUntil) {
+      user.failedLogins = 0;
+      user.lockUntil = null;
+      await user.save();
+    }
     res.json({ token: signToken(user), user: await withTeacher(user) });
   } catch (e) {
     res.status(500).json({ message: 'حدث خطأ، حاول مرة أخرى' });
@@ -101,16 +126,31 @@ router.post('/password', authRequired, passwordPerUser, async (req, res) => {
     if (String(newPassword) === String(currentPassword)) {
       return res.status(400).json({ message: 'كلمة المرور الجديدة مثل القديمة' });
     }
-    const me = await User.findById(req.user._id).select('passwordHash');
+    if (req.user.role === 'admin' && String(newPassword).length < ADMIN_PASSWORD_MIN) {
+      return res.status(400).json({ message: `كلمة مرور الإدارة ${ADMIN_PASSWORD_MIN} حرفًا على الأقل` });
+    }
+    const me = await User.findById(req.user._id);
     if (!me) return res.status(401).json({ message: 'جلسة غير صالحة، سجّل الدخول من جديد' });
     const ok = await bcrypt.compare(String(currentPassword), me.passwordHash);
     if (!ok) return res.status(400).json({ message: 'كلمة المرور الحالية غير صحيحة' });
     me.passwordHash = await bcrypt.hash(String(newPassword), 10);
+    // Every other device is signed out; this session gets a fresh token.
+    me.tokenVersion = (me.tokenVersion || 0) + 1;
     await me.save();
-    res.json({ ok: true });
+    res.json({ ok: true, token: signToken(me) });
   } catch (e) {
     console.error('[auth] password change failed:', e.message);
     res.status(500).json({ message: 'حدث خطأ، حاول مرة أخرى' });
+  }
+});
+
+// Signing out kills the token on the server, not only in the browser.
+router.post('/logout', authRequired, async (req, res) => {
+  try {
+    await User.updateOne({ _id: req.user._id }, { $inc: { tokenVersion: 1 } });
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(500).json({ message: 'حدث خطأ' });
   }
 });
 

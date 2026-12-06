@@ -2,8 +2,31 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import User from '../models/User.js';
 import { authRequired, requireRole } from '../middleware/auth.js';
+import { photoUrlOf } from '../services/photos.js';
+import { readImage } from '../services/image.js';
+import { uploadPhoto, cloudinaryConfigured } from '../services/cloudinary.js';
 
 const router = Router();
+
+// A photo is served as its own cached image, so no list has to carry the bytes.
+// Teacher photos are public (the academy page shows them); student photos do not exist.
+router.get('/:id/photo', async (req, res) => {
+  try {
+    const u = await User.findById(req.params.id).select('photo role');
+    if (!u || !u.photo) return res.status(404).end();
+    if (!['teacher', 'admin'].includes(u.role)) return res.status(404).end();
+    const photo = String(u.photo);
+    if (photo.startsWith('http')) return res.redirect(302, photo);
+    const m = /^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i.exec(photo);
+    if (!m) return res.status(404).end();
+    res.set('Content-Type', m[1]);
+    res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    return res.send(Buffer.from(m[2], 'base64'));
+  } catch (e) {
+    return res.status(404).end();
+  }
+});
+
 router.use(authRequired);
 
 // List users. Admin sees everyone; teacher sees students; student can list teachers.
@@ -18,8 +41,19 @@ router.get('/', async (req, res) => {
     filter.role = 'student';
     filter.approval = { $nin: ['pending', 'rejected'] };
   }
-  const users = await User.find(filter).select('-passwordHash').populate('teacher', 'name').sort({ createdAt: -1 });
-  res.json({ users });
+  // Each role gets only what its screens need: no e-mails, guardian numbers or notes
+  // for students and teachers.
+  const FIELDS = {
+    admin: 'name email phone guardianPhone role teacher photo bio active approval age quranLevel heardFrom regNotes createdAt',
+    teacher: 'name phone role teacher photo active approval age quranLevel createdAt',
+    student: 'name role teacher photo bio createdAt',
+  };
+  const users = await User.find(filter)
+    .select(FIELDS[req.user.role] || FIELDS.student)
+    .populate('teacher', 'name')
+    .sort({ createdAt: -1 })
+    .lean();
+  res.json({ users: users.map((u) => ({ ...u, photo: undefined, photoUrl: photoUrlOf(u) })) });
 });
 
 // Admin creates a teacher or student account.
@@ -32,6 +66,7 @@ router.post('/', requireRole('admin'), async (req, res) => {
     }
     if (String(password).length < 6) return res.status(400).json({ message: 'كلمة المرور 6 أحرف على الأقل' });
     if (!['teacher', 'student', 'admin'].includes(role)) return res.status(400).json({ message: 'نوع الحساب غير صحيح' });
+    if (role === 'admin' && String(password).length < 12) return res.status(400).json({ message: 'كلمة مرور الإدارة 12 حرفًا على الأقل' });
     const exists = await User.findOne({ email: email.toLowerCase().trim() });
     if (exists) return res.status(409).json({ message: 'هذا البريد الإلكتروني مسجل مسبقًا' });
     const passwordHash = await bcrypt.hash(password, 10);
@@ -49,19 +84,34 @@ router.post('/', requireRole('admin'), async (req, res) => {
 
 // A teacher (or admin) sets their own profile photo. The phone compresses it first, so
 // what arrives is a small JPEG data URL; anything bigger is refused.
-const PHOTO_RE = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/;
 const PHOTO_MAX = 400 * 1024;
+
+// Store a photo as a cached image URL when Cloudinary is configured (it re-encodes the
+// file), and only as inline data when it is not. Either way the bytes are checked first.
+async function storePhoto(dataUrl, userId) {
+  const img = readImage(dataUrl, { maxBytes: PHOTO_MAX });
+  if (!img.ok) return { ok: false, reason: img.reason };
+  if (cloudinaryConfigured()) {
+    const up = await uploadPhoto(dataUrl, { userId: String(userId) });
+    if (up.ok) return { ok: true, photo: up.url };
+  }
+  return { ok: true, photo: dataUrl };
+}
 
 router.post('/me/photo', requireRole('teacher', 'admin'), async (req, res) => {
   try {
     const data = String((req.body || {}).photo || '');
-    if (!PHOTO_RE.test(data)) return res.status(400).json({ message: 'الصورة غير صالحة' });
-    if (data.length > PHOTO_MAX) return res.status(413).json({ message: 'الصورة كبيرة، جرّب صورة أصغر' });
     const user = await User.findById(req.user._id);
     if (!user) return res.status(404).json({ message: 'المستخدم غير موجود' });
-    user.photo = data;
+    const stored = await storePhoto(data, user._id);
+    if (!stored.ok) {
+      return stored.reason === 'too-big'
+        ? res.status(413).json({ message: 'الصورة كبيرة، جرّب صورة أصغر' })
+        : res.status(400).json({ message: 'الصورة غير صالحة، استخدم صورة JPG أو PNG' });
+    }
+    user.photo = stored.photo;
     await user.save();
-    res.json({ photo: user.photo });
+    res.json({ photoUrl: photoUrlOf(user) });
   } catch (e) {
     res.status(500).json({ message: 'حدث خطأ' });
   }
@@ -88,10 +138,16 @@ router.patch('/:id', requireRole('admin'), async (req, res) => {
     if (photo !== undefined) {
       const data = String(photo || '');
       if (data) {
-        if (!PHOTO_RE.test(data)) return res.status(400).json({ message: 'الصورة غير صالحة' });
-        if (data.length > PHOTO_MAX) return res.status(413).json({ message: 'الصورة كبيرة، جرّب صورة أصغر' });
+        const stored = await storePhoto(data, user._id);
+        if (!stored.ok) {
+          return stored.reason === 'too-big'
+            ? res.status(413).json({ message: 'الصورة كبيرة، جرّب صورة أصغر' })
+            : res.status(400).json({ message: 'الصورة غير صالحة، استخدم صورة JPG أو PNG' });
+        }
+        user.photo = stored.photo;
+      } else {
+        user.photo = '';
       }
-      user.photo = data;
     }
     if (teacherId !== undefined) user.teacher = teacherId || null;
     if (active !== undefined) user.active = !!active;
@@ -100,7 +156,12 @@ router.patch('/:id', requireRole('admin'), async (req, res) => {
       if (user.role === 'admin') return res.status(400).json({ message: 'لا يمكن تغيير حالة حساب الإدارة' });
       user.approval = approval;
     }
-    if (password) user.passwordHash = await bcrypt.hash(password, 10);
+    if (password) {
+      if (user.role === 'admin' && String(password).length < 12) {
+        return res.status(400).json({ message: 'كلمة مرور الإدارة 12 حرفًا على الأقل' });
+      }
+      user.passwordHash = await bcrypt.hash(password, 10);
+    }
     await user.save();
     const out = user.toObject();
     delete out.passwordHash;

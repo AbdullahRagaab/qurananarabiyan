@@ -5,6 +5,8 @@ import Subscription from '../models/Subscription.js';
 import User from '../models/User.js';
 import { authRequired, requireRole } from '../middleware/auth.js';
 import { monthAr } from '../helpers/labels.js';
+import { teacherOwnsStudent } from '../services/access.js';
+import { photoUrlOf } from '../services/photos.js';
 
 const router = Router();
 router.use(authRequired);
@@ -19,11 +21,16 @@ router.get('/monthly', async (req, res) => {
   }
   const student = await User.findOne({ _id: studentId, role: 'student' }).select('name email phone').populate('teacher', 'name photo bio');
   if (!student) return res.status(404).json({ message: 'الطالب غير موجود' });
+  if (req.user.role === 'teacher' && String(student.teacher?._id || '') !== String(req.user._id)) {
+    return res.status(403).json({ message: 'الطالب ده مش من طلابك' });
+  }
+  // The teacher's photo travels as a cached URL, not as bytes inside the report.
+  if (student.teacher) student.teacher.photo = photoUrlOf(student.teacher);
 
   const [sessions, progress, subscription] = await Promise.all([
     Session.find({ date: { $regex: `^${month}` }, $or: [{ students: studentId }, { students: { $size: 0 } }] })
-      .populate('teacher', 'name photo').sort({ date: 1, time: 1 }),
-    Progress.find({ student: studentId, date: { $regex: `^${month}` } }).populate('teacher', 'name photo').sort({ date: 1 }),
+      .populate('teacher', 'name').sort({ date: 1, time: 1 }),
+    Progress.find({ student: studentId, date: { $regex: `^${month}` } }).populate('teacher', 'name').sort({ date: 1 }),
     Subscription.findOne({ student: studentId, month }),
   ]);
 

@@ -276,8 +276,8 @@ function MyTeacher() {
   if (!t) return null;
   return (
     <div className="card teacher-card my-teacher" data-testid="my-teacher">
-      {t.photo
-        ? <img className="avatar avatar-img lg" src={t.photo} alt="" />
+      {t.photoUrl
+        ? <img className="avatar avatar-img lg" src={t.photoUrl} alt="" />
         : <div className="avatar lg">{(t.name || '?').charAt(0)}</div>}
       <div className="teacher-card-body">
         <strong>{t.name}</strong>

@@ -394,8 +394,11 @@ try {
   // ---- A teacher does not see students who are still waiting for approval ----
   await req('/api/auth/register', { method: 'POST', body: { name: 'TEST بانتظار', email: 'waiting@test.local', password: 'pass1234', age: 20, quranLevel: 'beginner', heardFrom: 'test' } });
   const teacherList = await req('/api/users?role=student', { token: teacherToken });
-  const emails = (teacherList.data.users || []).map((u) => u.email);
-  check('teacher list hides pending students', !emails.includes('waiting@test.local') && emails.includes('student1@test.local'), JSON.stringify(emails));
+  const listed = teacherList.data.users || [];
+  const emails = listed.map((u) => u.email);
+  const names = listed.map((u) => u.name);
+  check('teacher list hides pending students', !names.some((n) => /بانتظار/.test(n)) && names.length > 0, JSON.stringify(names));
+  check('teacher list carries no e-mails or guardian numbers', emails.every((e) => !e) && listed.every((u) => u.guardianPhone === undefined), JSON.stringify(emails));
 
   // ---- Teacher profile photo (teachers and admins only) ----
   const studentPhoto = await req('/api/users/me/photo', { method: 'POST', token: studentToken, body: { photo: dataUrl } });
@@ -403,14 +406,63 @@ try {
   const badPhoto = await req('/api/users/me/photo', { method: 'POST', token: teacherToken, body: { photo: 'not-an-image' } });
   check('a non-image photo is refused', badPhoto.status === 400, String(badPhoto.status));
   const setPhoto = await req('/api/users/me/photo', { method: 'POST', token: teacherToken, body: { photo: dataUrl } });
-  check('teacher sets a profile photo', setPhoto.status === 200 && setPhoto.data.photo === dataUrl, String(setPhoto.status));
+  check('teacher sets a profile photo', setPhoto.status === 200 && String(setPhoto.data.photoUrl || '').includes('/photo'), String(setPhoto.status));
   const meWithPhoto = await req('/api/auth/me', { token: teacherToken });
-  check('own photo comes back on /me', meWithPhoto.data.user?.photo === dataUrl, String(meWithPhoto.data.user?.photo?.length || 0));
+  const mePhotoUrl = meWithPhoto.data.user?.photoUrl || '';
+  check('own photo comes back on /me as a small URL', mePhotoUrl.includes('/photo') && !String(mePhotoUrl).startsWith('data:'), mePhotoUrl);
+  const photoRes = await fetch(BASE + mePhotoUrl);
+  check('the photo URL serves the image with a long cache', photoRes.status === 200 && /^image\/(png|jpeg|webp)/.test(photoRes.headers.get('content-type') || '') && /immutable/.test(photoRes.headers.get('cache-control') || ''), `${photoRes.status} ${photoRes.headers.get('content-type')} ${photoRes.headers.get('cache-control')}`);
   const teachersForStudent = await req('/api/users?role=teacher', { token: studentToken });
-  const t1 = (teachersForStudent.data.users || []).find((u) => u.email === 'teacher1@test.local');
-  check('student sees the teacher photo in the teacher list', t1 && t1.photo === dataUrl, String(t1?.photo?.length || 0));
+  const t1 = (teachersForStudent.data.users || []).find((u) => u.name === 'Teacher One');
+  check('student sees the teacher photo in the teacher list', t1 && String(t1.photoUrl || '').includes('/photo'), String(t1?.photoUrl || ''));
+  check('the teacher list carries no e-mails for a student', (teachersForStudent.data.users || []).every((u) => !u.email), JSON.stringify((teachersForStudent.data.users || []).map((u) => u.email)));
   const delPhoto = await req('/api/users/me/photo', { method: 'DELETE', token: teacherToken });
   check('teacher removes the photo', delPhoto.status === 200 && delPhoto.data.ok === true, String(delPhoto.status));
+  // ---- A teacher only reads his own students ----
+  const t2 = await req('/api/users', { method: 'POST', token: adminToken, body: { name: 'Teacher Two', email: 'teacher2@test.local', password: 'pass1234', role: 'teacher' } });
+  const t2Id = t2.data.user?._id;
+  const s3 = await req('/api/users', { method: 'POST', token: adminToken, body: { name: 'Student Three', email: 'student3@test.local', password: 'pass1234', role: 'student', teacherId: t2Id } });
+  const s3Id = s3.data.user?._id;
+  const foreignSummary = await req(`/api/progress/summary?studentId=${s3Id}`, { token: teacherToken });
+  check('teacher cannot read another teacher student progress', foreignSummary.status === 403, String(foreignSummary.status));
+  const foreignReport = await req(`/api/reports/monthly?studentId=${s3Id}&month=${new Date().toISOString().slice(0, 7)}`, { token: teacherToken });
+  check('teacher cannot read another teacher student report', foreignReport.status === 403, String(foreignReport.status));
+  const ownSummary = await req(`/api/progress/summary?studentId=${sid}`, { token: teacherToken });
+  check('teacher still reads his own student', ownSummary.status === 200, String(ownSummary.status));
+
+  // ---- Receipts: the bytes are checked, not the label ----
+  const s4 = await req('/api/users', { method: 'POST', token: adminToken, body: { name: 'Student Four', email: 'student4@test.local', password: 'pass1234', role: 'student', teacherId: t2Id } });
+  const s4Login = await req('/api/auth/login', { method: 'POST', body: { email: 'student4@test.local', password: 'pass1234' } });
+  const svgShot = 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>').toString('base64');
+  const svgSub = await req('/api/subscriptions', { method: 'POST', token: s4Login.data.token, body: { month: '2026-05', plan: 'monthly', amount: 300, method: 'instapay', screenshot: svgShot } });
+  check('an SVG receipt is refused', svgSub.status === 400, String(svgSub.status));
+  const fakeJpg = 'data:image/jpeg;base64,' + Buffer.from('this is not an image at all').toString('base64');
+  const fakeSub = await req('/api/subscriptions', { method: 'POST', token: s4Login.data.token, body: { month: '2026-05', plan: 'monthly', amount: 300, method: 'instapay', screenshot: fakeJpg } });
+  check('a renamed text file is refused as a receipt', fakeSub.status === 400, String(fakeSub.status));
+  const realSub = await req('/api/subscriptions', { method: 'POST', token: s4Login.data.token, body: { month: '2026-05', plan: 'monthly', amount: 300, method: 'instapay', screenshot: dataUrl } });
+  check('a real PNG receipt is accepted', realSub.status === 201 || realSub.status === 200, String(realSub.status));
+
+  // ---- Logout kills the token on the server ----
+  const s5 = await req('/api/users', { method: 'POST', token: adminToken, body: { name: 'Student Five', email: 'student5@test.local', password: 'pass1234', role: 'student', teacherId: t2Id } });
+  const s5Login = await req('/api/auth/login', { method: 'POST', body: { email: 'student5@test.local', password: 'pass1234' } });
+  const s5Token = s5Login.data.token;
+  const beforeOut = await req('/api/auth/me', { token: s5Token });
+  const out = await req('/api/auth/logout', { method: 'POST', token: s5Token });
+  const afterOut = await req('/api/auth/me', { token: s5Token });
+  check('logout revokes the token server side', beforeOut.status === 200 && out.status === 200 && afterOut.status === 401, `${beforeOut.status}/${out.status}/${afterOut.status}`);
+
+  // ---- Five wrong passwords lock the account in the database ----
+  await req('/api/users', { method: 'POST', token: adminToken, body: { name: 'Lock Me', email: 'lockme@test.local', password: 'pass1234', role: 'student', teacherId: t2Id } });
+  const attempts = [];
+  for (let i = 0; i < 5; i += 1) {
+    attempts.push((await req('/api/auth/login', { method: 'POST', body: { email: 'lockme@test.local', password: 'wrongpass' } })).status);
+  }
+  const locked = await req('/api/auth/login', { method: 'POST', body: { email: 'lockme@test.local', password: 'pass1234' } });
+  check('five wrong passwords lock the account', attempts.slice(0, 4).every((c) => c === 401) && attempts[4] === 403 && locked.status === 403 && locked.data.code === 'locked', `${attempts.join(',')} then ${locked.status}`);
+
+  // ---- Admin passwords must be long ----
+  const weakAdmin = await req('/api/users', { method: 'POST', token: adminToken, body: { name: 'Admin Two', email: 'admin2@test.local', password: 'short1234', role: 'admin' } });
+  check('a short admin password is refused', weakAdmin.status === 400, String(weakAdmin.status));
 } catch (e) {
   console.error('TEST ERROR', e);
 } finally {

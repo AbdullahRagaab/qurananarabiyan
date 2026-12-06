@@ -16,4 +16,8 @@ const sessionSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+sessionSchema.index({ date: 1 });
+sessionSchema.index({ teacher: 1, date: 1 });
+sessionSchema.index({ status: 1, date: 1 });
+
 export default mongoose.model('Session', sessionSchema);

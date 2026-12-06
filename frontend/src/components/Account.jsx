@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api } from '../api';
+import { api, setToken } from '../api';
 import { useAuth } from '../store';
 import PhotoCrop from './PhotoCrop';
 
@@ -54,15 +54,15 @@ function PhotoCard() {
     <div className="card">
       <h3>صورتي</h3>
       <div className="avatar-row">
-        {user?.photo
-          ? <img className="avatar avatar-img" src={user.photo} alt="" />
+        {user?.photoUrl
+          ? <img className="avatar avatar-img" src={user.photoUrl} alt="" />
           : <div className="avatar">{(user?.name || '?').charAt(0)}</div>}
         <div>
           <label className="btn small primary" style={{ cursor: 'pointer' }}>
-            {busy ? 'جارٍ الحفظ...' : user?.photo ? 'تغيير الصورة' : 'إضافة صورة'}
+            {busy ? 'جارٍ الحفظ...' : user?.photoUrl ? 'تغيير الصورة' : 'إضافة صورة'}
             <input type="file" accept="image/*" onChange={pick} disabled={busy} style={{ display: 'none' }} />
           </label>
-          {user?.photo && (
+          {user?.photoUrl && (
             <button className="btn small" onClick={remove} disabled={busy} style={{ marginInlineStart: 6 }}>حذف</button>
           )}
         </div>
@@ -104,11 +104,13 @@ export default function Account() {
     }
     setBusy(true);
     try {
-      await api('/api/auth/password', {
+      const res = await api('/api/auth/password', {
         method: 'POST',
         body: { currentPassword: form.currentPassword, newPassword: form.newPassword },
       });
-      setMsg('تم تغيير كلمة المرور. استخدمها في الدخول من المرة القادمة.');
+      // Changing the password signs out every other device; this session keeps a fresh token.
+      if (res && res.token) setToken(res.token);
+      setMsg('تم تغيير كلمة المرور. الأجهزة التانية خرجت، وده الجهاز لسه داخل.');
       setForm({ currentPassword: '', newPassword: '', repeat: '' });
     } catch (err) {
       setError(err.message);

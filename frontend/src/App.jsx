@@ -97,8 +97,8 @@ function Home() {
               title="ملفي"
               onClick={() => window.dispatchEvent(new CustomEvent('qa:tab', { detail: 'حسابي' }))}
             >
-              {user.photo
-                ? <img className="avatar avatar-img sm" src={user.photo} alt="" />
+              {user.photoUrl
+                ? <img className="avatar avatar-img sm" src={user.photoUrl} alt="" />
                 : <span className="avatar sm">{(user.name || '?').charAt(0)}</span>}
               <span className="uname">{user.name}</span>
             </button>

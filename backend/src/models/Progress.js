@@ -18,4 +18,7 @@ const progressSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+progressSchema.index({ student: 1, date: -1 });
+progressSchema.index({ teacher: 1, date: -1 });
+
 export default mongoose.model('Progress', progressSchema);
