@@ -567,6 +567,8 @@ table { display: block; overflow-x: auto; max-width: 100%; }
   body.qa-has-bottom-nav .nav-menu:not(.inline) { display: none; }
   body.qa-has-bottom-nav .nav-menu.inline { display: none; }
   body.qa-has-bottom-nav .tabs { display: none; }
+  /* the bar already carries these two links on a phone */
+  body.qa-has-bottom-nav .top-nav { display: none; }
 
   .bottom-nav {
     display: flex;
