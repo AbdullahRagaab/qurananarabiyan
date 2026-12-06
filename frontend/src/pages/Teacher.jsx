@@ -229,6 +229,6 @@ export default function Teacher() {
       { label: 'التقارير', content: <Report fixedStudentId={null} /> },
       { label: 'الإشعارات', content: <NotifyCard /> },
       { label: 'حسابي', content: <Account /> },
-    ]} bottom={['حصصي', 'الطلاب', 'التقارير', 'الإشعارات', 'حسابي']} />
+    ]} />
   );
 }

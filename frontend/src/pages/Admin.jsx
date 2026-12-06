@@ -608,6 +608,6 @@ export default function Admin() {
       { label: 'التقارير', content: <><ParentReports /><Report fixedStudentId={null} /></> },
       { label: 'الإشعارات', content: <NotifyCard /> },
       { label: 'حسابي', content: <Account /> },
-    ]} bottom={['الرئيسية', 'المستخدمون', 'المدفوعات', 'التقارير', 'حسابي']} />
+    ]} />
   );
 }

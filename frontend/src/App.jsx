@@ -12,6 +12,7 @@ import Admin from './pages/Admin';
 import Welcome from './pages/Welcome';
 import ThemeToggle from './ThemeToggle';
 import NavMenu from './NavMenu';
+import BottomBar from './components/BottomBar';
 import DailyDua from './DailyDua';
 import Hadith from './pages/Hadith';
 import Prayer from './pages/Prayer';
@@ -114,7 +115,7 @@ function Home() {
 }
 
 export default function App() {
-  const { loading } = useAuth();
+  const { loading, user } = useAuth();
   const loc = useLocation();
   if (loading) return <div className="center-screen">جارٍ التحميل...</div>;
   return (
@@ -127,6 +128,7 @@ export default function App() {
       )}
       <OfflineStrip />
       <DailyDua />
+      {user && !['/', '/login', '/register'].includes(loc.pathname) && <BottomBar />}
       <ErrorBoundary>
         <Routes>
           <Route path="/login" element={<Login />} />
