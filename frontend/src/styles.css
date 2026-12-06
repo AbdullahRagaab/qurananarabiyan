@@ -985,3 +985,6 @@ input, select, textarea { min-height: 44px; }
   /* any page-specific extra pill is wide-screen only: the phone header is identical everywhere */
   .topbar .wide-only { display: none !important; }
 }
+
+.logo-fallback { display: flex; align-items: center; justify-content: center; background: var(--green); color: #fff; font-weight: 700; font-size: 38px; border-radius: 20px; }
+@media (max-width: 480px) { .logo-fallback { font-size: 28px; } }

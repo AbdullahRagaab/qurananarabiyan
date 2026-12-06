@@ -1,3 +1,4 @@
+import Logo from '../components/Logo';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../store';
 import InstallRow from '../components/InstallRow';
@@ -9,7 +10,7 @@ export default function Welcome() {
   return (
     <div className="center-screen">
       <div className="welcome">
-        <img className="welcome-logo" src="/icon-192.png" alt="" width="84" height="84" />
+        <Logo />
         <h1>قرآناً عربياً</h1>
         <p className="muted">اختر طريقة الدخول</p>
         <button className="choice choice-main" onClick={() => navigate('/login')}>
