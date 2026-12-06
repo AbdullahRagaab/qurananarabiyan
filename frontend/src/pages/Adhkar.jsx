@@ -103,8 +103,8 @@ export default function Adhkar() {
                       {done ? (
                         <span className="adhkar-done">✔ تم</span>
                       ) : (
-                        <button type="button" className="adhkar-tap" onClick={() => tap(it)} aria-label={'عدّ ' + (it.count - n) + ' مرة'}>
-                          {it.count - n > 1 ? arNum(it.count - n) : '✔'}
+                        <button type="button" className="adhkar-tap" onClick={() => tap(it)} aria-label={'باقي ' + (it.count - n) + ' مرة'}>
+                          {arNum(it.count - n)}
                         </button>
                       )}
                     </div>
