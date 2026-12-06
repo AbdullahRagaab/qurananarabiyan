@@ -570,7 +570,7 @@ table { display: block; overflow-x: auto; max-width: 100%; }
 /* ---------- mobile bottom bar ---------- */
 /* One fixed bar at the very bottom. Everything floating stacks above it, and the page
    reserves its height, so no icon and no line ever ends up underneath it. */
-:root { --nav-h: 64px; }
+:root { --nav-h: 64px; --more-h: 54px; }
 
 .bottom-nav { display: none; }
 
@@ -631,7 +631,7 @@ table { display: block; overflow-x: auto; max-width: 100%; }
   .bottom-sheet {
     position: fixed;
     inset-inline: 8px;
-    bottom: calc(var(--nav-h) + 10px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--nav-h) + var(--more-h) + 10px + env(safe-area-inset-bottom, 0px));
     z-index: 66;
     background: var(--card);
     border: 1px solid var(--border);
@@ -660,18 +660,19 @@ table { display: block; overflow-x: auto; max-width: 100%; }
     text-align: start;
     cursor: pointer;
   }
-  .bottom-sheet .sheet-item .ic { font-size: 17px; }
+  .bottom-sheet .sheet-item .ic { font-size: 17px; display: flex; }
+  .nav-menu-panel a .ic { display: inline-flex; vertical-align: -3px; margin-inline-end: 4px; }
 
   /* any floating strip sits directly above the bar, never over it */
   body.qa-has-bottom-nav .offline-strip {
     position: fixed;
     inset-inline: 0;
     top: auto;
-    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--nav-h) + var(--more-h) + env(safe-area-inset-bottom, 0px));
     z-index: 68;
   }
   body.qa-has-bottom-nav .install-bar {
-    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--nav-h) + var(--more-h) + env(safe-area-inset-bottom, 0px));
     z-index: 68;
   }
 }
@@ -715,20 +716,35 @@ table { display: block; overflow-x: auto; max-width: 100%; }
 body.qa-has-player { padding-bottom: calc(var(--player-h) + env(safe-area-inset-bottom, 0px)); }
 
 @media (max-width: 767px) {
-  .player-bar { bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: 6px; }
-  /* With the mini player on screen, the المزيد sheet opens above it and the player keeps
-     its own clicks: the backdrop stays under the player, so nothing covers either one. */
+  /* The bottom of a phone screen stacks, from the bottom up: the app's own bar, the
+     permanent sections row, then the mini player. Each one is measured into the page
+     padding so nothing is hidden behind them. */
+  body.qa-has-bottom-nav .more-row { bottom: var(--nav-h); }
+  .player-bar { bottom: calc(var(--more-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: 6px; }
+  body.qa-has-bottom-nav .player-bar {
+    bottom: calc(var(--nav-h) + var(--more-h) + env(safe-area-inset-bottom, 0px));
+  }
+  /* With the mini player on screen the المزيد sheet opens above it, and the backdrop stays
+     under the player, so the player keeps its own clicks. */
   body.qa-has-player .bottom-sheet {
-    bottom: calc(var(--nav-h) + var(--player-h) + 10px + env(safe-area-inset-bottom, 0px));
-    max-height: 46vh;
+    bottom: calc(var(--nav-h) + var(--more-h) + var(--player-h) + 10px + env(safe-area-inset-bottom, 0px));
+    max-height: 42vh;
   }
-  body.qa-has-player .more-row { bottom: var(--player-h); }
-  body.qa-has-player.qa-has-bottom-nav {
-    padding-bottom: calc(var(--nav-h) + var(--player-h) + env(safe-area-inset-bottom, 0px));
+  body.qa-has-sections {
+    padding-bottom: calc(var(--more-h) + env(safe-area-inset-bottom, 0px));
   }
-  body.qa-has-player.qa-has-bottom-nav .offline-strip,
-  body.qa-has-player.qa-has-bottom-nav .install-bar {
-    bottom: calc(var(--nav-h) + var(--player-h) + env(safe-area-inset-bottom, 0px));
+  body.qa-has-sections.qa-has-bottom-nav {
+    padding-bottom: calc(var(--nav-h) + var(--more-h) + env(safe-area-inset-bottom, 0px));
+  }
+  body.qa-has-sections.qa-has-player {
+    padding-bottom: calc(var(--more-h) + var(--player-h) + env(safe-area-inset-bottom, 0px));
+  }
+  body.qa-has-sections.qa-has-player.qa-has-bottom-nav {
+    padding-bottom: calc(var(--nav-h) + var(--more-h) + var(--player-h) + env(safe-area-inset-bottom, 0px));
+  }
+  body.qa-has-sections.qa-has-player.qa-has-bottom-nav .offline-strip,
+  body.qa-has-sections.qa-has-player.qa-has-bottom-nav .install-bar {
+    bottom: calc(var(--nav-h) + var(--more-h) + var(--player-h) + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -921,27 +937,24 @@ input[type='month'] {
   border-bottom: 2px solid transparent;
   white-space: nowrap;
 }
-.more-tabs.inline a .ic { font-size: 15px; line-height: 1; }
+.more-tabs.inline a .ic { font-size: 18px; line-height: 1; display: flex; }
 .more-tabs.inline a.on { color: var(--heading); font-weight: 700; border-bottom-color: var(--green); }
 [data-theme='dark'] .more-tabs.inline a.on { color: var(--green-light); border-bottom-color: var(--green-light); }
 
 /* Phone: the same shape as the app's own bottom bar - icon above label, one row, scrolls
    sideways if seven items do not fit, and the close button stays pinned at the edge. */
-.more-row-backdrop { position: fixed; inset: 0; z-index: 65; background: rgba(0, 0, 0, 0.28); }
 .more-row {
   position: fixed;
   inset-inline: 0;
   bottom: 0;
-  z-index: 71;
+  z-index: 69;
   display: flex;
   align-items: stretch;
   background: var(--card);
   border-top: 1px solid var(--border);
-  box-shadow: 0 -8px 20px rgba(0, 0, 0, 0.10);
+  box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.05);
   padding-bottom: env(safe-area-inset-bottom, 0px);
-  animation: more-row-up 0.2s ease-out;
 }
-@keyframes more-row-up { from { transform: translateY(100%); } to { transform: none; } }
 .more-row-list { flex: 1 1 auto; min-width: 0; display: flex; overflow-x: auto; scrollbar-width: none; }
 .more-row-list::-webkit-scrollbar { display: none; }
 .more-row-list a {
@@ -959,19 +972,9 @@ input[type='month'] {
   font-size: 11px;
   text-decoration: none;
 }
-.more-row-list a .ic { font-size: 19px; line-height: 1; filter: grayscale(1) opacity(0.7); }
+.more-row-list a .ic { font-size: 19px; line-height: 1; display: flex; color: inherit; }
 .more-row-list a .lbl { white-space: nowrap; }
 .more-row-list a.on { color: var(--green); font-weight: 700; }
-.more-row-list a.on .ic { filter: none; }
+
 [data-theme='dark'] .more-row-list a.on { color: var(--green-light); }
-.more-row-x {
-  flex: none;
-  width: 44px;
-  border: 0;
-  border-inline-start: 1px solid var(--border);
-  background: none;
-  color: var(--muted);
-  font-size: 17px;
-  line-height: 1;
-  cursor: pointer;
-}
+

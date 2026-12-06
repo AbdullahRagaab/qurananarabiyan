@@ -13,6 +13,7 @@ import Welcome from './pages/Welcome';
 import ThemeToggle from './ThemeToggle';
 import NavMenu from './NavMenu';
 import BottomBar from './components/BottomBar';
+import SectionsRow from './components/SectionsRow';
 import Loading from './components/Loading';
 import PlayerBar from './components/PlayerBar';
 import DailyDua from './DailyDua';
@@ -139,6 +140,7 @@ export default function App() {
       {/* The mini player is not tied to an account: a guest who plays a surah gets the same bar. */}
       {!['/', '/login', '/register'].includes(loc.pathname) && <PlayerBar />}
       {user && !['/', '/login', '/register'].includes(loc.pathname) && <BottomBar />}
+      {!['/login', '/register'].includes(loc.pathname) && <SectionsRow />}
       <ErrorBoundary>
         <Routes>
           <Route path="/login" element={<Login />} />

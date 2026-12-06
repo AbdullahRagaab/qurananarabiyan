@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../store';
 import { openTab, useNavState } from '../nav';
+import { SECTION_LINKS, SectionIcon } from './Sections';
 
 // Mobile-only bottom bar, the same on every screen a signed-in user can reach: the two
 // Quran pages, the three tabs this role uses most, and "المزيد" for everything else.
@@ -31,16 +32,6 @@ const PINNED = {
   teacher: ['حصصي', 'الطلاب', 'التقارير'],
   admin: ['الرئيسية', 'المستخدمون', 'المدفوعات'],
 };
-
-const SECTIONS = [
-  { to: '/reciters', label: 'القراء', ic: '🎧' },
-  { to: '/adhkar', label: 'الأذكار', ic: '📿' },
-  { to: '/hadith', label: 'الأحاديث', ic: '📜' },
-  { to: '/prayer', label: 'المواقيت', ic: '🕐' },
-  { to: '/qibla', label: 'القبلة', ic: '🧭' },
-  { to: '/wird', label: 'ورد اليوم', ic: '🌿' },
-  { to: '/teachers', label: 'المعلمون', ic: '👨‍🏫' },
-];
 
 export default function BottomBar() {
   const { user } = useAuth();
@@ -83,9 +74,9 @@ export default function BottomBar() {
                 <span>{label}</span>
               </button>
             ))}
-            {SECTIONS.map((s) => (
+            {SECTION_LINKS.map((s) => (
               <Link key={s.to} className="sheet-item" to={s.to} onClick={() => setOpen(false)}>
-                <span className="ic">{s.ic}</span>
+                <span className="ic"><SectionIcon name={s.icon} /></span>
                 <span>{s.label}</span>
               </Link>
             ))}
