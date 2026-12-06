@@ -1,4 +1,5 @@
 import ThemeToggle from '../ThemeToggle';
+import NavMenu from '../NavMenu';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Loading, { Skeleton } from '../components/Loading';
@@ -55,7 +56,7 @@ function Shell({ children }) {
   return (
     <div className="layout">
       <header className="topbar">
-        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">المصحف بالتفسير</div></div>
+        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">المصحف بالتفسير</div></div><NavMenu inline />
         <div className="who">
           <Link className="btn ghost" to="/mushaf">المصحف</Link>
           <Link className="btn ghost" to="/">الرئيسية</Link>
