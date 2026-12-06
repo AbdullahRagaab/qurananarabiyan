@@ -470,14 +470,29 @@ table { display: block; overflow-x: auto; max-width: 100%; }
 .compass { position: relative; width: min(78vw, 300px); aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--border); background: var(--card); display: flex; align-items: center; justify-content: center; }
 .compass-ring { position: absolute; inset: 0; }
 .compass-needle { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
-.compass-needle::before { content: ''; position: absolute; left: -9px; bottom: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-bottom: 118px solid var(--green-light); }
-.compass-needle::after { content: ''; position: absolute; left: -9px; top: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-top: 60px solid var(--muted); opacity: .45; }
+.compass-needle::before { content: ''; position: absolute; left: -9px; bottom: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-bottom: 94px solid var(--green-light); }
+.compass-needle::after { content: ''; position: absolute; left: -9px; top: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-top: 48px solid var(--muted); opacity: .45; }
 .compass-center { position: relative; z-index: 2; width: 46px; height: 46px; border-radius: 50%; background: var(--gold); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; }
+.compass-ring { position: absolute; inset: 0; width: 100%; height: 100%; }
+.compass-ring .tick { stroke: var(--border); stroke-width: 1.2; }
+.compass-ring .tick.major { stroke: var(--muted); stroke-width: 1.9; opacity: 0.8; }
+.compass-ring .ring-num { fill: var(--muted); font-size: 12px; font-weight: 600; }
+[data-theme='dark'] .compass-ring .tick { stroke: rgba(255, 255, 255, 0.18); }
+[data-theme='dark'] .compass-ring .tick.major { stroke: rgba(255, 255, 255, 0.42); }
+.compass-heading {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--heading);
+  background: var(--soft-bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 14px;
+}
 .compass-label { position: absolute; font-size: 13px; color: var(--muted); font-weight: 700; }
-.compass-label.n { top: 6px; left: 50%; transform: translateX(-50%); }
-.compass-label.s { bottom: 6px; left: 50%; transform: translateX(-50%); }
-.compass-label.e { right: 8px; top: 50%; transform: translateY(-50%); }
-.compass-label.w { left: 8px; top: 50%; transform: translateY(-50%); }
+.compass-label.n { top: 28px; left: 50%; transform: translateX(-50%); }
+.compass-label.s { bottom: 28px; left: 50%; transform: translateX(-50%); }
+.compass-label.e { right: 28px; top: 50%; transform: translateY(-50%); }
+.compass-label.w { left: 28px; top: 50%; transform: translateY(-50%); }
 .qibla-deg { font-size: 15px; }
 
 /* Daily wird */
@@ -670,7 +685,7 @@ table { display: block; overflow-x: auto; max-width: 100%; }
   position: fixed;
   inset-inline: 0;
   bottom: 0;
-  z-index: 64;
+  z-index: 67;
   background: var(--card);
   border-top: 1px solid var(--border);
   box-shadow: 0 -8px 20px rgba(0, 0, 0, 0.10);
@@ -701,6 +716,13 @@ body.qa-has-player { padding-bottom: calc(var(--player-h) + env(safe-area-inset-
 
 @media (max-width: 767px) {
   .player-bar { bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: 6px; }
+  /* With the mini player on screen, the المزيد sheet opens above it and the player keeps
+     its own clicks: the backdrop stays under the player, so nothing covers either one. */
+  body.qa-has-player .bottom-sheet {
+    bottom: calc(var(--nav-h) + var(--player-h) + 10px + env(safe-area-inset-bottom, 0px));
+    max-height: 46vh;
+  }
+  body.qa-has-player .more-row { bottom: var(--player-h); }
   body.qa-has-player.qa-has-bottom-nav {
     padding-bottom: calc(var(--nav-h) + var(--player-h) + env(safe-area-inset-bottom, 0px));
   }
@@ -881,6 +903,7 @@ input[type='month'] {
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: stretch;
+  justify-content: center;
   gap: 2px;
   overflow-x: auto;
   scrollbar-width: none;
@@ -904,7 +927,7 @@ input[type='month'] {
 
 /* Phone: the same shape as the app's own bottom bar - icon above label, one row, scrolls
    sideways if seven items do not fit, and the close button stays pinned at the edge. */
-.more-row-backdrop { position: fixed; inset: 0; z-index: 70; background: rgba(0, 0, 0, 0.28); }
+.more-row-backdrop { position: fixed; inset: 0; z-index: 65; background: rgba(0, 0, 0, 0.28); }
 .more-row {
   position: fixed;
   inset-inline: 0;

@@ -136,7 +136,8 @@ export default function App() {
       )}
       <OfflineStrip />
       <DailyDua />
-      {user && !['/', '/login', '/register'].includes(loc.pathname) && <PlayerBar />}
+      {/* The mini player is not tied to an account: a guest who plays a surah gets the same bar. */}
+      {!['/', '/login', '/register'].includes(loc.pathname) && <PlayerBar />}
       {user && !['/', '/login', '/register'].includes(loc.pathname) && <BottomBar />}
       <ErrorBoundary>
         <Routes>

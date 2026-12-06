@@ -5,6 +5,22 @@ import NavMenu from '../NavMenu';
 import { CITIES, arNum, qiblaBearing } from '../prayer';
 import { loadPlace, savePlace } from './Prayer';
 
+// The degree ring: a tick every 5°, a longer one every 30°, and the number at every 30°.
+// The dial itself does not turn (the needle does), so the numbers stay upright and readable.
+const CX = 150;
+const CY = 150;
+const rad = (deg) => (deg * Math.PI) / 180;
+const TICKS = Array.from({ length: 72 }, (_, i) => {
+  const deg = i * 5;
+  const major = deg % 30 === 0;
+  const inner = major ? 122 : 130;
+  return { deg, major, x1: CX + inner * Math.sin(rad(deg)), y1: CY - inner * Math.cos(rad(deg)), x2: CX + 138 * Math.sin(rad(deg)), y2: CY - 138 * Math.cos(rad(deg)) };
+});
+const NUMBERS = Array.from({ length: 12 }, (_, i) => {
+  const deg = i * 30;
+  return { deg, x: CX + 100 * Math.sin(rad(deg)), y: CY - 100 * Math.cos(rad(deg)) };
+});
+
 export default function Qibla() {
   const [place, setPlace] = useState(loadPlace);
   const [heading, setHeading] = useState(null);
@@ -94,6 +110,16 @@ export default function Qibla() {
 
           <div className="qibla-wrap">
             <div className="compass">
+              <svg className="compass-ring" viewBox="0 0 300 300" aria-hidden="true">
+                {TICKS.map((t) => (
+                  <line key={t.deg} x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} className={t.major ? 'tick major' : 'tick'} />
+                ))}
+                {NUMBERS.map((n) => (
+                  <text key={n.deg} x={n.x} y={n.y} className="ring-num" textAnchor="middle" dominantBaseline="central">
+                    {arNum(n.deg)}
+                  </text>
+                ))}
+              </svg>
               <span className="compass-label n">ش</span>
               <span className="compass-label s">ج</span>
               <span className="compass-label e">ق</span>
@@ -101,6 +127,9 @@ export default function Qibla() {
               <div className="compass-needle" style={{ transform: `rotate(${rot}deg)` }} />
               <div className="compass-center">القبلة</div>
             </div>
+            {sensor === 'on' && heading !== null && (
+              <p className="compass-heading">اتجاه هاتفك الآن: <strong>{arNum(Math.round(heading))}°</strong></p>
+            )}
             <p className="qibla-deg">
               اتجاه القبلة من {place.name}: <strong>{arNum(Math.round(bearing))}°</strong> من الشمال
             </p>
