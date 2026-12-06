@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { api } from '../api';
-import { DateField, TimeField } from './DateFields';
 
 // Fix a class after it was created (wrong time, wrong Meet link, title).
 export default function SessionEdit({ session, onClose, onSaved }) {
@@ -49,10 +48,10 @@ export default function SessionEdit({ session, onClose, onSaved }) {
             <input value={form.title} onChange={set('title')} required />
           </label>
           <label>التاريخ
-            <DateField value={form.date} onChange={(v) => setForm({ ...form, date: v })} />
+            <input type="date" value={form.date} onChange={set('date')} required />
           </label>
           <label>الوقت
-            <TimeField value={form.time} onChange={(v) => setForm({ ...form, time: v })} />
+            <input type="time" value={form.time} onChange={set('time')} required />
           </label>
           <label>المدة (دقيقة)
             <input type="number" min="15" step="15" value={form.durationMin} onChange={set('durationMin')} />

@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { currentMonth, fmtDate, fmtMonth, fmtTime, methodAr, progressTypeAr, sessionStatusAr, subStatusAr } from '../helpers';
 import { Spinner } from './Loading';
-import { MonthField } from './DateFields';
 
 // Monthly report. If fixedStudentId is null, shows a student picker (teacher/admin).
 export default function Report({ fixedStudentId }) {
@@ -53,7 +52,7 @@ export default function Report({ fixedStudentId }) {
             </label>
           )}
           <label>الشهر
-            <MonthField value={month} onChange={setMonth} />
+            <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} required />
           </label>
         </div>
         {error && <div className="error">{error}</div>}
