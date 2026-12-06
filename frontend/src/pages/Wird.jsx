@@ -90,6 +90,10 @@ export function WirdCard() {
     setWirdDone(next);
   }
 
+  // Once the student ticks the daily wird the card leaves the home page for the rest of
+  // the day. tomorrow has a new key, so it comes back with the next two pages.
+  if (done) return null;
+
   return (
     <div className="card wird-card">
       <div className="hadith-row-head">
@@ -98,7 +102,7 @@ export function WirdCard() {
       </div>
       <label className="wird-check" style={{ marginTop: 8 }}>
         <input type="checkbox" checked={done} onChange={toggle} />
-        {done ? 'تم، أكملت ورد اليوم' : 'علّم عليه بعد ما تقرأ'}
+        علّم عليه بعد ما تقرأ
       </label>
     </div>
   );
