@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import ThemeToggle from '../ThemeToggle';
+import NavMenu from '../NavMenu';
 import { useAuth } from '../store';
 import {
   clearReciter, downloadSurah, fileUrl, listOf, loadReciters, mb, playSurah, removeSaved, savedUrls, toggle, usePlayer,
@@ -46,7 +47,7 @@ function Shell({ title, children }) {
   return (
     <div className="layout">
       <header className="topbar">
-        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">{title}</div></div>
+        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">{title}</div></div><NavMenu inline />
         <div className="who"><Link className="btn ghost" to="/">الرئيسية</Link></div>
       </header>
       <main className="content">{children}</main>
