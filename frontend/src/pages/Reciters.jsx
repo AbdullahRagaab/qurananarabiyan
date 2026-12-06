@@ -4,7 +4,7 @@ import ThemeToggle from '../ThemeToggle';
 import NavMenu from '../NavMenu';
 import { useAuth } from '../store';
 import {
-  clearReciter, downloadSurah, fileUrl, listOf, loadReciters, mb, playSurah, removeSaved, savedUrls,
+  clearReciter, downloadSurah, fileUrl, listOf, loadReciters, mb, playSurah, removeSaved, savedUrls, toggle, usePlayer,
 } from '../player';
 import { Skeleton } from '../components/Loading';
 
@@ -15,6 +15,28 @@ const FAMOUS = [
   'ياسر الدوسري', 'محمد أيوب', 'أحمد بن علي العجمي', 'أبو بكر الشاطري',
   'سعد الغامدي', 'محمد جبريل', 'علي بن عبدالرحمن الحذيفي', 'خالد الجليل',
 ];
+
+// The play button follows the player, so the surah it started can be stopped from the same place.
+function PlayToggle({ reciter, n, name, className = 'icon-btn', label = '\u25b6', compact = false }) {
+  const p = usePlayer();
+  const mine = !!p.reciter && p.open && p.surah === n;
+  const playing = mine && p.playing;
+  const aria = mine ? (playing ? 'إيقاف التلاوة' : 'استكمال التلاوة') : 'تشغيل ' + (name || 'التلاوة');
+  let content;
+  if (mine && p.loading) content = '\u2026';
+  else if (!mine) content = label;
+  else if (playing) content = compact ? '\u23f8' : '\u23f8 إيقاف';
+  else content = compact ? '\u25b6' : '\u25b6 استكمال';
+  return (
+    <button
+      type="button"
+      className={className + (mine ? ' on' : '')}
+      aria-label={aria}
+      title={aria}
+      onClick={() => (mine ? toggle() : playSurah(reciter, n))}
+    >{content}</button>
+  );
+}
 
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const arNum = (n) => String(n).replace(/\d/g, (d) => AR_DIGITS[d]);
@@ -174,10 +196,7 @@ function SurahList({ reciter, saved, refreshSaved }) {
             <strong>{reciter.n}</strong>
             <div className="muted">{reciter.r} - {arNum(reciter.c)} سورة</div>
           </div>
-          <button
-            className="btn primary small"
-            onClick={() => playSurah(reciter, list[0])}
-          >▶ تشغيل من البداية</button>
+          <PlayToggle reciter={reciter} n={list[0]} className="btn primary small" label="▶ تشغيل من البداية" />
         </div>
         {mine.length > 0 && (
           <div className="info-note saved-box">
@@ -201,7 +220,7 @@ function SurahList({ reciter, saved, refreshSaved }) {
                     <span className="mini-progress"><span style={{ width: (job.pct || 0) + '%' }} /></span>
                   )}
                 </span>
-                <button type="button" className="icon-btn" aria-label={'تشغيل سورة ' + (meta ? meta.name : n)} onClick={() => playSurah(reciter, n)}>▶</button>
+                <PlayToggle reciter={reciter} n={n} name={meta ? meta.name : String(n)} compact />
                 {isSaved ? (
                   <button type="button" className="icon-btn on" aria-label="محفوظة - اضغط للمسح" onClick={() => drop(n)}>✓</button>
                 ) : job ? (
