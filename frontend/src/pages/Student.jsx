@@ -300,7 +300,7 @@ export default function Student() {
       { label: 'تقريري الشهري', content: <Report fixedStudentId={user.id || user._id} /> },
       { label: 'الإشعارات', content: <NotifyCard /> },
       { label: 'حسابي', content: <Account /> },
-      ]} />
+      ]} bottom={['حصصي', 'تقدمي', 'الاشتراك', 'الإشعارات', 'حسابي']} />
     </>
   );
 }

@@ -551,3 +551,104 @@ table { display: block; overflow-x: auto; max-width: 100%; }
 .teacher-cards .teacher-bio { text-align: center; }
 .teacher-bio { font-size: 13px; line-height: 1.8; margin: 0; color: var(--text); }
 .my-teacher { margin-bottom: 12px; }
+
+/* ---------- mobile bottom bar ---------- */
+/* One fixed bar at the very bottom. Everything floating stacks above it, and the page
+   reserves its height, so no icon and no line ever ends up underneath it. */
+:root { --nav-h: 64px; }
+
+.bottom-nav { display: none; }
+
+@media (max-width: 767px) {
+  body.qa-has-bottom-nav {
+    padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+  }
+  /* the hamburger is redundant while the bar is on screen */
+  body.qa-has-bottom-nav .nav-menu:not(.inline) { display: none; }
+  body.qa-has-bottom-nav .nav-menu.inline { display: none; }
+  .tabs.with-bottom { display: none; }
+
+  .bottom-nav {
+    display: flex;
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 70;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+    justify-content: space-around;
+    align-items: stretch;
+    box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.06);
+  }
+  .bottom-nav button {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 11px;
+    line-height: 1.1;
+    padding: 3px 1px;
+    cursor: pointer;
+  }
+  .bottom-nav button .ic { font-size: 19px; line-height: 1; filter: grayscale(1) opacity(0.7); }
+  .bottom-nav button .lbl { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bottom-nav button.active { color: var(--green); font-weight: 700; }
+  .bottom-nav button.active .ic { filter: none; }
+  [data-theme='dark'] .bottom-nav button.active { color: var(--green-light); }
+
+  .bottom-sheet-backdrop { position: fixed; inset: 0; z-index: 65; background: rgba(0, 0, 0, 0.28); }
+  .bottom-sheet {
+    position: fixed;
+    inset-inline: 8px;
+    bottom: calc(var(--nav-h) + 10px + env(safe-area-inset-bottom, 0px));
+    z-index: 66;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    max-height: 58vh;
+    overflow: auto;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+  }
+  .bottom-sheet .sheet-title { grid-column: 1 / -1; font-weight: 700; font-size: 14px; color: var(--heading); }
+  .bottom-sheet .sheet-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--soft-bg);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    text-decoration: none;
+    text-align: start;
+    cursor: pointer;
+  }
+  .bottom-sheet .sheet-item .ic { font-size: 17px; }
+
+  /* any floating strip sits directly above the bar, never over it */
+  body.qa-has-bottom-nav .offline-strip {
+    position: fixed;
+    inset-inline: 0;
+    top: auto;
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+    z-index: 68;
+  }
+  body.qa-has-bottom-nav .install-bar {
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+    z-index: 68;
+  }
+}

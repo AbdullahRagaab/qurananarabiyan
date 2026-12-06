@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import BottomNav from './BottomNav';
 
-export default function Tabs({ tabs }) {
+export default function Tabs({ tabs, bottom = [] }) {
   const [active, setActive] = useState(0);
 
   // Any component can open a tab by its label: dispatch 'qa:tab' with the label.
@@ -15,9 +16,13 @@ export default function Tabs({ tabs }) {
     window.addEventListener('qa:tab', open);
     return () => window.removeEventListener('qa:tab', open);
   }, [tabs]);
+  const pick = (i) => {
+    setActive(i);
+    window.scrollTo({ top: 0 });
+  };
   return (
     <div>
-      <div className="tabs">
+      <div className={bottom.length ? 'tabs with-bottom' : 'tabs'}>
         {tabs.map((t, i) => (
           <button key={t.label} className={`tab ${i === active ? 'active' : ''}`} onClick={() => setActive(i)}>
             {t.label}
@@ -25,6 +30,9 @@ export default function Tabs({ tabs }) {
         ))}
       </div>
       <div>{tabs[active].content}</div>
+      {bottom.length > 0 && (
+        <BottomNav tabs={tabs} active={active} onSelect={pick} pinned={bottom} />
+      )}
     </div>
   );
 }
