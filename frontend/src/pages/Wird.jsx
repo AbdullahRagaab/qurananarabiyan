@@ -4,7 +4,6 @@ import ThemeToggle from '../ThemeToggle';
 import NavMenu from '../NavMenu';
 import { arNum } from '../prayer';
 import { Skeleton } from '../components/Loading';
-import HomeTitle from '../components/HomeTitle';
 
 // The daily wird: two pages of the Quran a day, the same page order as the printed Mushaf.
 // The page starts come from Tanzil's quran-data.xml (604 pages), the text is the same
@@ -135,7 +134,7 @@ export default function Wird() {
   return (
     <div className="layout">
       <header className="topbar">
-        <div className="brand-wrap"><ThemeToggle inline /><HomeTitle>ورد اليوم</HomeTitle></div><NavMenu inline />
+        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">ورد اليوم</div></div><NavMenu inline />
         <nav className="top-nav">
           <Link className="btn ghost" to="/mushaf">المصحف</Link>
           <Link className="btn ghost" to="/">الرئيسية</Link>

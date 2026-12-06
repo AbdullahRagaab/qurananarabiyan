@@ -977,9 +977,9 @@ input, select, textarea { min-height: 44px; }
 .empty-state h3 { margin: 0; }
 .empty-state p { margin: 0; max-width: 60ch; }
 
-/* A phone header keeps the title, the theme toggle and خروج only. */
-a.brand { text-decoration: none; color: inherit; }
+/* On a phone the two pills whose destinations already sit in the bottom bar are gone;
+   الرئيسية stays in the header. */
 @media (max-width: 767px) {
-  .topbar .top-nav,
-  .topbar .who a.btn { display: none !important; }
+  .topbar a.btn[href="/mushaf"],
+  .topbar a.btn[href="/tafsir"] { display: none !important; }
 }

@@ -4,7 +4,6 @@ import ThemeToggle from '../ThemeToggle';
 import NavMenu from '../NavMenu';
 import { findRecord, hadithUrl, loadMeta, loadRoot, loadSearch, normalizeAr } from '../hadith';
 import { Skeleton } from '../components/Loading';
-import HomeTitle from '../components/HomeTitle';
 
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const arNum = (n) => String(n).replace(/\d/g, (d) => AR_DIGITS[d]);
@@ -24,7 +23,7 @@ function Shell({ title, children }) {
   return (
     <div className="layout">
       <header className="topbar">
-        <div className="brand-wrap"><ThemeToggle inline /><HomeTitle>{title || 'الأحاديث'}</HomeTitle></div><NavMenu inline />
+        <div className="brand-wrap"><ThemeToggle inline /><div className="brand">{title || 'الأحاديث'}</div></div><NavMenu inline />
         <nav className="top-nav">
           <Link className="btn ghost" to="/mushaf">المصحف</Link>
           <Link className="btn ghost" to="/tafsir">التفسير</Link>
