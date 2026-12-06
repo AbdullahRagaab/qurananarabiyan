@@ -7,6 +7,7 @@ import { useInstall } from '../install';
 export default function InstallRow() {
   const inst = useInstall();
   const [sheet, setSheet] = useState(false);
+  const [busy, setBusy] = useState(false);
   const pushed = useRef(false);
 
   function shut() {
@@ -30,6 +31,19 @@ export default function InstallRow() {
     setSheet(true);
     window.history.pushState({ installSheet: true }, '');
     pushed.current = true;
+  }
+
+  // The browser's own prompt is used when it exists, but it can be refused or never appear,
+  // so the steps open whenever it does not end in an install.
+  async function start() {
+    if (!inst.canPrompt) { open(); return; }
+    setBusy(true);
+    const outcome = await Promise.race([
+      inst.install(),
+      new Promise((r) => setTimeout(() => r('timeout'), 1500)),
+    ]);
+    setBusy(false);
+    if (outcome !== 'accepted') open();
   }
 
   return (
@@ -64,9 +78,9 @@ export default function InstallRow() {
           <button
             type="button"
             className="btn small primary"
-            onClick={() => (inst.canPrompt ? inst.install() : open())}
+            onClick={start}
           >
-            تثبيت التطبيق على الهاتف
+            {busy ? 'جارٍ الفتح...' : 'تثبيت التطبيق على الهاتف'}
           </button>
         </div>
       )}

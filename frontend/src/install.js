@@ -17,11 +17,13 @@ export function useInstall() {
     canPrompt: !!deferred,
     ios: isIOS(),
     async install() {
-      if (!deferred) return;
-      deferred.prompt();
-      await deferred.userChoice;
-      deferred = null;
+      if (!deferred) return 'unavailable';
+      const event = deferred;
+      deferred = null; // one prompt per event
+      event.prompt();
+      const choice = await event.userChoice.catch(() => ({ outcome: 'dismissed' }));
       listeners.forEach((f) => f());
+      return choice && choice.outcome;
     },
   };
 }
