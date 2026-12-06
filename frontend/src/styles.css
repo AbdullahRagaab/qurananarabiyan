@@ -861,3 +861,8 @@ input[type='month'] {
 .card.auth-card h1 { text-align: start; font-size: 24px; margin: 0; }
 .card.auth-card > p.muted:first-of-type { text-align: start; margin: 0; }
 [data-theme='dark'] .card.auth-card { box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4); }
+
+/* The "forgot password" box under the login form: the two buttons sit apart, not touching. */
+.forgot-box { display: flex; flex-direction: column; gap: 10px; }
+.forgot-box > .btn { align-self: flex-start; }
+.forgot-box > p { margin: 0; }
