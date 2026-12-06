@@ -11,7 +11,27 @@ export const SECTION_LINKS = [
   { to: '/qibla', label: 'القبلة', icon: 'compass' },
 ];
 
+// Desktop header only: the two Quran pages join the group (the phone has them on its bottom bar).
+export const DESKTOP_LINKS = [
+  { to: '/mushaf', label: 'المصحف', icon: 'mushaf' },
+  { to: '/tafsir', label: 'التفسير', icon: 'tafsir' },
+  ...SECTION_LINKS,
+];
+
 const PATHS = {
+  mushaf: (
+    <>
+      <rect x="5" y="3.6" width="14" height="16.8" rx="2" />
+      <path d="M9 3.6v16.8" />
+      <path d="M12.4 8.6h3.4M12.4 12h3.4" />
+    </>
+  ),
+  tafsir: (
+    <>
+      <rect x="5" y="3.6" width="14" height="16.8" rx="2" />
+      <path d="M8.6 8.4h6.8M8.6 11.8h6.8M8.6 15.2h4" />
+    </>
+  ),
   headset: (
     <>
       <path d="M4 13.5v-1.5a8 8 0 0116 0v1.5" />
