@@ -338,6 +338,26 @@ table { display: block; overflow-x: auto; max-width: 100%; }
 .welcome { width: 100%; max-width: 400px; display: flex; flex-direction: column; align-items: stretch; gap: 14px; text-align: center; }
 .welcome h1 { margin: 0; color: var(--heading); }
 .welcome-logo { align-self: center; border-radius: 20px; }
+/* ---------- entry screen ---------- */
+/* The first screen carries the same guest bar as the Quran pages, and a soft green wash
+   from the top so the screen reads as part of the app instead of a plain page. */
+body.qa-welcome {
+  background: radial-gradient(125% 58% at 50% 0%, #cbe7d8 0%, #ddeee5 24%, #eef5f1 50%, #f7f8f7 100%);
+}
+[data-theme='dark'] body.qa-welcome {
+  background: radial-gradient(125% 58% at 50% 0%, #1d4229 0%, #16301f 26%, #111d16 54%, #0d1511 100%);
+}
+body.qa-welcome .welcome-logo { box-shadow: 0 16px 36px rgba(20, 83, 45, 0.16); }
+[data-theme='dark'] body.qa-welcome .welcome-logo { box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5); }
+
+@media (max-width: 767px) {
+  /* the bar is fixed at the bottom, so the first screen has to fit in what is left */
+  body.qa-has-bottom-nav .center-screen:has(.welcome) {
+    min-height: calc(100dvh - var(--nav-h) - env(safe-area-inset-bottom, 0px));
+    padding-bottom: 8px;
+  }
+}
+
 .choice { display: flex; flex-direction: column; gap: 6px; text-align: right; padding: 16px 18px; border-radius: 14px; border: 2px solid var(--choice-border); background: var(--surface); cursor: pointer; font-family: inherit; color: inherit; }
 .choice strong { font-size: 18px; color: var(--heading); }
 .choice span { font-size: 13px; color: var(--choice-sub); }
