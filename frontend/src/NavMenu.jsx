@@ -14,7 +14,7 @@ export default function NavMenu({ inline = false }) {
   const loc = useLocation();
   if (!inline) return null;
   return (
-    <nav className="sections-inline" aria-label="أقسام التطبيق">
+    <nav className="qa-sections" aria-label="أقسام التطبيق">
       {SECTION_LINKS.map((l) => (
         <Link
           key={l.to}
