@@ -29,6 +29,7 @@ const TAB_ICONS = {
   'تقريري الشهري': 'doc',
   'طلبات التسجيل': 'pencil',
   'المعلمون': 'people',
+  'كلمات السر': 'pencil',
 };
 
 const BarIcon = ({ name }) => (
@@ -95,8 +96,12 @@ export default function BottomBar() {
   // The standalone pages (المصحف، التفسير، ...) have no Tabs mounted, so fall back to
   // the role's own tab names: the bar must look the same there and keep the way back.
   const roleLabels = own.length ? own : allowed;
-  const pinned = guest ? [] : wanted.map((w) => roleLabels.find((l) => sameTab(l, w))).filter(Boolean);
-  const rest = roleLabels.filter((l) => !pinned.includes(l));
+  // The admin's phone footer is his own tab row, in the header's order: the first five fit on
+  // the bar with the open one marked, and the rest live behind المزيد. Every other role keeps
+  // the three pinned tabs it has always had.
+  const adminBar = !guest && role === 'admin' ? roleLabels.slice(0, 5) : null;
+  const pinned = adminBar || (guest ? [] : wanted.map((w) => roleLabels.find((l) => sameTab(l, w))).filter(Boolean));
+  const rest = adminBar ? roleLabels.slice(5) : roleLabels.filter((l) => !pinned.includes(l));
   // guests: two Quran pages + two sections on the bar, everything else in المزيد
   const GUEST_BAR = ['/prayer', '/adhkar'];
   const barLinks = guest ? SECTION_LINKS.filter((l) => GUEST_BAR.includes(l.to)) : [];
@@ -109,6 +114,13 @@ export default function BottomBar() {
   const onPage = loc.pathname === '/home';
   const isQuran = loc.pathname === '/mushaf' || loc.pathname.startsWith('/mushaf/');
   const isTafsir = loc.pathname === '/tafsir' || loc.pathname.startsWith('/tafsir/');
+  // The admin's bar is all tabs, so the two Quran pages move into the sheet instead of
+  // becoming unreachable on a phone.
+  const adminPageLinks = adminBar
+    ? [{ to: '/mushaf', label: 'المصحف', icon: 'mushaf' }, { to: '/tafsir', label: 'التفسير', icon: 'tafsir' }]
+    : [];
+  // المزيد is marked while a tab it holds is the open one, so the bar never looks idle.
+  const moreActive = open || (!!adminBar && onPage && !adminBar.some((l) => sameTab(tab, l)));
 
   const goTab = (label) => {
     if (!onPage) navigate('/home');
@@ -131,6 +143,12 @@ export default function BottomBar() {
           <div className="bottom-sheet" role="dialog" aria-label="المزيد">
             <div className="sheet-title">المزيد</div>
             <div className="sheet-date"><QaDate /></div>
+            {adminPageLinks.map((l) => (
+              <Link key={l.to} to={l.to} className="sheet-item" onClick={() => setOpen(false)}>
+                <span className="ic"><SectionIcon name={l.icon} /></span>
+                <span>{l.label}</span>
+              </Link>
+            ))}
             {!guest && calItem}
             {sheetLinks.map((l) => (
               <Link key={l.to} to={l.to} className="sheet-item" onClick={() => setOpen(false)}>
@@ -145,6 +163,7 @@ export default function BottomBar() {
                 <span>تسجيل الدخول</span>
               </Link>
             )}
+            {!!adminBar && rest.length > 0 && <div className="sheet-sep" role="separator" />}
             {rest.map((label) => (
               <button key={label} type="button" className="sheet-item" onClick={() => { goTab(label); setOpen(false); }}>
                 <BarIcon name={TAB_ICONS[label] || 'more'} />
@@ -181,7 +200,7 @@ export default function BottomBar() {
             <span className="lbl">{label}</span>
           </button>
         ))}
-        <button type="button" className={open ? 'active' : ''} onClick={() => setOpen(!open)} aria-expanded={open}>
+        <button type="button" className={moreActive ? 'active' : ''} onClick={() => setOpen(!open)} aria-expanded={open}>
           <BarIcon name="more" />
           <span className="lbl">المزيد</span>
         </button>
