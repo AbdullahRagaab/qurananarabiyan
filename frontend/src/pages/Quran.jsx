@@ -2,9 +2,11 @@ import ThemeToggle from '../ThemeToggle';
 import NavMenu from '../NavMenu';
 import PageHeader from '../components/PageHeader';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { defaultReciter, lastReciter, playSurah, toggle, usePlayer } from '../player';
 import { Skeleton } from '../components/Loading';
+import MushafTools from '../components/MushafTools';
+import { getLastRead, setLastRead } from '../mushafIndex';
 
 // Full Quran text (Tanzil Project, Uthmani). The file is an unmodified copy, cached by the
 // service worker so the reader works offline.
@@ -154,53 +156,127 @@ function Shell({ children }) {
 
 export default function Quran() {
   const { n } = useParams();
-  const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
-  const [q, setQ] = useState('');
+  // The surah play button uses the reciter the student picked last in القراء.
+  const [reciter, setReciter] = useState(lastReciter());
 
   useEffect(() => {
     loadQuran().then(setData).catch(() => setError(true));
   }, []);
-  useEffect(() => { window.scrollTo(0, 0); }, [n]);
-  // The surah play button uses the reciter the student picked last in القراء.
-  const [reciter, setReciter] = useState(lastReciter());
   useEffect(() => { if (!reciter) defaultReciter().then(setReciter).catch(() => {}); }, []);
-  const reciterLabel = reciter ? 'تلاوة: ' + reciter.n : '';
+
+  if (error) return <Shell><div className="error">تعذّر تحميل المصحف. افتح الصفحة مرة وأنت متصل بالإنترنت، وبعدها يعمل بدون إنترنت.</div></Shell>;
+  if (!data) return <Shell><Skeleton variant="list" rows={6} /></Shell>;
+
+  if (!n) return <SurahIndex data={data} />;
+  return <SurahReader data={data} idx={Number(n)} reciter={reciter} />;
+}
+
+function SurahIndex({ data }) {
+  const [q, setQ] = useState('');
+  const [last] = useState(() => getLastRead());
+
+  useEffect(() => { window.scrollTo(0, 0); }, []);
 
   const list = useMemo(() => {
-    if (!data) return [];
     const s = q.trim().toLowerCase();
     if (!s) return data.meta;
     return data.meta.filter((m) => m.name.includes(s) || m.ename.toLowerCase().includes(s) || m.tname.toLowerCase().includes(s) || String(m.i) === s);
   }, [data, q]);
 
-  if (error) return <Shell><div className="error">تعذّر تحميل المصحف. افتح الصفحة مرة وأنت متصل بالإنترنت، وبعدها يعمل بدون إنترنت.</div></Shell>;
-  if (!data) return <Shell><Skeleton variant="list" rows={6} /></Shell>;
+  return (
+    <Shell>
+      <OfflineButton />
+      {last && (
+        <Link className="card quran-continue" to={`/mushaf/${last.surah}?ayah=${last.ayah}`}>
+          <span className="badge role">متابعة</span>
+          <span className="grow">
+            <span className="reciter-name">متابعة القراءة</span>
+            <span className="reciter-sub">سورة {last.surahName} · الآية {arNum(last.ayah)}</span>
+          </span>
+          <span className="chev">‹</span>
+        </Link>
+      )}
+      <input className="quran-search" placeholder="ابحث عن سورة (بالاسم أو الرقم)" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="quran-list">
+        {list.map((m) => (
+          <Link key={m.i} to={`/mushaf/${m.i}`} className="card quran-surah">
+            <span className="badge role">{arNum(m.i)}</span>
+            <strong>{m.name}</strong>
+            <span className="muted">{m.type === 'Meccan' ? 'مكية' : 'مدنية'} - {arNum(m.ayas)} آية</span>
+            <PlaySurah n={m.i} title={'تشغيل سورة ' + m.name} />
+          </Link>
+        ))}
+      </div>
+      <Credit />
+    </Shell>
+  );
+}
 
-  if (!n) {
-    return (
-      <Shell>
-        <OfflineButton />
-        <input className="quran-search" placeholder="ابحث عن سورة (بالاسم أو الرقم)" value={q} onChange={(e) => setQ(e.target.value)} />
-        <div className="quran-list">
-          {list.map((m) => (
-            <Link key={m.i} to={`/mushaf/${m.i}`} className="card quran-surah">
-              <span className="badge role">{arNum(m.i)}</span>
-              <strong>{m.name}</strong>
-              <span className="muted">{m.type === 'Meccan' ? 'مكية' : 'مدنية'} - {arNum(m.ayas)} آية</span>
-              <PlaySurah n={m.i} title={'تشغيل سورة ' + m.name} />
-            </Link>
-          ))}
-        </div>
-        <Credit />
-      </Shell>
-    );
-  }
-
-  const idx = Number(n);
+function SurahReader({ data, idx, reciter }) {
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
   const meta = data.meta.find((m) => m.i === idx);
   const verses = data.verses[String(idx)];
+  const target = Number(params.get('ayah')) || 0;
+
+  // A screen always opens at its top; a link that carries an ayah then moves to it.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    document.querySelectorAll('.content').forEach((el) => { el.scrollTop = 0; });
+  }, [idx]);
+
+  // The ayah the reader is on: the last one whose top edge is above the reading line.
+  function readAyah() {
+    const spans = document.querySelectorAll('.quran-text [data-ayah]');
+    if (!spans.length) return 1;
+    // Only a wide screen scrolls the content box; a phone scrolls the window itself.
+    const wide = window.matchMedia('(min-width: 768px)').matches;
+    const box = wide ? document.querySelector('.content') : null;
+    const line = (box ? box.getBoundingClientRect().top : 0) + 96;
+    let best = 1;
+    for (const span of spans) {
+      if (span.getBoundingClientRect().top <= line) best = Number(span.dataset.ayah);
+      else break;
+    }
+    return best;
+  }
+
+  // A shared link or a bookmark lands on its ayah, which stays marked for a moment so the
+  // eye finds it after the jump.
+  useEffect(() => {
+    if (!target) return undefined;
+    const timer = setTimeout(() => {
+      const el = document.getElementById('ayah-' + target);
+      if (!el) return;
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      el.classList.add('ayah-hit');
+      setTimeout(() => el.classList.remove('ayah-hit'), 3200);
+    }, 240);
+    return () => clearTimeout(timer);
+  }, [target, idx]);
+
+  // Where the reader stopped, kept on this device so the next visit can pick it up.
+  useEffect(() => {
+    if (!meta) return undefined;
+    const mark = () => setLastRead({ surah: idx, surahName: meta.name, ayah: readAyah() });
+    mark();
+    let timer = null;
+    const onScroll = () => {
+      if (timer) return;
+      timer = setTimeout(() => { timer = null; mark(); }, 900);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    const box = document.querySelector('.content');
+    if (box) box.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (box) box.removeEventListener('scroll', onScroll);
+      clearTimeout(timer);
+    };
+  }, [idx, meta]);
+
   if (!meta || !verses) return <Shell><div className="error">السورة غير موجودة.</div><Link to="/mushaf">رجوع للفهرس</Link></Shell>;
 
   // In the Tanzil file the basmala is written at the start of verse 1 of each surah (except Al-Fatiha,
@@ -208,6 +284,7 @@ export default function Quran() {
   const basmala = data.verses['1'][0].t;
   const hasBasmalaPrefix = idx !== 1 && idx !== 9 && verses[0].t.startsWith(basmala + ' ');
   const shown = hasBasmalaPrefix ? verses.map((v, i) => (i === 0 ? { ...v, t: v.t.slice(basmala.length + 1) } : v)) : verses;
+  const reciterLabel = reciter ? 'تلاوة: ' + reciter.n : '';
 
   return (
     <Shell>
@@ -226,11 +303,19 @@ export default function Quran() {
         {hasBasmalaPrefix && <p className="quran-basmala">{basmala}</p>}
         <p className="quran-text">
           {shown.map((v) => (
-            <span key={v.n}>{v.t} <span className="ayah-no">﴿{arNum(v.n)}﴾</span> </span>
+            <span key={v.n} id={'ayah-' + v.n} data-ayah={v.n}>{v.t} <span className="ayah-no">﴿{arNum(v.n)}﴾</span> </span>
           ))}
         </p>
       </div>
       <Credit />
+      <div className="mushaf-tools-gap" aria-hidden="true" />
+      <MushafTools
+        data={data}
+        surah={idx}
+        surahName={meta.name}
+        onGo={(s, a) => navigate(a ? `/mushaf/${s}?ayah=${a}` : `/mushaf/${s}`)}
+        getAyah={readAyah}
+      />
     </Shell>
   );
 }
