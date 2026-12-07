@@ -132,7 +132,23 @@ function Home() {
         <header className="topbar qa-home-header qa-header-admin">
           <div className="hd-main">
             <div className="who">
-              <button className="btn ghost small" onClick={() => { logout(); navigate('/'); }}>خروج</button>
+              {/* On a phone خروج is the icon alone: the label is hidden, the 44px target and the
+                  accessible name stay. A wide screen keeps the word. */}
+              <button
+                className="btn ghost small hd-exit"
+                aria-label="خروج"
+                title="خروج"
+                onClick={() => { logout(); navigate('/'); }}
+              >
+                <span className="hd-exit-txt">خروج</span>
+                <span className="hd-exit-ic" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4" />
+                    <path d="M20 12H9" />
+                    <path d="M12 8l-4 4 4 4" />
+                  </svg>
+                </span>
+              </button>
               <ThemeToggle inline />
               {accountButton}
             </div>
