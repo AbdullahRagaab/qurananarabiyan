@@ -1732,15 +1732,21 @@ body.qa-header-tabs .content .tabs { display: none; }
 }
 .qa-header-admin .hd-main .theme-toggle.inline { width: 44px; height: 44px; }
 
+/* خروج carries an icon as well as the word: a wide screen shows the word, the phone shows
+   the icon. */
+.qa-header-admin .hd-exit-ic { display: none; }
+
 /* Phone: the tab row leaves the header and becomes the footer nav (see .bottom-nav), so the
    header is one slim row: the brand at the start, then the name and avatar, the theme
    control and خروج. The toggle is back on a phone, next to خروج. */
 @media (max-width: 767px) {
-  .qa-header-admin { padding: 8px 10px; }
+  .qa-header-admin { padding: 6px 10px; }
   .qa-header-admin .hd-tabs { display: none; }
-  .qa-header-admin .hd-main { gap: 6px 8px; }
+  .qa-header-admin .hd-main { gap: 4px 8px; }
+  /* خروج: the icon alone, in the same 44px target. The word comes back from 768px up. */
+  .qa-header-admin .hd-main .who .btn.ghost.hd-exit { width: 44px; padding: 0; }
+  .qa-header-admin .hd-exit-txt { display: none; }
+  .qa-header-admin .hd-exit-ic { display: inline-flex; align-items: center; justify-content: center; }
 }
 
-/* A hairline between the sheet's page links and the admin tabs it holds. */
-.sheet-sep { border-top: 1px solid var(--border); margin: 4px 2px; }
 

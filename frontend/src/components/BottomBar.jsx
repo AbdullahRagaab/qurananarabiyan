@@ -114,11 +114,7 @@ export default function BottomBar() {
   const onPage = loc.pathname === '/home';
   const isQuran = loc.pathname === '/mushaf' || loc.pathname.startsWith('/mushaf/');
   const isTafsir = loc.pathname === '/tafsir' || loc.pathname.startsWith('/tafsir/');
-  // The admin's bar is all tabs, so the two Quran pages move into the sheet instead of
-  // becoming unreachable on a phone.
-  const adminPageLinks = adminBar
-    ? [{ to: '/mushaf', label: 'المصحف', icon: 'mushaf' }, { to: '/tafsir', label: 'التفسير', icon: 'tafsir' }]
-    : [];
+  // The admin's sheet holds his own tabs only: the public pages were never part of his nav.
   // المزيد is marked while a tab it holds is the open one, so the bar never looks idle.
   const moreActive = open || (!!adminBar && onPage && !adminBar.some((l) => sameTab(tab, l)));
 
@@ -143,14 +139,8 @@ export default function BottomBar() {
           <div className="bottom-sheet" role="dialog" aria-label="المزيد">
             <div className="sheet-title">المزيد</div>
             <div className="sheet-date"><QaDate /></div>
-            {adminPageLinks.map((l) => (
-              <Link key={l.to} to={l.to} className="sheet-item" onClick={() => setOpen(false)}>
-                <span className="ic"><SectionIcon name={l.icon} /></span>
-                <span>{l.label}</span>
-              </Link>
-            ))}
-            {!guest && calItem}
-            {sheetLinks.map((l) => (
+            {!guest && !adminBar && calItem}
+            {!adminBar && sheetLinks.map((l) => (
               <Link key={l.to} to={l.to} className="sheet-item" onClick={() => setOpen(false)}>
                 <span className="ic"><SectionIcon name={l.icon} /></span>
                 <span>{l.label}</span>
@@ -163,7 +153,6 @@ export default function BottomBar() {
                 <span>تسجيل الدخول</span>
               </Link>
             )}
-            {!!adminBar && rest.length > 0 && <div className="sheet-sep" role="separator" />}
             {rest.map((label) => (
               <button key={label} type="button" className="sheet-item" onClick={() => { goTab(label); setOpen(false); }}>
                 <BarIcon name={TAB_ICONS[label] || 'more'} />
