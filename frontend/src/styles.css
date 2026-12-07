@@ -380,6 +380,7 @@ body.qa-welcome .welcome-logo { box-shadow: 0 16px 36px rgba(20, 83, 45, 0.16); 
 [data-theme='dark'] .welcome-logo { box-shadow: 0 0 0 1px #2b3b32; }
 
 /* theme toggle */
+.theme-toggle svg { display: block; }
 .theme-toggle {
   position: fixed; top: 10px; right: 10px; z-index: 40;
   width: 42px; height: 42px; border-radius: 50%;
@@ -405,7 +406,7 @@ body.qa-welcome .welcome-logo { box-shadow: 0 16px 36px rgba(20, 83, 45, 0.16); 
   .top-nav .btn { padding: 7px 8px; font-size: 13px; }
 }
 
-.theme-toggle.inline { position: static; width: 34px; height: 34px; font-size: 17px; box-shadow: none; background: transparent; border-color: rgba(255,255,255,.5); flex: none; padding: 0; }
+.theme-toggle.inline { position: static; width: 34px; height: 34px; font-size: 17px; display: inline-flex; align-items: center; justify-content: center; box-shadow: none; background: transparent; border-color: rgba(255,255,255,.5); flex: none; padding: 0; }
 @media (max-width: 560px) { .uname { max-width: 140px; } }
 
 /* welcome fits one phone screen */
@@ -518,7 +519,13 @@ body.qa-welcome .welcome-logo { box-shadow: 0 16px 36px rgba(20, 83, 45, 0.16); 
 /* Daily wird */
 .wird-pages { display: flex; flex-direction: column; gap: 10px; }
 .wird-page { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: var(--card); }
-.wird-check { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; cursor: pointer; padding: 2px 0; }
+.wird-check {
+  /* row, centred in the card, and sized to its content so the tap area stays
+     the box plus the label rather than the whole card width */
+  display: flex; flex-direction: row; align-items: center; justify-content: center;
+  gap: 8px; width: fit-content; margin-inline: auto;
+  font-size: 15px; line-height: 1.4; cursor: pointer; padding: 4px 2px;
+}
 /* A real checkbox: the global input padding/min-height stretched it and pushed the mark to the top. */
 .wird-check input[type='checkbox'] {
   appearance: none; -webkit-appearance: none;
@@ -1023,7 +1030,9 @@ input, select, textarea { min-height: 44px; }
 /* Phone: the same header arrangement as wide screens - the dark-mode toggle at the right edge,
    الرئيسية beside it, and the page title on the far left. */
 @media (max-width: 767px) {
-  .topbar { flex-wrap: nowrap; }
+  .topbar { flex-wrap: nowrap; column-gap: 10px; }
+  /* the title gives way before the pill and the toggle can ever touch */
+  .topbar .brand { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .topbar .brand-wrap { display: contents; }
   .topbar .brand-wrap .theme-toggle { order: 1; }
   .topbar .who { order: 2; width: auto; margin: 0; flex: none; }
