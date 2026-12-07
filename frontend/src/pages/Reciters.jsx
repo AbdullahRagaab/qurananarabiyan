@@ -59,6 +59,9 @@ const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const arNum = (n) => String(n).replace(/\d/g, (d) => AR_DIGITS[d]);
 
 let dataCache = null;
+// The search and the filters survive a trip into a reciter's page and back: on a phone the
+// reciter opens on its own page, and coming back to a reset list would lose the work.
+let uiCache = { q: '', kind: 'all', rewaya: 'all', onlyFull: false };
 
 // The phone still opens a reciter on its own page; a wide screen expands it in place.
 function useWide() {
@@ -90,11 +93,12 @@ export default function Reciters() {
   const wide = useWide();
   const [all, setAll] = useState(dataCache);
   const [error, setError] = useState(false);
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(uiCache.q);
   const [saved, setSaved] = useState([]);
-  const [kind, setKind] = useState('all');
-  const [rewaya, setRewaya] = useState('all');
-  const [onlyFull, setOnlyFull] = useState(false);
+  const [kind, setKind] = useState(uiCache.kind);
+  const [rewaya, setRewaya] = useState(uiCache.rewaya);
+  const [onlyFull, setOnlyFull] = useState(uiCache.onlyFull);
+  useEffect(() => { uiCache = { q, kind, rewaya, onlyFull }; }, [q, kind, rewaya, onlyFull]);
   // One open reciter at a time. A deep link opens its own row before the URL is cleaned,
   // and the id travels in the route state so it survives that redirect.
   const [openId, setOpenId] = useState(() => {
@@ -151,6 +155,9 @@ export default function Reciters() {
   // search is filtering out) still opens, alone, at the top of the list.
   const openRec = openId ? all.find((r) => String(r.id) === String(openId)) : null;
   const openOnScreen = !!openRec && (famousShown.includes(openRec) || others.includes(openRec) || partials.includes(openRec));
+  // While filtering, everything that matches is one result set under one heading, so the
+  // count in that heading is the whole answer, not a part of it.
+  const results = filtering ? others.concat(partials) : [];
 
   const row = (r) => (
     <ReciterItem
@@ -206,31 +213,41 @@ export default function Reciters() {
         {openRec && !openOnScreen && (
           <div className="reciter-list">{row(openRec)}</div>
         )}
-        {famousShown.length > 0 && (
+        {filtering ? (
           <>
-            <h3 className="sec-title">الأكثر شهرة</h3>
-            <div className="reciter-list">
-              {famousShown.map(row)}
-            </div>
+            <h3 className="sec-title">نتيجة البحث ({arNum(results.length)})</h3>
+            {results.length > 0
+              ? <div className="reciter-list">{results.map(row)}</div>
+              : <div className="muted">لا يوجد قارئ يطابق ما اخترته.</div>}
+          </>
+        ) : (
+          <>
+            {famousShown.length > 0 && (
+              <>
+                <h3 className="sec-title">الأكثر شهرة</h3>
+                <div className="reciter-list">
+                  {famousShown.map(row)}
+                </div>
+              </>
+            )}
+            {others.length > 0 && (
+              <>
+                <h3 className="sec-title">قراء آخرون</h3>
+                <div className="reciter-list">
+                  {others.map(row)}
+                </div>
+              </>
+            )}
+            {partials.length > 0 && (
+              <>
+                <h3 className="sec-title">مصاحف غير مكتملة</h3>
+                <div className="reciter-list">
+                  {partials.map(row)}
+                </div>
+              </>
+            )}
           </>
         )}
-        {others.length > 0 && (
-          <>
-            <h3 className="sec-title">{filtering ? 'نتيجة البحث' : 'قراء آخرون'}</h3>
-            <div className="reciter-list">
-              {others.map(row)}
-            </div>
-          </>
-        )}
-        {partials.length > 0 && (
-          <>
-            <h3 className="sec-title">مصاحف غير مكتملة</h3>
-            <div className="reciter-list">
-              {partials.map(row)}
-            </div>
-          </>
-        )}
-        {filtering && !others.length && !partials.length && <div className="muted">لا يوجد قارئ يطابق ما اخترته.</div>}
         <p className="muted reciters-credit">
           التلاوات من <a href="https://mp3quran.net" target="_blank" rel="noreferrer">mp3quran.net</a> وتُبثّ من سيرفراتهم مباشرة. لا نحتفظ بنسخة على سيرفراتنا.
         </p>
