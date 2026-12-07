@@ -1006,5 +1006,21 @@ input, select, textarea { min-height: 44px; }
   .topbar .wide-only { display: none !important; }
 }
 
+/* Phone: the same header arrangement as wide screens - the dark-mode toggle at the right edge,
+   الرئيسية beside it, and the page title on the far left. */
+@media (max-width: 767px) {
+  .topbar { flex-wrap: nowrap; }
+  .topbar .brand-wrap { display: contents; }
+  .topbar .brand-wrap .theme-toggle { order: 1; }
+  .topbar .who { order: 2; width: auto; margin: 0; flex: none; }
+  .topbar .who .btn { padding: 4px 12px; font-size: 13px; }
+  .topbar .brand { order: 3; margin-inline-start: auto; }
+}
+
+/* Phone: a visitor reaches the guest screens from the bottom bar, so the guest card is gone. */
+@media (max-width: 767px) {
+  .welcome .choice:not(.choice-main) { display: none; }
+}
+
 .logo-fallback { display: flex; align-items: center; justify-content: center; background: var(--green); color: #fff; font-weight: 700; font-size: 38px; border-radius: 20px; }
 @media (max-width: 480px) { .logo-fallback { font-size: 28px; } }
