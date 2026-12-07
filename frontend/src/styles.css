@@ -837,6 +837,35 @@ body.qa-has-player { padding-bottom: calc(var(--player-h) + env(safe-area-inset-
 .reciter-name { font-weight: 700; font-size: 14px; }
 .reciter-sub { font-size: 12px; color: var(--muted); }
 .reciter-row .chev { color: var(--muted); font-size: 18px; }
+/* A wide screen keeps the list on one page: the row is a button, and the surah list opens
+   in a panel underneath it instead of a page of its own. */
+.reciter-item { display: block; }
+.reciter-item > .reciter-row { width: 100%; text-align: start; font: inherit; cursor: pointer; }
+.reciter-item.open > .reciter-row { margin-bottom: 0; border-bottom-color: transparent; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.reciter-item .chev { transition: transform .15s ease; }
+.reciter-item.open .chev { transform: rotate(-90deg); }
+.reciter-panel { border: 1px solid var(--border); border-top: 0; border-radius: 0 0 12px 12px; background: var(--soft-bg); padding: 12px; margin-bottom: 14px; }
+/* The filter row under the search box: two small groups and a toggle, one line on a wide
+   screen, in the same pill shape and colours the rest of the app already uses. */
+.reciter-filters { display: flex; flex-direction: row; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin: 0 0 14px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
+.rf-group { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rf-label { font-size: 12px; color: var(--muted); }
+.reciter-filters .chip { min-height: 34px; padding: 5px 13px; font-size: 13.5px; }
+.reciter-filters .rf-reset { color: var(--muted); border-style: dashed; }
+/* the phone still opens a reciter on its own page, so the filters wait for the mobile pass */
+@media (max-width: 767px) { .reciter-filters { display: none; } }
+
+.panel-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.panel-saved { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.panel-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  max-height: 280px; overflow-y: auto; overscroll-behavior: contain;
+  padding: 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--card);
+  scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent;
+}
+.panel-grid .surah-row { border: 1px solid var(--border); border-radius: 10px; padding: 6px 8px; }
+.panel-grid .surah-row:last-child { border-bottom: 1px solid var(--border); }
+@media (max-width: 1000px) { .panel-grid { grid-template-columns: 1fr; } }
 .reciter-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
 .saved-box { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .surah-table { padding: 0; overflow: hidden; }
