@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
+import { DateFields, TimeFields } from './DateTimeFields';
 
 export default function SessionForm({ isAdmin, onCreated }) {
   const [students, setStudents] = useState([]);
@@ -27,6 +28,8 @@ export default function SessionForm({ isAdmin, onCreated }) {
   async function submit(e) {
     e.preventDefault();
     setError('');
+    if (!form.date) return setError('اختر يوم الحصة');
+    if (!form.time) return setError('اختر وقت الحصة');
     setBusy(true);
     try {
       await api('/api/sessions', {
@@ -44,7 +47,7 @@ export default function SessionForm({ isAdmin, onCreated }) {
   }
 
   return (
-    <form className="card form-card" onSubmit={submit}>
+    <form className="card form-card" onSubmit={submit} noValidate>
       <h3>حصة جديدة</h3>
       <div className="grid2">
         <label>عنوان الحصة
@@ -59,10 +62,10 @@ export default function SessionForm({ isAdmin, onCreated }) {
           </label>
         )}
         <label>التاريخ
-          <input type="date" value={form.date} onChange={set('date')} required />
+          <DateFields value={form.date} onChange={(v) => setForm({ ...form, date: v })} required />
         </label>
         <label>الوقت
-          <input type="time" value={form.time} onChange={set('time')} required />
+          <TimeFields value={form.time} onChange={(v) => setForm({ ...form, time: v })} required />
         </label>
         <label>المدة (دقيقة)
           <input type="number" min="15" step="15" value={form.durationMin} onChange={set('durationMin')} />

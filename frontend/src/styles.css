@@ -194,10 +194,14 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--green-light
 .btn-row { display: flex; gap: 8px; margin-top: 6px; }
 
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
-/* Wide screens: one row, scrolling sideways rather than wrapping onto a second line. */
+/* Wide screens: one row of equal columns. No horizontal scroll container (that clipped
+   the first tab on the right in RTL) and no wrapping. */
 @media (min-width: 1024px) {
-  .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
-  .tabs .tab { flex: none; white-space: nowrap; }
+  .tabs {
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+    gap: 6px; overflow: visible;
+  }
+  .tabs .tab { min-width: 0; padding: 8px 6px; font-size: 13px; white-space: nowrap; text-align: center; }
 }
 .tab {
   border: 1px solid var(--border);
@@ -1622,3 +1626,7 @@ body.qa-overlay-open .mushaf-toast {
 .pw-field input { flex: 1; min-width: 0; }
 .pw-field .pw-toggle { flex: none; white-space: nowrap; }
 .terms-line { font-size: 13px; line-height: 1.7; }
+
+/* Arabic date and time pickers: three lists each, sized to the field. */
+.dt-fields { display: flex; gap: 6px; width: 100%; }
+.dt-fields select { flex: 1 1 0; min-width: 0; }
