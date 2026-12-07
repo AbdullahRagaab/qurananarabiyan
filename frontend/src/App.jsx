@@ -13,6 +13,7 @@ import Admin from './pages/Admin';
 import Welcome from './pages/Welcome';
 import ThemeToggle from './ThemeToggle';
 import Logo from './components/Logo';
+import { SECTION_LINKS, SectionIcon } from './components/Sections';
 import { ROLE_TABS, openTab, sameTab, useNavState } from './nav';
 import BottomBar from './components/BottomBar';
 import Loading from './components/Loading';
@@ -88,6 +89,20 @@ function Home() {
   // The open tab, for the admin's tab row in the header. Called before any early return so
   // the hook order never changes between renders.
   const { tab } = useNavState();
+  // The public pages (القراء، المعلمون، ...) live in the phone's المزيد sheet. A wide screen
+  // has no bottom bar, so the admin header carries the same destinations in a dropdown.
+  const [moreOpen, setMoreOpen] = useState(false);
+  useEffect(() => {
+    if (!moreOpen) return undefined;
+    const onDown = (e) => { if (!e.target.closest || !e.target.closest('.hd-more-wrap')) setMoreOpen(false); };
+    const onKey = (e) => { if (e.key === 'Escape') setMoreOpen(false); };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [moreOpen]);
   // The admin's tab row lives in the header, so the strip inside the screen is not drawn.
   useEffect(() => {
     const on = user?.role === 'admin';
@@ -152,6 +167,27 @@ function Home() {
                 {label}
               </button>
             ))}
+            <div className="hd-more-wrap">
+              <button
+                type="button"
+                className={`hd-tab hd-more-btn ${moreOpen ? 'active' : ''}`}
+                aria-haspopup="true"
+                aria-expanded={moreOpen}
+                onClick={() => setMoreOpen((v) => !v)}
+              >
+                المزيد
+              </button>
+              {moreOpen && (
+                <div className="hd-more-panel">
+                  {[...SECTION_LINKS, { to: '/calendar', label: 'التقويم', icon: 'calendar' }].map((l) => (
+                    <Link key={l.to} to={l.to} className="hd-more-item" onClick={() => setMoreOpen(false)}>
+                      <span className="ic"><SectionIcon name={l.icon} /></span>
+                      <span>{l.label}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
           </nav>
         </header>
       ) : (

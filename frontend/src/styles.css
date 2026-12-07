@@ -1738,3 +1738,43 @@ body.qa-header-tabs .content .tabs { display: none; }
 @media (max-width: 767px) {
   .qa-header-admin .hd-main .theme-toggle { display: none; }
 }
+
+/* Admin header: المزيد — the public pages on a wide screen, in a panel under the header.
+   The phone keeps the bottom sheet, so this control does not exist there. */
+.qa-header-admin { position: relative; }
+.qa-header-admin .hd-more-wrap { position: static; display: flex; flex: 0 0 auto; }
+.qa-header-admin .hd-more-btn::after {
+  content: ''; width: 6px; height: 6px; margin-inline-start: 6px;
+  border-inline-end: 1.6px solid currentColor; border-block-end: 1.6px solid currentColor;
+  transform: translateY(-2px) rotate(45deg); opacity: .8;
+}
+.qa-header-admin .hd-more-panel {
+  position: absolute; top: 100%; inset-inline-end: 18px;
+  z-index: 5;
+  width: min(720px, calc(100vw - 36px));
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;
+  padding: 10px; margin-top: 2px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, .22);
+}
+.qa-header-admin .hd-more-item {
+  display: flex; align-items: center; gap: 9px;
+  min-height: 44px; padding: 10px 12px;
+  border-radius: 10px; border: 1px solid var(--border);
+  background: var(--soft-bg); color: var(--text);
+  font-size: 13.5px; text-decoration: none;
+}
+.qa-header-admin .hd-more-item .ic { font-size: 17px; display: flex; }
+.qa-header-admin .hd-more-item:hover { border-color: var(--green); color: var(--green); }
+[data-theme='dark'] .qa-header-admin .hd-more-item:hover { border-color: var(--green-light); color: var(--green-light); }
+@media (min-width: 1100px) {
+  .qa-header-admin .hd-more-panel { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* Below the phone breakpoint the sheet carries these pages: no duplicate control. */
+@media (max-width: 767px) {
+  .qa-header-admin .hd-more-wrap { display: none; }
+}
+/* At 768 and up the tab row never scrolls, so the panel can hang outside it. */
+@media (min-width: 768px) {
+  .qa-header-admin .hd-tabs { overflow: visible; }
+}
