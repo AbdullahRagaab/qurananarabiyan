@@ -174,14 +174,19 @@ export default function BottomBar() {
         </>
       )}
       <nav className="bottom-nav" aria-label="التنقل السفلي" ref={navRef}>
-        <Link className={isQuran ? 'active' : ''} to="/mushaf">
-          <BarIcon name="mushaf" />
-          <span className="lbl">المصحف</span>
-        </Link>
-        <Link className={isTafsir ? 'active' : ''} to="/tafsir">
-          <BarIcon name="tafsir" />
-          <span className="lbl">التفسير</span>
-        </Link>
+        {/* The admin's bar is his tab row, and his Quran pages sit in the sheet instead. */}
+        {!adminBar && (
+          <>
+            <Link className={isQuran ? 'active' : ''} to="/mushaf">
+              <BarIcon name="mushaf" />
+              <span className="lbl">المصحف</span>
+            </Link>
+            <Link className={isTafsir ? 'active' : ''} to="/tafsir">
+              <BarIcon name="tafsir" />
+              <span className="lbl">التفسير</span>
+            </Link>
+          </>
+        )}
         {barLinks.map((l) => (
           <Link key={l.to} className={loc.pathname === l.to ? 'active' : ''} to={l.to}>
             <span className="ic"><SectionIcon name={l.icon} /></span>
