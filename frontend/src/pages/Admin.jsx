@@ -81,6 +81,20 @@ function Payments() {
   }, [filter]);
   useEffect(load, [load]);
 
+  async function onDelete(sub) {
+    const who = sub.student?.name || sub.studentName || 'طالب محذوف';
+    if (!window.confirm(`حذف دفعة ${who} لشهر ${fmtMonth(sub.month)}؟ لا يمكن التراجع.`)) return;
+    setError('');
+    setMsg('');
+    try {
+      await api(`/api/subscriptions/${sub._id}`, { method: 'DELETE' });
+      setMsg('تم حذف الدفعة.');
+      load();
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
   async function onReview(sub, status, adminNote) {
     setError('');
     setMsg('');
@@ -111,7 +125,7 @@ function Payments() {
         {subs.map((s) => (
           <div className="card row-card" key={s._id}>
             <div className="row-main">
-              <strong>{s.student?.name || 'طالب'} - شهر {fmtMonth(s.month)}</strong>
+              <strong>{s.student?.name || s.studentName || 'طالب محذوف'} - شهر {fmtMonth(s.month)}</strong>
               <span className="muted">{s.amount} جنيه - {methodAr[s.method]} - {s.plan}</span>
               <span className="muted" dir="ltr">{s.student?.phone || s.student?.email}</span>
               <span className="muted">{s.createdAt ? fmtDateTime(s.createdAt) : ''}</span>
@@ -120,6 +134,7 @@ function Payments() {
             </div>
             <div className="row-side">
               <button className="btn small primary" onClick={() => setReview(s)}>مراجعة</button>
+              <button className="btn small danger" onClick={() => onDelete(s)}>حذف</button>
             </div>
           </div>
         ))}
@@ -142,6 +157,9 @@ function Users() {
   const [bioDraft, setBioDraft] = useState('');
   const [pBusy, setPBusy] = useState(false);
   const [cropUser, setCropUser] = useState(null);
+  const [idEdit, setIdEdit] = useState(null); // user id whose name/phone is open
+  const [nameDraft, setNameDraft] = useState('');
+  const [phoneDraft, setPhoneDraft] = useState('');
 
   const load = useCallback(() => {
     api('/api/users').then((d) => {
@@ -191,6 +209,19 @@ function Users() {
   async function assignTeacher(u, teacherId) {
     try {
       await api(`/api/users/${u._id}`, { method: 'PATCH', body: { teacherId } });
+      load();
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
+  async function saveIdentity(u) {
+    setError('');
+    setMsg('');
+    try {
+      await api(`/api/users/${u._id}`, { method: 'PATCH', body: { name: nameDraft.trim(), phone: phoneDraft.trim() } });
+      setMsg('تم تحديث الاسم والهاتف.');
+      setIdEdit(null);
       load();
     } catch (e) {
       setError(e.message);
@@ -364,6 +395,20 @@ function Users() {
                       </div>
                     </div>
                   )}
+                  {idEdit === u._id && (
+                    <div className="bio-editor">
+                      <label>الاسم
+                        <input value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} />
+                      </label>
+                      <label>الهاتف
+                        <input value={phoneDraft} onChange={(e) => setPhoneDraft(e.target.value)} dir="ltr" inputMode="tel" placeholder="01xxxxxxxxx" />
+                      </label>
+                      <div className="btn-row">
+                        <button className="btn small primary" onClick={() => saveIdentity(u)}>حفظ</button>
+                        <button className="btn small" onClick={() => setIdEdit(null)}>إلغاء</button>
+                      </div>
+                    </div>
+                  )}
                   {u.role === 'student' && (
                     <label className="inline">المعلم:
                       <select value={u.teacher?._id || u.teacher || ''} onChange={(e) => assignTeacher(u, e.target.value)}>
@@ -386,6 +431,17 @@ function Users() {
                           نبذة وصورة
                         </button>
                       )}
+                      <button
+                        className="btn small"
+                        onClick={() => {
+                          if (idEdit === u._id) { setIdEdit(null); return; }
+                          setIdEdit(u._id);
+                          setNameDraft(u.name || '');
+                          setPhoneDraft(u.phone || '');
+                        }}
+                      >
+                        الاسم والهاتف
+                      </button>
                       <button className="btn small" onClick={() => toggleActive(u)}>{u.active ? 'إيقاف' : 'تفعيل'}</button>
                       <button className="btn small danger" onClick={() => remove(u)}>حذف</button>
                     </div>

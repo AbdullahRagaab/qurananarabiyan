@@ -36,6 +36,25 @@ export async function uploadReceipt(dataUrl, { studentId, month } = {}) {
   }
 }
 
+// Deleting a payment row must not leave its receipt behind: private authenticated assets are
+// removed by public id, and an asset that is already gone is not an error.
+export async function deleteReceipt(publicId) {
+  if (!publicId || !cloudinaryConfigured()) return { ok: false, skipped: true };
+  cloudinary.config({
+    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+    api_key: process.env.CLOUDINARY_API_KEY,
+    api_secret: process.env.CLOUDINARY_API_SECRET,
+    secure: true,
+  });
+  try {
+    await cloudinary.uploader.destroy(publicId, { type: 'authenticated', invalidate: true });
+    return { ok: true };
+  } catch (e) {
+    console.error('[cloudinary] destroy failed:', e.message);
+    return { ok: false, error: e.message };
+  }
+}
+
 // A teacher photo becomes a normal cached image URL: the list endpoints stop carrying
 // the bytes, and Cloudinary re-encodes the image on the way in.
 export async function uploadPhoto(dataUrl, { userId } = {}) {

@@ -5,6 +5,15 @@ import { authRequired, requireRole } from '../middleware/auth.js';
 import { photoUrlOf, absolutePhotoUrl } from '../services/photos.js';
 import { readImage } from '../services/image.js';
 import { uploadPhoto, cloudinaryConfigured } from '../services/cloudinary.js';
+import Session from '../models/Session.js';
+import Progress from '../models/Progress.js';
+import SurahMemo from '../models/SurahMemo.js';
+import PaymentReminder from '../models/PaymentReminder.js';
+import ReminderLog from '../models/ReminderLog.js';
+import DigestLog from '../models/DigestLog.js';
+import PushSubscription from '../models/PushSubscription.js';
+import PasswordReset from '../models/PasswordReset.js';
+import Subscription from '../models/Subscription.js';
 
 const router = Router();
 
@@ -171,12 +180,40 @@ router.patch('/:id', requireRole('admin'), async (req, res) => {
   }
 });
 
+// Deleting an account takes everything that only existed for it, and leaves nothing
+// pointing at a user that is gone.
 router.delete('/:id', requireRole('admin'), async (req, res) => {
-  const user = await User.findById(req.params.id);
-  if (!user) return res.status(404).json({ message: 'المستخدم غير موجود' });
-  if (user.role === 'admin') return res.status(400).json({ message: 'لا يمكن حذف حساب الإدارة' });
-  await user.deleteOne();
-  res.json({ ok: true });
+  try {
+    const user = await User.findById(req.params.id);
+    if (!user) return res.status(404).json({ message: 'المستخدم غير موجود' });
+    if (user.role === 'admin') return res.status(400).json({ message: 'لا يمكن حذف حساب الإدارة' });
+    // A teacher who already taught is history, not an account: remove the students first.
+    if (user.role === 'teacher') {
+      const taught = await Session.countDocuments({ teacher: user._id });
+      if (taught) return res.status(400).json({ message: 'لا يمكن حذف معلم له حصص مسجلة' });
+    }
+
+    // Money rows stay, and stay readable: the name is snapshotted on each one.
+    await Subscription.updateMany({ student: user._id }, { $set: { studentName: user.name || '' } });
+    // A class keeps its roster for everyone else; the deleted student simply leaves it.
+    await Session.updateMany({ students: user._id }, { $pull: { students: user._id } });
+
+    await Promise.all([
+      Progress.deleteMany({ $or: [{ student: user._id }, { teacher: user._id }] }),
+      SurahMemo.deleteMany({ student: user._id }),
+      PaymentReminder.deleteMany({ student: user._id }),
+      ReminderLog.deleteMany({ user: user._id }),
+      DigestLog.deleteMany({ user: user._id }),
+      PushSubscription.deleteMany({ user: user._id }),
+      PasswordReset.deleteMany({ user: user._id }),
+      User.updateMany({ teacher: user._id }, { $set: { teacher: null } }),
+    ]);
+    await user.deleteOne();
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('[users] delete failed:', e.message);
+    res.status(500).json({ message: 'حدث خطأ' });
+  }
 });
 
 export default router;
