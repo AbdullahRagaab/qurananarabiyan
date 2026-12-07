@@ -1460,10 +1460,12 @@ label { line-height: 1.5; }
 .btn, .chip, button { line-height: 1.35; }
 
 /* The calendar entry in the wide header, beside the date and الرئيسية. */
+/* An ordinary header item, not a pill: no box around it, so it never reads as pressed or
+   as an open panel while the calendar is closed. */
 .qa-cal-btn {
   display: inline-flex; align-items: center; gap: 6px;
-  height: 32px; padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, .28); border-radius: 999px;
+  height: 30px; padding: 0 6px;
+  border: none; border-radius: 8px;
   background: transparent; color: inherit; font: inherit; font-size: 13px;
   cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
@@ -1486,6 +1488,14 @@ label { line-height: 1.5; }
   padding: 16px 14px 14px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, .28);
   direction: rtl;
+}
+.qa-cal-eyebrow { font-size: 11.5px; color: var(--muted); margin-bottom: 2px; }
+.qa-cal-foot { margin-top: 10px; }
+.qa-cal-close {
+  width: 100%; padding: 9px 10px;
+  border: 1px solid var(--border); border-radius: 10px;
+  background: var(--soft-bg); color: var(--text);
+  font: inherit; font-size: 13px; cursor: pointer;
 }
 .qa-cal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .qa-cal-month { font-size: 17px; font-weight: 700; color: var(--heading); line-height: 1.4; }

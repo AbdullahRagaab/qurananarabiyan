@@ -127,6 +127,7 @@ export default function QaCalendar({ onClose }) {
       >
         <div className="qa-cal-head">
           <div>
+            <div className="qa-cal-eyebrow">التقويم</div>
             <div className="qa-cal-month">{title}</div>
             <div className="qa-cal-sub">{sub}</div>
           </div>
@@ -162,6 +163,10 @@ export default function QaCalendar({ onClose }) {
               </div>
             );
           })}
+        </div>
+
+        <div className="qa-cal-foot">
+          <button type="button" className="qa-cal-close" onClick={onClose}>إغلاق</button>
         </div>
       </div>
     </div>
