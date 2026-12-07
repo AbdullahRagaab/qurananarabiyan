@@ -103,6 +103,10 @@ body {
 .who { display: flex; align-items: center; gap: 8px 10px; font-size: 14px; flex-wrap: wrap; min-width: 0; }
 
 .content { flex: 1; width: 100%; max-width: 860px; margin: 0 auto; padding: 20px 16px 60px; }
+/* On a phone the bottom bar covers the last line of a long page: reserve its real height. */
+@media (max-width: 767px) {
+  body.qa-has-bottom-nav .content { padding-bottom: calc(var(--nav-h-real, var(--nav-h)) + 28px); }
+}
 
 /* ---------- desktop app shell ---------- */
 /* A wide screen is an app frame, not a document: the window never scrolls, the header and
@@ -1206,11 +1210,17 @@ input, select, textarea { min-height: 44px; }
 
 /* Phone: الرئيسية is a small pill, with the word centred on both axes. */
 @media (max-width: 767px) {
+  /* One row of three equal controls: the logo mark, الرئيسية and the dark-mode toggle are the
+     same 40px tall, so nothing looks bigger or lost beside the others. 40px keeps the tap
+     target at the minimum. */
   .topbar .who .btn[href="/"] {
     display: inline-flex; align-items: center; justify-content: center;
-    height: 36px; min-height: 36px; padding: 0 14px;
+    height: 40px; min-height: 40px; padding: 0 14px;
     font-size: 13px; line-height: 1; border-radius: 999px;
   }
+  .topbar .theme-toggle.inline { width: 40px; height: 40px; }
+  .topbar .theme-toggle.inline svg { font-size: 18px; }
+  .brand-icon { width: 36px; height: 36px; border-radius: 9px; }
 }
 
 .logo-fallback { display: flex; align-items: center; justify-content: center; background: var(--green); color: #fff; font-weight: 700; font-size: 38px; border-radius: 20px; }
@@ -1439,7 +1449,7 @@ body.qa-has-player .mushaf-toast {
 }
 /* The app's own icon file (the favicon/manifest one), sitting beside the wordmark. */
 .brand-icon {
-  width: 26px; height: 26px; flex: none; display: block; order: 3;
+  width: 28px; height: 28px; flex: none; display: block; order: 3;
   border-radius: 7px;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, .18);
 }
