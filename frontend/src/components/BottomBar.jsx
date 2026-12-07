@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../store';
 import { openTab, useNavState } from '../nav';
@@ -44,10 +44,32 @@ export default function BottomBar() {
   const navigate = useNavigate();
   const { tab, labels } = useNavState();
   const [open, setOpen] = useState(false);
+  const navRef = useRef(null);
 
   useEffect(() => {
     document.body.classList.add('qa-has-bottom-nav');
     return () => document.body.classList.remove('qa-has-bottom-nav');
+  }, []);
+
+  // The bar's real height, published as --nav-h-real: the reserve (--nav-h) is a round
+  // number, and anything that has to sit flush on top of the bar reads the measured one.
+  useEffect(() => {
+    const el = navRef.current;
+    if (!el) return undefined;
+    const root = document.documentElement;
+    const set = () => {
+      if (getComputedStyle(el).display === 'none') { root.style.removeProperty('--nav-h-real'); return; }
+      root.style.setProperty('--nav-h-real', Math.round(el.getBoundingClientRect().height) + 'px');
+    };
+    set();
+    let ro = null;
+    if (typeof ResizeObserver === 'function') { ro = new ResizeObserver(set); ro.observe(el); }
+    window.addEventListener('resize', set);
+    return () => {
+      if (ro) ro.disconnect();
+      window.removeEventListener('resize', set);
+      root.style.removeProperty('--nav-h-real');
+    };
   }, []);
   useEffect(() => setOpen(false), [loc.pathname, tab]);
 
@@ -100,7 +122,7 @@ export default function BottomBar() {
           </div>
         </>
       )}
-      <nav className="bottom-nav" aria-label="التنقل السفلي">
+      <nav className="bottom-nav" aria-label="التنقل السفلي" ref={navRef}>
         <Link className={isQuran ? 'active' : ''} to="/mushaf">
           <BarIcon name="mushaf" />
           <span className="lbl">المصحف</span>

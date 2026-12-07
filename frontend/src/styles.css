@@ -656,7 +656,7 @@ body.qa-welcome .welcome-logo { box-shadow: 0 16px 36px rgba(20, 83, 45, 0.16); 
 /* ---------- mobile bottom bar ---------- */
 /* One fixed bar at the very bottom. Everything floating stacks above it, and the page
    reserves its height, so no icon and no line ever ends up underneath it. */
-:root { --nav-h: 64px; --more-h: 0px; }
+:root { --nav-h: 64px; --more-h: 0px; --mt-h: 56px; }
 
 .bottom-nav { display: none; }
 
@@ -1238,7 +1238,9 @@ input, select, textarea { min-height: 44px; }
   inset-inline: 0;
   margin-inline: auto;
   width: min(calc(100vw - 20px), 840px);
-  bottom: calc(var(--nav-h) + var(--more-h) + env(safe-area-inset-bottom, 0px) + 8px);
+  /* Flush on top of the app's own bar: the measured height of that bar, so there is no
+     strip of page showing between the two. */
+  bottom: var(--nav-h-real, calc(var(--nav-h) + var(--more-h) + env(safe-area-inset-bottom, 0px)));
   z-index: 66;
   border: 1px solid var(--border);
   border-radius: 14px;
@@ -1266,9 +1268,10 @@ input, select, textarea { min-height: 44px; }
 .mushaf-tools-gap { height: 30px; }
 
 @media (max-width: 767px) {
-  /* With the player open the bar moves up by the player's own height, so the two never meet. */
-  body.qa-has-player .mushaf-tools {
-    bottom: calc(var(--nav-h) + var(--more-h) + var(--player-h) + env(safe-area-inset-bottom, 0px) + 8px);
+  /* On the mushaf page the player rides above this bar (which itself sits on the app's bar),
+     so the order from the bottom is: app bar, mushaf bar, player. */
+  body.qa-mushaf-tools.qa-has-player .player-bar {
+    bottom: calc(var(--nav-h-real, var(--nav-h)) + var(--mt-h));
   }
 }
 

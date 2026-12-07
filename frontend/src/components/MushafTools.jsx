@@ -101,6 +101,14 @@ export default function MushafTools({ data, surah, surahName, onGo, getAyah }) {
   useEffect(() => { loadPages().then((p) => { if (p) setPages(p); }); }, []);
   useEffect(() => () => clearTimeout(toastTimer.current), []);
 
+  // The bar is the mushaf page's own strip: the class lets the stylesheet lift the player
+  // above it on this page only, so the order from the bottom is the app's bar, then this
+  // bar, then the player.
+  useEffect(() => {
+    document.body.classList.add('qa-mushaf-tools');
+    return () => document.body.classList.remove('qa-mushaf-tools');
+  }, []);
+
   // The corpus is one pass over 6236 verses; it is built when the search is first opened,
   // not when the page loads.
   useEffect(() => {
