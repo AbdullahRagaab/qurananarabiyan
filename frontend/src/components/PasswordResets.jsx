@@ -27,6 +27,15 @@ export default function PasswordResets({ onChange }) {
 
   useEffect(load, [load]);
 
+  // The tab used to show whatever was there when it mounted. A request that arrives while
+  // the admin is looking at the page now shows up on its own.
+  useEffect(() => {
+    const t = setInterval(load, 20000);
+    const onVisible = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onVisible); };
+  }, [load]);
+
   async function approve(row) {
     setError('');
     setBusy(row._id);

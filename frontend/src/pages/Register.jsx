@@ -3,9 +3,19 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../store';
 import AuthShell from '../components/AuthShell';
 
+// The number is stored with its country code. Egypt first because that is where the
+// academy's students are.
+const DIALS = [
+  ['+20', 'مصر'], ['+966', 'السعودية'], ['+971', 'الإمارات'], ['+965', 'الكويت'],
+  ['+974', 'قطر'], ['+973', 'البحرين'], ['+968', 'عُمان'], ['+962', 'الأردن'],
+  ['+961', 'لبنان'], ['+964', 'العراق'], ['+218', 'ليبيا'], ['+216', 'تونس'],
+  ['+213', 'الجزائر'], ['+212', 'المغرب'], ['+249', 'السودان'], ['+967', 'اليمن'],
+  ['+44', 'بريطانيا'], ['+1', 'أمريكا/كندا'],
+];
+
 export default function Register() {
   const { register } = useAuth();
-  const [form, setForm] = useState({ name: '', email: '', password: '', phone: '', age: '', quranLevel: '', heardFrom: '', notes: '' });
+  const [form, setForm] = useState({ name: '', email: '', password: '', dial: '+20', phone: '', age: '', quranLevel: '', heardFrom: '', notes: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -17,9 +27,19 @@ export default function Register() {
   async function submit(e) {
     e.preventDefault();
     setError('');
+    // The phone is kept as country code + number; a local Egyptian 01... is accepted too.
+    const digits = String(form.phone || '').replace(/\D/g, '');
+    if (!digits) return setError('أدخل رقم واتساب مع رمز الدولة');
+    if (digits.length < 7 || digits.length > 12) {
+      return setError('رقم واتساب غير صحيح. اكتب الرقم دون رمز الدولة، مثل ١٠١٢٣٤٥٦٧٨٩');
+    }
+    const ageNum = Number(form.age);
+    if (!form.age || !Number.isInteger(ageNum) || ageNum < 3 || ageNum > 100) {
+      return setError('أدخل العمر بالأرقام، من ٣ إلى ١٠٠ سنة');
+    }
     setBusy(true);
     try {
-      await register(form);
+      await register({ ...form, phone: `${form.dial}${digits}` });
       setDone(true);
     } catch (err) {
       setError(err.message);
@@ -50,8 +70,13 @@ export default function Register() {
         <label>البريد الإلكتروني
           <input type="email" value={form.email} onChange={set('email')} required dir="ltr" />
         </label>
-        <label>رقم واتساب
-          <input value={form.phone} onChange={set('phone')} placeholder="01xxxxxxxxx" dir="ltr" />
+        <label>رمز الدولة
+          <select value={form.dial} onChange={set('dial')} dir="ltr" autoComplete="tel-country-code">
+            {DIALS.map(([code, name]) => <option key={code} value={code}>{code} - {name}</option>)}
+          </select>
+        </label>
+        <label>رقم واتساب (دون رمز الدولة)
+          <input value={form.phone} onChange={set('phone')} placeholder="1012345678" dir="ltr" inputMode="tel" autoComplete="tel-national" />
         </label>
         <label>العمر
           <input type="number" min="3" max="100" value={form.age} onChange={set('age')} required dir="ltr" />
