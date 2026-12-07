@@ -59,6 +59,23 @@ function sunPosition(jd) {
   return { decl: darcsin(dsin(e) * dsin(l)), eqt: q / 15 - ra };
 }
 
+// The offset the app should use: Egypt's own wall clock for the date being calculated, not the
+// device's timezone. A phone set to another zone used to shift every time on the page.
+export function egyptOffsetHours(date) {
+  try {
+    const dtf = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Africa/Cairo', hour12: false,
+      year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+    });
+    const parts = dtf.formatToParts(date);
+    const get = (t) => Number((parts.find((p) => p.type === t) || {}).value);
+    const asUTC = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour') % 24, get('minute'), get('second'));
+    return Math.round((asUTC - date.getTime() / 1000 * 1000) / 3600000 * 2) / 2;
+  } catch {
+    return -new Date().getTimezoneOffset() / 60;
+  }
+}
+
 // Returns local clock minutes from midnight for each prayer.
 export function prayerTimes({ lat, lng, date = new Date(), method = 'egypt', tzOffsetHours = null }) {
   const m = METHODS[method] || METHODS.egypt;
@@ -104,7 +121,7 @@ export function prayerTimes({ lat, lng, date = new Date(), method = 'egypt', tzO
   }
 
   // The solar times above are relative to local solar noon; shift them onto the clock.
-  const offset = tzOffsetHours === null ? -new Date().getTimezoneOffset() / 60 : tzOffsetHours;
+  const offset = tzOffsetHours === null ? egyptOffsetHours(date) : tzOffsetHours;
   const res = {};
   for (const [k, v] of Object.entries(out)) {
     res[k] = Number.isFinite(v) ? Math.round(fixHour(v + offset - lng / 15) * 60) : null;

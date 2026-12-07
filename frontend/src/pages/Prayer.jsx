@@ -68,6 +68,8 @@ export default function Prayer() {
   }, [place.lat, place.lng, now.getDate(), now.getMonth(), method]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const mins = minutesNow(now);
+  // One value for the headline, the row and the countdown: today's table first, and only when
+  // the day is over does it read tomorrow's fajr, carried past midnight once, in one place.
   let nextKey = PRAYERS.find((k) => times[k] !== null && times[k] > mins);
   let nextAt = nextKey ? times[nextKey] : null;
   if (!nextKey) { nextKey = 'fajr'; nextAt = tomorrow.fajr === null ? null : tomorrow.fajr + 24 * 60; }
@@ -121,7 +123,7 @@ export default function Prayer() {
 
           <div className="prayer-next">
             <span className="muted">الصلاة القادمة</span>
-            <span className="big">{PRAYER_LABELS[nextKey]} {nextAt !== null ? clock(nextAt % (24 * 60)) : ''}</span>
+            <span className="big">{PRAYER_LABELS[nextKey]} {nextAt !== null ? clock(nextAt) : ''}</span>
             {nextAt !== null && <span className="muted">{gapText(Math.max(0, nextAt - mins))}</span>}
           </div>
 
