@@ -1787,7 +1787,7 @@ body.qa-header-tabs .content .tabs { display: none; }
   .qa-header-admin .hd-main .theme-toggle.inline:focus,
   .qa-header-admin .hd-main .who .btn.ghost.hd-exit:hover,
   .qa-header-admin .hd-main .who .btn.ghost.hd-exit:active {
-    background: transparent; border: 0; box-shadow: none;
+    background: transparent; border: 0; box-shadow: none; border-radius: 0;
   }
 }
 
