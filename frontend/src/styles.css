@@ -1739,9 +1739,3 @@ body.qa-header-tabs .content .tabs { display: none; }
   .qa-header-admin .hd-main .theme-toggle { display: none; }
 }
 
-/* Admin header: المعلمون as a tab-styled link, on a wide screen only (the phone's المزيد
-   sheet already carries it, so it is not duplicated there). */
-.qa-header-admin a.hd-tab { text-decoration: none; }
-@media (max-width: 767px) {
-  .qa-header-admin .hd-teacher-link { display: none; }
-}

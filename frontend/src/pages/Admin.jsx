@@ -13,6 +13,7 @@ import FeesOverview from '../components/FeesOverview';
 import NotifyCard from '../components/NotifyCard';
 import PhotoCrop from '../components/PhotoCrop';
 import Account from '../components/Account';
+import { TeachersList } from './Teachers';
 import { arDigits, fmtDate, fmtDateTime, fmtMonth, fmtTime, methodAr, subStatusAr } from '../helpers';
 import { Skeleton } from '../components/Loading';
 
@@ -678,6 +679,7 @@ export default function Admin() {
       { label: 'التقارير', content: <><ParentReports /><Report fixedStudentId={null} /></> },
       { label: 'الإشعارات', content: <NotifyCard /> },
       { label: 'حسابي', content: <Account /> },
+      { label: 'المعلمون', content: <TeachersList /> },
     ]} />
   );
 }
