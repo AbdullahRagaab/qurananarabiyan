@@ -1757,6 +1757,11 @@ body.qa-header-tabs .content .tabs { display: none; }
   .qa-header-admin .hd-main .theme-toggle.inline:hover { background: rgba(255, 255, 255, .12); }
   .qa-header-admin .hd-main .who .btn.ghost.hd-exit:active,
   .qa-header-admin .hd-main .theme-toggle.inline:active { background: rgba(255, 255, 255, .22); }
+  /* The account group sits tight against the right edge: خروج at the edge, the theme icon
+     beside it, then the avatar and the name, all with 3px between them. The brand stays at
+     the opposite end of the row. */
+  .qa-header-admin .hd-main .who { gap: 3px; }
+  .qa-header-admin .hd-main .who .who-btn { padding: 2px; gap: 5px; }
 }
 
 
