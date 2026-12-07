@@ -9,7 +9,8 @@ import NotifyCard from '../components/NotifyCard';
 import Account from '../components/Account';
 import { Link } from 'react-router-dom';
 import { openTab } from '../nav';
-import { compressImage, currentMonth, fmtDate, fmtMonth, methodAr, progressTypeAr, subStatusAr } from '../helpers';
+import { compressImage, currentMonth, fmtDate, fmtMonth, methodAr, progressTypeAr, subStatusAr, todayLocal } from '../helpers';
+import { DateFields, TimeFields } from '../components/DateTimeFields';
 
 function Sessions() {
   const [sessions, setSessions] = useState([]);
@@ -190,8 +191,17 @@ function Subscription() {
           <label>الرقم الذي حوّلت منه
             <input value={form.senderNumber} onChange={set('senderNumber')} dir="ltr" placeholder="01xxxxxxxxx" />
           </label>
+          <label>تاريخ التحويل
+            <DateFields
+              value={(form.paidAt || '').slice(0, 10)}
+              onChange={(v) => setForm({ ...form, paidAt: v ? `${v}T${(form.paidAt || '').slice(11, 16) || '12:00'}` : '' })}
+            />
+          </label>
           <label>وقت التحويل
-            <input type="datetime-local" value={form.paidAt} onChange={set('paidAt')} />
+            <TimeFields
+              value={(form.paidAt || '').slice(11, 16)}
+              onChange={(v) => setForm({ ...form, paidAt: `${(form.paidAt || '').slice(0, 10) || todayLocal()}T${v || '12:00'}` })}
+            />
           </label>
           <label>رقم العملية (اختياري)
             <input value={form.reference} onChange={set('reference')} dir="ltr" />

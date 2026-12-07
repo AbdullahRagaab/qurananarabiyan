@@ -669,7 +669,7 @@ export default function Admin() {
   return (
     <Tabs tabs={[
       { label: 'الرئيسية', content: <Dashboard /> },
-      { label: pendingCount ? `طلبات التسجيل (${pendingCount})` : 'طلبات التسجيل', content: <Registrations onChange={setPendingCount} /> },
+      { label: pendingCount ? `الطلبات (${pendingCount})` : 'الطلبات', content: <Registrations onChange={setPendingCount} /> },
       { label: resetCount ? `كلمات السر (${resetCount})` : 'كلمات السر', content: <PasswordResets onChange={setResetCount} /> },
       { label: 'المدفوعات', content: <Payments /> },
       { label: 'المستخدمون', content: <Users /> },

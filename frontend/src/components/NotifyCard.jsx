@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { disablePush, enablePush, getSubscription, isIOS, isStandalone, pushSupported, registerServiceWorker, syncPush } from '../push';
+import { arDigits, fmtDateTime } from '../helpers';
 
 // "Enable notifications on your phone" card. Notifications are mobile push only.
 export default function NotifyCard() {
@@ -9,6 +10,14 @@ export default function NotifyCard() {
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
+  const [log, setLog] = useState([]);
+
+  // The history is admin-only: a student's request is refused and the section stays hidden.
+  const loadLog = () => {
+    api('/api/notifications/log')
+      .then((d) => setLog(d.notifications || []))
+      .catch(() => {});
+  };
 
   useEffect(() => {
     registerServiceWorker();
@@ -30,6 +39,8 @@ export default function NotifyCard() {
       })
       .catch(() => {});
     getSubscription().then((s) => setSubscribed(!!s)).catch(() => {});
+    loadLog();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function togglePush() {
@@ -68,6 +79,7 @@ export default function NotifyCard() {
       if (d.result.push) parts.push(`إشعار على الهاتف (${d.result.push})`);
       if (!parts.length && d.result.pushFailed) parts.push('فشل الإرسال إلى الجهاز المسجل');
       setMsg(parts.length ? `تم الإرسال: ${parts.join(' + ')}. تحقق من الإشعار.` : 'لم يصل شيء، تحقق من الإعدادات.');
+      loadLog();
     } catch (e) {
       setError(e.message);
     } finally {
@@ -106,6 +118,33 @@ export default function NotifyCard() {
       <button className="btn small" onClick={sendTest} disabled={busy === 'test'}>
         {busy === 'test' ? 'جارٍ الإرسال...' : 'إرسال إشعار تجريبي'}
       </button>
+
+      {log.length > 0 && (
+        <div className="notify-log">
+          <h4>سجل الإشعارات المرسلة</h4>
+          <p className="muted">آخر {arDigits(log.length)} إشعارًا أرسلها النظام، ومن وصل إليه.</p>
+          <div className="list">
+            {log.map((n) => (
+              <div className="card row-card" key={n._id}>
+                <div className="row-main">
+                  <strong>{n.title || 'إشعار'}</strong>
+                  <span className="muted">
+                    {n.name || 'بدون اسم'}
+                    {n.role ? ` - ${n.role === 'admin' ? 'إدارة' : n.role === 'teacher' ? 'معلم' : 'طالب'}` : ''}
+                  </span>
+                  {n.body && <span className="muted">{n.body}</span>}
+                  <span className="muted">
+                    {n.delivered > 0
+                      ? `وصل إلى ${arDigits(n.delivered)} جهاز${n.failed ? `، وفشل ${arDigits(n.failed)}` : ''}`
+                      : 'لم يصل إلى أي جهاز (لا يوجد جهاز مشترك)'}
+                  </span>
+                  <span className="muted">{fmtDateTime(n.at)}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

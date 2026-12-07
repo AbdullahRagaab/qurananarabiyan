@@ -1,4 +1,5 @@
 import PushSubscription from '../models/PushSubscription.js';
+import Notification from '../models/Notification.js';
 import { sendPush } from '../config/push.js';
 
 export function siteUrl(path = '/') {
@@ -30,6 +31,23 @@ export async function notifyUser(user, { title, body, url, tag }) {
     }
   } catch (e) {
     console.error('[notify] push error:', e.message);
+  }
+  // The admin's notification history. A failure here never affects the send.
+  try {
+    await Notification.create({
+      user: user._id,
+      userName: user.name || '',
+      role: user.role || '',
+      title: title || '',
+      body: body || '',
+      url: link,
+      tag: tag || '',
+      delivered: result.push,
+      failed: result.pushFailed,
+      skipped: result.pushSkipped,
+    });
+  } catch (e) {
+    console.error('[notify] log failed:', e.message);
   }
   return result;
 }

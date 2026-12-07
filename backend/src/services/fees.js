@@ -56,6 +56,8 @@ export async function monthFees(month) {
         rejected: sub?.status === 'rejected',
         reminders: r?.count || 0,
         lastRemindedAt: r?.lastSentAt || null,
+        lastAttemptAt: r?.lastAttemptAt || r?.lastSentAt || null,
+        lastDeliveredAt: r?.lastDeliveredAt || null,
       });
     }
   }
@@ -94,9 +96,15 @@ export async function remindFee(user, month, { by = 'admin' } = {}) {
     url: '/',
     tag: `fee-${month}`,
   });
-  // lastSentAt means "a reminder reached a device". With no subscribed device nothing
-  // was delivered, so the row only records the attempt.
-  const update = { $set: res.push > 0 ? { lastSentAt: new Date(), lastBy: by } : { lastBy: by } };
+  // Two separate facts: that we tried, and that a device received it. Older rows only have
+  // lastSentAt, which was written even when nothing was delivered, so the screen treats a
+  // legacy stamp without a delivery stamp as unverified rather than delivered.
+  const now = new Date();
+  const update = {
+    $set: res.push > 0
+      ? { lastSentAt: now, lastAttemptAt: now, lastDeliveredAt: now, lastBy: by }
+      : { lastAttemptAt: now, lastBy: by },
+  };
   if (res.push > 0) update.$inc = { count: 1 };
   await PaymentReminder.findOneAndUpdate({ student: user._id, month }, update, { upsert: true });
   return res;

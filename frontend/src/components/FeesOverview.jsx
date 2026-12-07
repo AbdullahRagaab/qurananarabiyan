@@ -94,11 +94,13 @@ export default function FeesOverview({ onChanged }) {
               <strong>{u.name}</strong>
               <span className="muted" dir="ltr">{u.phone || ''}</span>
               <span className="muted">
-                {u.lastRemindedAt
-                  ? `آخر تذكير وصل ${fmtDateTime(u.lastRemindedAt)}${u.reminders > 1 ? ` (${arDigits(u.reminders)} مرة)` : ''}`
+                {u.lastDeliveredAt
+                  ? `آخر تذكير وصل إلى جهاز: ${fmtDateTime(u.lastDeliveredAt)}${u.reminders > 1 ? ` (وصل ${arDigits(u.reminders)} مرة)` : ''}`
                   : u.reminders
-                    ? 'لم يصل تذكير: الطالب لم يفعّل الإشعارات على أي جهاز'
-                    : 'لم يُذكَّر بعد'}
+                    ? `وصل ${arDigits(u.reminders)} تذكير سابقًا، وآخر وقت إرسال مسجّل ${u.lastRemindedAt ? fmtDateTime(u.lastRemindedAt) : 'غير معروف'}، ووقت الوصول غير مؤكد`
+                    : u.lastAttemptAt
+                      ? `آخر محاولة إرسال ${fmtDateTime(u.lastAttemptAt)}، ولم يتأكد وصولها إلى أي جهاز`
+                      : 'لم يُذكَّر بعد'}
               </span>
             </div>
             <div className="row-side">

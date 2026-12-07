@@ -4,6 +4,7 @@ import Tabs from '../components/Tabs';
 import SessionList from '../components/SessionList';
 import SessionForm from '../components/SessionForm';
 import SessionEdit from '../components/SessionEdit';
+import { DateFields } from '../components/DateTimeFields';
 import Reminders from '../components/Reminders';
 import Report from '../components/Report';
 import NotifyCard from '../components/NotifyCard';
@@ -173,7 +174,7 @@ function Students() {
           <h3>تقرير حصة {target.name}</h3>
           <div className="grid2">
             <label>التاريخ
-              <input type="date" value={form.date} onChange={set('date')} required />
+              <DateFields value={form.date} onChange={(v) => setForm({ ...form, date: v })} required />
             </label>
             <label>النوع
               <select value={form.type} onChange={set('type')}>

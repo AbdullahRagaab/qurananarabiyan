@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import PushSubscription from '../models/PushSubscription.js';
-import { authRequired } from '../middleware/auth.js';
+import { authRequired, requireRole } from '../middleware/auth.js';
+import Notification from '../models/Notification.js';
 import { keyId, publicKey, pushConfigured } from '../config/push.js';
 import { notifyUser } from '../services/notify.js';
 
@@ -51,6 +52,29 @@ router.get('/me', authRequired, async (req, res) => {
   // until the browser subscribes again with the current key.
   const keyMismatch = subs.some((s) => (s.keyId || '') !== keyId());
   res.json({ devices: subs.length, pushConfigured: pushConfigured(), keyMismatch });
+});
+
+// The last notifications the API sent: who, when, what, and how many devices got it.
+router.get('/log', authRequired, requireRole('admin'), async (req, res) => {
+  try {
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 40));
+    const rows = await Notification.find({}).sort({ createdAt: -1 }).limit(limit).lean();
+    res.json({
+      notifications: rows.map((r) => ({
+        _id: r._id,
+        name: r.userName,
+        role: r.role,
+        title: r.title,
+        body: r.body,
+        delivered: r.delivered || 0,
+        failed: r.failed || 0,
+        at: r.createdAt,
+      })),
+    });
+  } catch (e) {
+    console.error('[notify] log read failed:', e.message);
+    res.status(500).json({ message: 'تعذر تحميل سجل الإشعارات' });
+  }
 });
 
 // Sends a real test push notification to the signed-in user.
