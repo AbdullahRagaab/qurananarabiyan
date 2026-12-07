@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
+import { useAuth } from '../store';
 import { disablePush, enablePush, getSubscription, isIOS, isStandalone, pushSupported, registerServiceWorker, syncPush } from '../push';
 import { arDigits, fmtDateTime } from '../helpers';
 
@@ -11,12 +12,18 @@ export default function NotifyCard() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const [log, setLog] = useState([]);
+  const [logLoaded, setLogLoaded] = useState(false);
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+  const [bc, setBc] = useState({ audience: 'students', title: '', body: '' });
+  const [bcBusy, setBcBusy] = useState(false);
+  const [bcMsg, setBcMsg] = useState('');
 
   // The history is admin-only: a student's request is refused and the section stays hidden.
   const loadLog = () => {
     api('/api/notifications/log')
-      .then((d) => setLog(d.notifications || []))
-      .catch(() => {});
+      .then((d) => { setLog(d.notifications || []); setLogLoaded(true); })
+      .catch(() => setLogLoaded(true));
   };
 
   useEffect(() => {
@@ -87,6 +94,31 @@ export default function NotifyCard() {
     }
   }
 
+  async function sendBroadcast(e) {
+    e.preventDefault();
+    setBcMsg('');
+    setError('');
+    if (!bc.title.trim() || !bc.body.trim()) {
+      setError('اكتب عنوان الإشعار ونصه');
+      return;
+    }
+    setBcBusy(true);
+    try {
+      const d = await api('/api/notifications/broadcast', { method: 'POST', body: bc });
+      setBcMsg(
+        d.reached
+          ? `تم الإرسال إلى ${arDigits(d.targeted)} مستخدمًا، ووصل إلى ${arDigits(d.reached)} منهم (${arDigits(d.devices)} جهاز).`
+          : `تم الإرسال إلى ${arDigits(d.targeted)} مستخدمًا، لكن لم يصل إلى أي جهاز مفعّل.`
+      );
+      setBc({ ...bc, title: '', body: '' });
+      loadLog();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBcBusy(false);
+    }
+  }
+
   const iosNeedsInstall = isIOS() && !isStandalone();
 
   return (
@@ -119,11 +151,38 @@ export default function NotifyCard() {
         {busy === 'test' ? 'جارٍ الإرسال...' : 'إرسال إشعار تجريبي'}
       </button>
 
-      {log.length > 0 && (
-        <div className="notify-log">
-          <h4>سجل الإشعارات المرسلة</h4>
-          <p className="muted">آخر {arDigits(log.length)} إشعارًا أرسلها النظام، ومن وصل إليه.</p>
-          <div className="list">
+      {isAdmin && (
+        <form className="card broadcast-card" onSubmit={sendBroadcast} noValidate>
+          <h3>إرسال إشعار لكل الطلاب أو المعلمين</h3>
+          <p className="muted">يصل كإشعار على هواتف من فعّلوا الإشعارات، ويُسجَّل في السجل بالأسفل.</p>
+          <div className="grid2">
+            <label>الفئة
+              <select value={bc.audience} onChange={(e) => setBc({ ...bc, audience: e.target.value })}>
+                <option value="students">كل الطلاب</option>
+                <option value="teachers">كل المعلمين</option>
+                <option value="all">الطلاب والمعلمون</option>
+              </select>
+            </label>
+            <label>عنوان الإشعار
+              <input value={bc.title} onChange={(e) => setBc({ ...bc, title: e.target.value })} maxLength={120} placeholder="مثال: موعد اختبار الحفظ" />
+            </label>
+          </div>
+          <label>نص الإشعار
+            <textarea value={bc.body} onChange={(e) => setBc({ ...bc, body: e.target.value })} rows={3} maxLength={400} />
+          </label>
+          {bcMsg && <div className="success">{bcMsg}</div>}
+          <button className="btn primary" disabled={bcBusy}>{bcBusy ? 'جارٍ الإرسال...' : 'إرسال الإشعار'}</button>
+        </form>
+      )}
+
+      <div className="notify-log">
+        <h4>سجل الإشعارات المرسلة</h4>
+        {!logLoaded && <p className="muted">جارٍ التحميل...</p>}
+        {logLoaded && log.length === 0 && (
+          <p className="muted">لا توجد إشعارات بعد. سيظهر هنا كل إشعار يرسله النظام: لمن، وماذا، وكم جهازًا وصله.</p>
+        )}
+        {log.length > 0 && <p className="muted">آخر {arDigits(log.length)} إشعارًا أرسلها النظام، ومن وصل إليه.</p>}
+        <div className="list">
             {log.map((n) => (
               <div className="card row-card" key={n._id}>
                 <div className="row-main">
@@ -142,9 +201,8 @@ export default function NotifyCard() {
                 </div>
               </div>
             ))}
-          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }
