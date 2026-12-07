@@ -1720,3 +1720,21 @@ body.qa-header-tabs .content .tabs { display: none; }
   }
   .qa-header-admin .hd-main .brand-wrap { order: 3; }
 }
+
+/* Admin header: خروج and the theme control are the same 44px pill, so neither looks
+   heavier than the other. */
+.qa-header-admin .hd-main .who .btn.ghost {
+  min-height: 44px; height: 44px; padding: 0 16px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid rgba(255, 255, 255, .5); border-radius: 999px;
+  background: transparent; color: #fff;
+  font-size: 13px; font-weight: 600; line-height: 1;
+}
+.qa-header-admin .hd-main .theme-toggle.inline { width: 44px; height: 44px; }
+
+/* Phone: no light/dark control in the admin header. The control stays mounted, so the
+   saved preference (or the system setting when nothing is saved) is still applied - it is
+   only the button that is hidden. */
+@media (max-width: 767px) {
+  .qa-header-admin .hd-main .theme-toggle { display: none; }
+}
