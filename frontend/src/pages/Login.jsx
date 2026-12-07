@@ -80,7 +80,7 @@ export default function Login() {
 
   return (
     <AuthShell>
-      <form className="card auth-card" onSubmit={submit} noValidate>
+      <form className="card auth-card auth-login" onSubmit={submit} noValidate>
         <h1>أكاديمية القرآن</h1>
         <p className="muted">قرآناً عربياً - دخول الأكاديمية</p>
         {expired && <div className="info-note">انتهت صلاحية الجلسة. سجّل الدخول مرة أخرى للمتابعة.</div>}
