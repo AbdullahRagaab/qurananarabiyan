@@ -1702,3 +1702,21 @@ body.qa-header-tabs .content .tabs { display: none; }
   .qa-header-admin .uname { max-width: 92px; font-size: 12px; }
   .qa-header-admin .hd-tab { font-size: 12.5px; padding: 9px 8px; min-height: 42px; }
 }
+
+/* Wide screens: the ten tabs fit on the same line as the mark and the account, so the header
+   is one row: mark and wordmark at the left edge, tabs in the middle, and from the right
+   خروج، الوضع الليلي، الصورة والاسم. Nothing is clipped and nothing scrolls here. */
+@media (min-width: 1100px) {
+  .qa-header-admin {
+    flex-direction: row; flex-wrap: nowrap; align-items: center;
+    gap: 18px; padding: 10px 18px;
+  }
+  .qa-header-admin .hd-main { display: contents; }
+  .qa-header-admin .hd-main .who { order: 1; }
+  .qa-header-admin .hd-tabs {
+    order: 2; flex: 1 1 auto; width: auto;
+    margin: 0; padding: 0; border-top: 0;
+    justify-content: center; overflow: visible;
+  }
+  .qa-header-admin .hd-main .brand-wrap { order: 3; }
+}
