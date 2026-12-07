@@ -1230,10 +1230,12 @@ input, select, textarea { min-height: 44px; }
 }
 [data-theme='dark'] .quran-text [data-ayah].ayah-hit { background: rgba(74, 222, 128, .18); }
 
-/* The bar sits directly above the phone's own bar, and at the bottom of a wide window. */
+/* The mushaf bar is the reader's own footer: on a phone it replaces the app's bottom nav
+   on this route, so it sits at the very bottom and the floating strips stack above it. */
 .mushaf-tools {
   position: fixed; inset-inline: 0;
-  bottom: calc(var(--nav-h) + var(--more-h) + env(safe-area-inset-bottom, 0px));
+  bottom: 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   z-index: 66;
   background: var(--card);
   border-top: 1px solid var(--border);
@@ -1261,7 +1263,12 @@ input, select, textarea { min-height: 44px; }
   .mushaf-tools-gap { height: 74px; }
 }
 body.qa-has-player .mushaf-tools {
-  bottom: calc(var(--nav-h) + var(--more-h) + var(--player-h) + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--player-h) + env(safe-area-inset-bottom, 0px));
+}
+@media (max-width: 767px) {
+  /* One bar at the bottom of the reader: the player takes the bottom slot and the mushaf
+     bar rides above it, the way the player rides above the nav everywhere else. */
+  body.qa-mushaf-tools .player-bar { bottom: env(safe-area-inset-bottom, 0px); padding-bottom: 6px; }
 }
 @media (min-width: 768px) {
   body.qa-shell.qa-has-player .mushaf-tools { bottom: var(--player-h); }
@@ -1269,7 +1276,7 @@ body.qa-has-player .mushaf-tools {
 
 .mushaf-toast {
   position: fixed; inset-inline: 0; margin: 0 auto; width: fit-content; max-width: calc(100% - 24px);
-  bottom: calc(var(--nav-h) + var(--more-h) + 72px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(72px + env(safe-area-inset-bottom, 0px));
   z-index: 90;
   background: var(--green); color: #fff;
   padding: 9px 16px; border-radius: 999px;
@@ -1279,7 +1286,7 @@ body.qa-has-player .mushaf-tools {
 [data-theme='dark'] .mushaf-toast { background: var(--green-light); color: #06210f; }
 @media (min-width: 768px) { .mushaf-toast { bottom: 82px; } }
 body.qa-has-player .mushaf-toast {
-  bottom: calc(var(--nav-h) + var(--more-h) + var(--player-h) + 72px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--player-h) + 72px + env(safe-area-inset-bottom, 0px));
 }
 @media (min-width: 768px) { body.qa-shell.qa-has-player .mushaf-toast { bottom: calc(var(--player-h) + 82px); } }
 

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { clock, closePlayer, seek, step, toggle, usePlayer, useSurahNames } from '../player';
 
 // The mini player: it lives above the bottom bar, never over it, and keeps playing while
@@ -7,6 +7,7 @@ export default function PlayerBar() {
   const p = usePlayer();
   const names = useSurahNames();
   const open = p.open && !!p.reciter;
+  const barRef = useRef(null);
 
   useEffect(() => {
     if (open) document.body.classList.add('qa-has-player');
@@ -14,10 +15,28 @@ export default function PlayerBar() {
     return () => document.body.classList.remove('qa-has-player');
   }, [open]);
 
+  // The bar's own height, published as --player-h: the strip is taller than its base rule
+  // once a title wraps or a message appears, and every bar that has to sit above it (the
+  // app's own bar on the pages that keep it, and the mushaf tools bar) reads that number.
+  useEffect(() => {
+    const el = barRef.current;
+    if (!open || !el) return undefined;
+    const set = () => document.documentElement.style.setProperty('--player-h', Math.round(el.getBoundingClientRect().height) + 'px');
+    set();
+    let ro = null;
+    if (typeof ResizeObserver === 'function') { ro = new ResizeObserver(set); ro.observe(el); }
+    window.addEventListener('resize', set);
+    return () => {
+      if (ro) ro.disconnect();
+      window.removeEventListener('resize', set);
+      document.documentElement.style.removeProperty('--player-h');
+    };
+  }, [open]);
+
   if (!open) return null;
   const surah = names && names.find((s) => s.i === p.surah);
   return (
-    <div className="player-bar" role="region" aria-label="مشغل التلاوة">
+    <div className="player-bar" role="region" aria-label="مشغل التلاوة" ref={barRef}>
       <div className="player-row">
         <button type="button" className="player-btn" aria-label="السورة السابقة" onClick={() => step(-1)}>⏮</button>
         <button type="button" className="player-btn main" aria-label={p.playing ? 'إيقاف مؤقت' : 'تشغيل'} onClick={toggle}>

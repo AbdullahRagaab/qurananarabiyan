@@ -201,7 +201,10 @@ export default function App() {
       <DailyDua />
       {/* The mini player is not tied to an account: a guest who plays a surah gets the same bar. */}
       {!['/', '/login', '/register'].includes(loc.pathname) && <PlayerBar />}
-      {!['/login', '/register'].includes(loc.pathname) && <BottomBar />}
+      {/* The mushaf reader carries its own footer bar, so the app's bottom nav stands down
+          there: one bar at the bottom of a phone, never two stacked. الرئيسية in the page
+          header is the way back to the nav. */}
+      {!['/login', '/register'].includes(loc.pathname) && !loc.pathname.startsWith('/mushaf/') && <BottomBar />}
       {/* Keyed by the path, so the error screen clears when the bar moves to another screen. */}
       <ErrorBoundary key={loc.pathname}>
         <Routes>
