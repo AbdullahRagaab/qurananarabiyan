@@ -664,7 +664,7 @@ function Dashboard() {
               type="button"
               className={`dash-chip ${scope === s.key ? 'on' : ''}`}
               aria-pressed={scope === s.key}
-              onClick={() => setScope(scope === s.key ? '' : s.key)}
+              onClick={() => { setScope(scope === s.key ? '' : s.key); setQ(''); }}
             >
               {s.label}
             </button>
