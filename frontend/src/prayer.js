@@ -76,6 +76,13 @@ export function egyptOffsetHours(date) {
   }
 }
 
+// Minutes past midnight on Egypt's clock, so the table and "now" are read on the same clock
+// even when the device itself is set to another timezone.
+export function cairoMinutes(date) {
+  const shifted = new Date(date.getTime() + egyptOffsetHours(date) * 3600000);
+  return shifted.getUTCHours() * 60 + shifted.getUTCMinutes();
+}
+
 // Returns local clock minutes from midnight for each prayer.
 export function prayerTimes({ lat, lng, date = new Date(), method = 'egypt', tzOffsetHours = null }) {
   const m = METHODS[method] || METHODS.egypt;
