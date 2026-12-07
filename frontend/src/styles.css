@@ -1643,3 +1643,62 @@ body.qa-overlay-open .mushaf-toast {
 /* Arabic date and time pickers: three lists each, sized to the field. */
 .dt-fields { display: flex; gap: 6px; width: 100%; }
 .dt-fields select { flex: 1 1 0; min-width: 0; }
+
+/* ---------- admin header: one block, the tab row inside it ---------- */
+/* From the right: خروج، الوضع الليلي، الصورة والاسم. On the left the mark and the wordmark,
+   side by side. Under both, inside the same green block and behind a hairline, the admin's
+   ten tabs. The block is full width, so the tabs are not squeezed into the 860px column. */
+.qa-header-admin {
+  display: flex; flex-direction: column; align-items: stretch;
+  flex-wrap: nowrap; gap: 0;
+  padding: 10px 18px 0;
+}
+.qa-header-admin .hd-main {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px 16px; width: 100%; flex-wrap: wrap;
+}
+.qa-header-admin .hd-main .who {
+  order: 1; display: flex; align-items: center; gap: 8px;
+  flex-wrap: nowrap; min-width: 0; margin: 0;
+}
+.qa-header-admin .hd-main .brand-wrap {
+  order: 2; display: flex; align-items: center; gap: 9px;
+  min-width: 0; margin: 0;
+}
+.qa-header-admin .hd-main .brand { order: 2; margin-inline-start: 0; font-size: 18px; }
+.qa-header-admin .brand-mark { display: flex; flex: none; }
+.qa-header-admin .brand-mark .welcome-logo {
+  width: 30px; height: 30px; border-radius: 9px; box-shadow: none; align-self: center;
+}
+.qa-header-admin .who .btn { white-space: nowrap; }
+.qa-header-admin .hd-tabs {
+  display: flex; align-items: stretch; gap: 2px;
+  width: 100%; margin-top: 8px; padding-top: 2px;
+  border-top: 1px solid rgba(255, 255, 255, .18);
+  overflow-x: auto; overflow-y: hidden;
+  overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.qa-header-admin .hd-tabs::-webkit-scrollbar { display: none; }
+.qa-header-admin .hd-tab {
+  flex: 0 0 auto;
+  display: inline-flex; align-items: center;
+  min-height: 44px; padding: 10px 11px;
+  border: 0; border-bottom: 3px solid transparent; border-radius: 0;
+  background: none; color: rgba(255, 255, 255, .84);
+  font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1;
+  white-space: nowrap; cursor: pointer;
+}
+.qa-header-admin .hd-tab:hover { background: rgba(255, 255, 255, .10); color: #fff; }
+.qa-header-admin .hd-tab.active { color: #fff; font-weight: 700; border-bottom-color: var(--gold); }
+/* the screen's own strip is not drawn: the same tabs already sit in the header */
+body.qa-header-tabs .content .tabs { display: none; }
+
+@media (max-width: 767px) {
+  .qa-header-admin { padding: 8px 10px 0; }
+  .qa-header-admin .hd-main { gap: 6px 10px; }
+  .qa-header-admin .hd-main .brand { font-size: 16px; }
+  .qa-header-admin .brand-mark .welcome-logo { width: 28px; height: 28px; border-radius: 8px; }
+  .qa-header-admin .uname { max-width: 92px; font-size: 12px; }
+  .qa-header-admin .hd-tab { font-size: 12.5px; padding: 9px 8px; min-height: 42px; }
+}
