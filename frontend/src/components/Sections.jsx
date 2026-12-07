@@ -16,6 +16,7 @@ export const DESKTOP_LINKS = [
   { to: '/mushaf', label: 'المصحف', icon: 'mushaf' },
   { to: '/tafsir', label: 'التفسير', icon: 'tafsir' },
   ...SECTION_LINKS,
+  { to: '/calendar', label: 'التقويم', icon: 'calendar' },
 ];
 
 const PATHS = {

@@ -20,6 +20,7 @@ import Prayer from './pages/Prayer';
 import Qibla from './pages/Qibla';
 import Wird, { WirdCard } from './pages/Wird';
 import Reciters from './pages/Reciters';
+import CalendarPage from './pages/CalendarPage';
 import Adhkar from './pages/Adhkar';
 import MustChangePassword from './components/MustChangePassword';
 
@@ -218,6 +219,7 @@ export default function App() {
           <Route path="/qibla" element={<Qibla />} />
           <Route path="/wird" element={<Wird />} />
           <Route path="/reciters" element={<Reciters />} />
+          <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/reciters/:id" element={<Reciters />} />
           <Route path="/adhkar" element={<Adhkar />} />
           <Route path="/teachers" element={<SignedIn><Teachers /></SignedIn>} />

@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
-import { setOverlay } from '../overlay';
+import { useMemo, useState } from 'react';
 
 // A month calendar that shows both calendars at once. The grid is drawn in whichever calendar
 // the user is browsing (Hijri by default), and every cell carries the other calendar's day in
@@ -76,22 +75,13 @@ function spanLabel(days, monthName, yearName) {
   return monthName(a) + ' ' + yearName(a) + ' – ' + monthName(b) + ' ' + yearName(b);
 }
 
-export default function QaCalendar({ onClose }) {
-  const [mode, setMode] = useState('hijri'); // the calendar the grid is drawn in
-  const [anchor, setAnchor] = useState(() => midnight(new Date()));
 
-  useEffect(() => {
-    setOverlay('calendar', true);
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      setOverlay('calendar', false);
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [onClose]);
+// The month grid itself, with no dialog around it: the calendar page renders it inside a card.
+// Both calendars stay readable at once: the grid is drawn in the calendar the user is browsing
+// and every cell carries the other one's day in small type.
+export default function QaCalendarGrid() {
+  const [mode, setMode] = useState('hijri');
+  const [anchor, setAnchor] = useState(() => midnight(new Date()));
 
   const view = useMemo(() => (mode === 'hijri' ? hijriMonth(anchor) : gregMonth(anchor)), [mode, anchor]);
   const today = midnight(new Date());
@@ -104,7 +94,6 @@ export default function QaCalendar({ onClose }) {
     ? spanLabel(view.days, gregMonthName, gregYear)
     : spanLabel(view.days, hijriMonthName, hy);
 
-  // Step a whole month, not 30 days: the next month starts the day after this one ends.
   const step = (dir) => {
     if (mode === 'hijri') {
       setAnchor(addDays(view.days[dir > 0 ? view.days.length - 1 : 0], dir));
@@ -114,63 +103,50 @@ export default function QaCalendar({ onClose }) {
     }
   };
 
-  const lead = view.first.getDay(); // 0 = Sunday, the first column on the right in RTL
+  const lead = view.first.getDay();
   const cells = [];
   for (let i = 0; i < lead; i += 1) cells.push(null);
   view.days.forEach((d) => cells.push(d));
 
   return (
-    <div className="qa-cal-backdrop" onClick={onClose}>
-      <div
-        className="qa-cal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="التقويم الهجري والميلادي"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="qa-cal-head">
-          <div>
-            <div className="qa-cal-eyebrow">التقويم</div>
-            <div className="qa-cal-month">{title}</div>
-            <div className="qa-cal-sub">{sub}</div>
-          </div>
-          <button type="button" className="qa-cal-x" onClick={onClose} aria-label="إغلاق">×</button>
+    <div className="qa-cal-page">
+      <div className="qa-cal-head">
+        <div>
+          <div className="qa-cal-eyebrow">التقويم</div>
+          <div className="qa-cal-month">{title}</div>
+          <div className="qa-cal-sub">{sub}</div>
         </div>
+      </div>
 
-        <div className="qa-cal-modes" role="group" aria-label="التقويم المعروض">
-          <button type="button" className={'qa-cal-chip' + (mode === 'hijri' ? ' on' : '')} aria-pressed={mode === 'hijri'} onClick={() => setMode('hijri')}>هجري</button>
-          <button type="button" className={'qa-cal-chip' + (mode === 'greg' ? ' on' : '')} aria-pressed={mode === 'greg'} onClick={() => setMode('greg')}>ميلادي</button>
-        </div>
+      <div className="qa-cal-modes" role="group" aria-label="التقويم المعروض">
+        <button type="button" className={'qa-cal-chip' + (mode === 'hijri' ? ' on' : '')} aria-pressed={mode === 'hijri'} onClick={() => setMode('hijri')}>هجري</button>
+        <button type="button" className={'qa-cal-chip' + (mode === 'greg' ? ' on' : '')} aria-pressed={mode === 'greg'} onClick={() => setMode('greg')}>ميلادي</button>
+      </div>
 
-        <div className="qa-cal-nav">
-          <button type="button" onClick={() => step(-1)}>السابق</button>
-          <button type="button" onClick={() => setAnchor(midnight(new Date()))}>اليوم</button>
-          <button type="button" onClick={() => step(1)}>التالي</button>
-        </div>
+      <div className="qa-cal-nav">
+        <button type="button" onClick={() => step(-1)}>السابق</button>
+        <button type="button" onClick={() => setAnchor(midnight(new Date()))}>اليوم</button>
+        <button type="button" onClick={() => step(1)}>التالي</button>
+      </div>
 
-        <div className="qa-cal-week" aria-hidden="true">
-          {[0, 1, 2, 3, 4, 5, 6].map((i) => <span key={i}>{weekdayName(i)}</span>)}
-        </div>
+      <div className="qa-cal-week" aria-hidden="true">
+        {[0, 1, 2, 3, 4, 5, 6].map((i) => <span key={i}>{weekdayName(i)}</span>)}
+      </div>
 
-        <div className="qa-cal-grid" role="grid" aria-label={title}>
-          {cells.map((d, i) => {
-            if (!d) return <div key={'b' + i} className="qa-cal-cell blank" />;
-            const isToday = d.getTime() === todayKey;
-            const cls = 'qa-cal-cell' + (isToday ? ' today' : '') + (d.getDay() === 5 ? ' fri' : '');
-            const main = mode === 'hijri' ? hijriParts(d).d : d.getDate();
-            const other = mode === 'hijri' ? d.getDate() : hijriParts(d).d;
-            return (
-              <div key={d.getTime()} className={cls} role="gridcell" aria-label={fmt(GREG, { day: 'numeric', month: 'long', year: 'numeric' }, d)}>
-                <span className="d">{nf(main)}</span>
-                <span className="g">{nf(other)}</span>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="qa-cal-foot">
-          <button type="button" className="qa-cal-close" onClick={onClose}>إغلاق</button>
-        </div>
+      <div className="qa-cal-grid" role="grid" aria-label={title}>
+        {cells.map((d, i) => {
+          if (!d) return <div key={'b' + i} className="qa-cal-cell blank" />;
+          const isToday = d.getTime() === todayKey;
+          const cls = 'qa-cal-cell' + (isToday ? ' today' : '') + (d.getDay() === 5 ? ' fri' : '');
+          const main = mode === 'hijri' ? hijriParts(d).d : d.getDate();
+          const other = mode === 'hijri' ? d.getDate() : hijriParts(d).d;
+          return (
+            <div key={d.getTime()} className={cls} role="gridcell" aria-label={fmt(GREG, { day: 'numeric', month: 'long', year: 'numeric' }, d)}>
+              <span className="d">{nf(main)}</span>
+              <span className="g">{nf(other)}</span>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
