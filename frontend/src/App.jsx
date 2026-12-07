@@ -85,6 +85,9 @@ function OfflineStrip() {
 function Home() {
   const { user, loading, logout, authError, refresh } = useAuth();
   const navigate = useNavigate();
+  // The open tab, for the admin's tab row in the header. Called before any early return so
+  // the hook order never changes between renders.
+  const { tab } = useNavState();
   // The admin's tab row lives in the header, so the strip inside the screen is not drawn.
   useEffect(() => {
     const on = user?.role === 'admin';
@@ -108,7 +111,6 @@ function Home() {
   }
   if (!user) return <Navigate to={sessionExpired() ? '/login?expired=1' : '/'} replace />;
   const roleAr = { student: 'طالب', teacher: 'معلم', admin: 'إدارة' };
-  const { tab } = useNavState();
   const accountButton = (
     <button
       className="who-btn"
