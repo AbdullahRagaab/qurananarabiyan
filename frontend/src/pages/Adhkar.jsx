@@ -12,12 +12,15 @@ import { Skeleton } from '../components/Loading';
 // the section keeps working without internet once it has been opened.
 const DATA_URL = '/adhkar/v1.json';
 
+// The cache holds the loaded data, never the promise: a second visit in the same session
+// must not put a promise into state, or the render has no .items to read.
 let cache = null;
 function load() {
-  if (cache) return cache;
-  cache = fetch(DATA_URL).then((r) => { if (!r.ok) throw new Error('x'); return r.json(); });
-  cache.catch(() => { cache = null; });
-  return cache;
+  if (cache) return Promise.resolve(cache);
+  return fetch(DATA_URL)
+    .then((r) => { if (!r.ok) throw new Error('x'); return r.json(); })
+    .then((d) => { cache = d; return d; })
+    .catch((e) => { cache = null; throw e; });
 }
 
 function todayKey() {
@@ -45,7 +48,7 @@ export default function Adhkar() {
 
   useEffect(() => { setCounts(readCounts(part)); }, [part]);
 
-  const items = useMemo(() => (data ? data.items : []), [data]);
+  const items = useMemo(() => (Array.isArray(data?.items) ? data.items : []), [data]);
   const doneCount = items.filter((it) => (counts[it.id] || 0) >= it.count).length;
   const allDone = items.length > 0 && doneCount === items.length;
   const partTitle = part === 'morning' ? 'أذكار الصباح' : 'أذكار المساء';
