@@ -2,9 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ThemeToggle from '../ThemeToggle';
 import NavMenu from '../NavMenu';
-import QaDate from './QaDate';
 import QaCalendar from './QaCalendar';
-import { SectionIcon } from './Sections';
 
 // One green header for every public page. Dark-mode toggle, centred title, الرئيسية: always the
 // same markup, so a page can never lose one of them. `extra` = optional wide-screen-only pills.
@@ -39,13 +37,8 @@ export default function PageHeader({ title, extra = [] }) {
           {/* The app's own icon, the same file the favicon and the manifest use. */}
           <img className="brand-icon" src="/icon-192.png" alt="" width="26" height="26" />
         </div>
-        <NavMenu inline />
+        <NavMenu inline onCalendar={() => setCal(true)} />
         <div className="who">
-          <QaDate className="wide-only" />
-          <button type="button" className="qa-cal-btn" onClick={() => setCal(true)} aria-haspopup="dialog">
-            <span className="ic"><SectionIcon name="calendar" /></span>
-            <span>التقويم</span>
-          </button>
           {extra.map((e) => <Link key={e.to} className="btn ghost wide-only" to={e.to}>{e.label}</Link>)}
           <Link className="btn ghost" to="/">الرئيسية</Link>
         </div>
