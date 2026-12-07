@@ -1454,8 +1454,9 @@ body.qa-has-player .mushaf-toast {
   box-shadow: 0 0 0 1px rgba(255, 255, 255, .18);
 }
 @media (max-width: 767px) {
-  /* Inside the header flex the icon keeps the wordmark's order and lands to its left. */
-  .brand-icon { width: 24px; height: 24px; border-radius: 6px; }
+  /* Inside the header flex the icon keeps the wordmark's order and lands to its left, and it is
+     as tall as الرئيسية and the dark-mode toggle so the three read as one row. */
+  .brand-icon { width: 40px; height: 40px; border-radius: 10px; }
 }
 .qa-date { font-size: 12px; line-height: 1.4; white-space: nowrap; }
 .topbar .qa-date { color: #e9f4ee; }
