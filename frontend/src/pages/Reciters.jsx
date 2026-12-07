@@ -98,7 +98,23 @@ export default function Reciters() {
   const [kind, setKind] = useState(uiCache.kind);
   const [rewaya, setRewaya] = useState(uiCache.rewaya);
   const [onlyFull, setOnlyFull] = useState(uiCache.onlyFull);
+  // The filters live in one dropdown behind a small trigger beside the search box.
+  const [openFilters, setOpenFilters] = useState(false);
+  const filterRef = useRef(null);
   useEffect(() => { uiCache = { q, kind, rewaya, onlyFull }; }, [q, kind, rewaya, onlyFull]);
+
+  // The panel closes on an outside tap, on Esc, and after مسح.
+  useEffect(() => {
+    if (!openFilters) return undefined;
+    const onDown = (e) => { if (filterRef.current && !filterRef.current.contains(e.target)) setOpenFilters(false); };
+    const onKey = (e) => { if (e.key === 'Escape') setOpenFilters(false); };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [openFilters]);
   // One open reciter at a time. A deep link opens its own row before the URL is cleaned,
   // and the id travels in the route state so it survives that redirect.
   const [openId, setOpenId] = useState(() => {
@@ -140,6 +156,8 @@ export default function Reciters() {
   }
   const s = q.trim();
   const filtering = !!s || kind !== 'all' || rewaya !== 'all' || onlyFull;
+  // How many filters are on, for the badge on the trigger. The search text has its own box.
+  const activeFilters = (kind !== 'all' ? 1 : 0) + (rewaya !== 'all' ? 1 : 0) + (onlyFull ? 1 : 0);
   const match = (r) => (!s || r.n.includes(s) || r.r.includes(s))
     && (kind === 'all' || kindOf(r.n) === kind)
     && (rewaya === 'all' || rewayaOf(r.r) === rewaya)
@@ -175,40 +193,63 @@ export default function Reciters() {
     <Shell title="القراء">
       <div className="reciters-page">
         <p className="muted reciters-intro">اختر القارئ، ثم السورة، والتلاوة تعمل من الإنترنت مباشرة أو من نسخة محفوظة على جهازك.</p>
-        <input className="quran-search" placeholder="ابحث باسم القارئ" value={q} onChange={(e) => setQ(e.target.value)} />
-        <div className="reciter-filters" role="group" aria-label="تصفية القراء">
-          <span className="rf-group">
-            <span className="rf-label">التلاوة</span>
-            {KINDS.map((k) => (
-              <button
-                key={k.key}
-                type="button"
-                className={'chip' + (kind === k.key ? ' on' : '')}
-                aria-pressed={kind === k.key}
-                onClick={() => setKind((cur) => (cur === k.key ? 'all' : k.key))}
-              >{k.label}</button>
-            ))}
-          </span>
-          <span className="rf-group">
-            <span className="rf-label">الرواية</span>
-            {REWAYAS.map((w) => (
-              <button
-                key={w.key}
-                type="button"
-                className={'chip' + (rewaya === w.key ? ' on' : '')}
-                aria-pressed={rewaya === w.key}
-                title={w.title}
-                onClick={() => setRewaya((cur) => (cur === w.key ? 'all' : w.key))}
-              >{w.label}</button>
-            ))}
-          </span>
-          <button
-            type="button"
-            className={'chip' + (onlyFull ? ' on' : '')}
-            aria-pressed={onlyFull}
-            onClick={() => setOnlyFull((v) => !v)}
-          >المصحف كامل</button>
-          {filtering && <button type="button" className="chip rf-reset" onClick={resetFilters}>مسح</button>}
+        <div className="reciter-search">
+          <input className="quran-search" placeholder="ابحث باسم القارئ" value={q} onChange={(e) => setQ(e.target.value)} />
+          <div className="reciter-filter-wrap" ref={filterRef}>
+            <button
+              type="button"
+              className={'reciter-filter-btn' + (openFilters ? ' on' : '') + (activeFilters ? ' has' : '')}
+              aria-expanded={openFilters}
+              aria-haspopup="true"
+              aria-controls="reciter-filter-menu"
+              onClick={() => setOpenFilters((v) => !v)}
+            >
+              <span className="rfb-label">فلتر</span>
+              {activeFilters > 0 && <span className="rfb-count">{arNum(activeFilters)}</span>}
+              <span className="rfb-caret" aria-hidden="true">▾</span>
+            </button>
+            {openFilters && (
+              <div className="reciter-filter-menu" id="reciter-filter-menu" role="group" aria-label="تصفية القراء">
+                <div className="rfm-group">
+                  <span className="rfm-label">التلاوة</span>
+                  {KINDS.map((k) => (
+                    <button
+                      key={k.key}
+                      type="button"
+                      className={'chip' + (kind === k.key ? ' on' : '')}
+                      aria-pressed={kind === k.key}
+                      onClick={() => setKind((cur) => (cur === k.key ? 'all' : k.key))}
+                    >{k.label}</button>
+                  ))}
+                </div>
+                <div className="rfm-group">
+                  <span className="rfm-label">الرواية</span>
+                  {REWAYAS.map((w) => (
+                    <button
+                      key={w.key}
+                      type="button"
+                      className={'chip' + (rewaya === w.key ? ' on' : '')}
+                      aria-pressed={rewaya === w.key}
+                      title={w.title}
+                      onClick={() => setRewaya((cur) => (cur === w.key ? 'all' : w.key))}
+                    >{w.label}</button>
+                  ))}
+                </div>
+                <div className="rfm-group">
+                  <span className="rfm-label">المصحف</span>
+                  <button
+                    type="button"
+                    className={'chip' + (onlyFull ? ' on' : '')}
+                    aria-pressed={onlyFull}
+                    onClick={() => setOnlyFull((v) => !v)}
+                  >كامل</button>
+                </div>
+                <div className="rfm-foot">
+                  <button type="button" className="chip rfm-reset" onClick={() => { resetFilters(); setOpenFilters(false); }}>مسح</button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
         {openRec && !openOnScreen && (
           <div className="reciter-list">{row(openRec)}</div>
@@ -400,7 +441,8 @@ function SurahPanel({ reciter, saved, refreshSaved, inline = false }) {
       {msg && <div className="info-note">{msg}</div>}
       {/* In the list the surahs sit in a short, scrollable grid, so the reciters below stay
           on the same screen instead of being pushed a thousand pixels down. */}
-      <div className={inline ? 'panel-grid' : 'card surah-table'}>
+      <div className={inline ? 'panel-scroll' : 'card surah-table'}>
+        <div className={inline ? 'panel-grid' : 'surah-rows'}>
         {list.map((n, i) => {
           const meta = names ? names[n - 1] : null;
           const job = jobs[n];
@@ -426,6 +468,7 @@ function SurahPanel({ reciter, saved, refreshSaved, inline = false }) {
             </div>
           );
         })}
+        </div>
       </div>
     </>
   );

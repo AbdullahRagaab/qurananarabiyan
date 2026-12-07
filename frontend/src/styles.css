@@ -108,7 +108,12 @@ body {
        the user saw; this one is always there and always the same width. */
     scrollbar-width: thin;
     scrollbar-color: var(--scroll-thumb) transparent;
+    /* In an RTL document the bar lands on the left, which reads as a broken frame on a
+       desktop window. The scroller itself is laid out LTR so the bar sits on the right,
+       and every direct child is put back to RTL, so the page inside is unchanged. */
+    direction: ltr;
   }
+  body.qa-shell .content > * { direction: rtl; }
   /* keyboard users get a ring on the region they are scrolling; a mouse click never shows it */
   body.qa-shell .content:focus-visible { outline: 2px solid var(--green-light); outline-offset: -2px; }
 }
@@ -281,7 +286,10 @@ th { color: var(--muted); font-weight: 500; }
   max-height: 92vh;
   overflow: auto;
   box-shadow: 0 20px 50px rgba(0,0,0,.25);
+  /* same as the page: the bar on the right, the content still right to left */
+  direction: ltr;
 }
+.modal > * { direction: rtl; }
 .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .video-modal { max-width: 960px; height: 88vh; display: flex; flex-direction: column; }
 .video-holder { flex: 1; min-height: 380px; border-radius: 10px; overflow: hidden; background: #0f172a; display: flex; align-items: center; justify-content: center; }
@@ -845,30 +853,56 @@ body.qa-has-player { padding-bottom: calc(var(--player-h) + env(safe-area-inset-
 .reciter-item .chev { transition: transform .15s ease; }
 .reciter-item.open .chev { transform: rotate(-90deg); }
 .reciter-panel { border: 1px solid var(--border); border-top: 0; border-radius: 0 0 12px 12px; background: var(--soft-bg); padding: 12px; margin-bottom: 14px; }
-/* The filter row under the search box: two small groups and a toggle, one line on a wide
-   screen, in the same pill shape and colours the rest of the app already uses. */
-.reciter-filters { display: flex; flex-direction: row; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin: 0 0 14px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
-.rf-group { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.rf-label { font-size: 12px; color: var(--muted); }
-.reciter-filters .chip { min-height: 34px; padding: 5px 13px; font-size: 13.5px; }
-.reciter-filters .rf-reset { color: var(--muted); border-style: dashed; }
-/* On a phone the same row stacks: each group takes its own line and its chips wrap inside
-   it, so every chip stays readable and tappable without a sideways scroll. */
-@media (max-width: 767px) {
-  .reciter-filters { gap: 6px 8px; padding: 8px 10px; border-radius: 10px; }
-  .reciter-filters .rf-group { width: 100%; }
-  .reciter-filters .chip { min-height: 34px; padding: 4px 11px; font-size: 13px; }
-  .reciter-filters .rf-label { font-size: 11.5px; }
+/* The filters sit behind one small trigger beside the search box, the same at every width:
+   one compact button that opens a panel underneath it. */
+.reciter-search { position: relative; display: flex; align-items: center; gap: 8px; margin: 10px 0; }
+.reciter-search .quran-search { width: auto; flex: 1 1 auto; min-width: 0; margin: 0; }
+.reciter-filter-wrap { position: relative; flex: 0 0 auto; }
+.reciter-filter-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 44px; padding: 0 12px;
+  border: 1px solid var(--border); border-radius: 10px;
+  background: var(--card); color: var(--text);
+  font-family: inherit; font-size: 13.5px; cursor: pointer;
 }
+.reciter-filter-btn.on { border-color: var(--green); color: var(--green); background: var(--soft-bg); }
+[data-theme='dark'] .reciter-filter-btn.on { border-color: var(--green-light); color: var(--green-light); }
+.rfb-count {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--green); color: #fff; font-size: 11px; line-height: 1;
+}
+[data-theme='dark'] .rfb-count { background: var(--green-light); color: #06210f; }
+.rfb-caret { font-size: 10px; color: var(--muted); transition: transform .15s ease; }
+.reciter-filter-btn.on .rfb-caret { transform: rotate(180deg); }
+.reciter-filter-menu {
+  position: absolute; top: calc(100% + 8px); inset-inline-end: 0;
+  width: min(360px, calc(100vw - 20px));
+  padding: 10px 12px; z-index: 30;
+  border: 1px solid var(--border); border-radius: 12px;
+  background: var(--card); box-shadow: 0 12px 32px rgba(0, 0, 0, .18);
+}
+.rfm-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rfm-group + .rfm-group { margin-top: 8px; }
+.rfm-label { font-size: 12px; color: var(--muted); min-width: 46px; }
+.reciter-filter-menu .chip { min-height: 34px; padding: 5px 12px; font-size: 13px; }
+.rfm-foot { display: flex; justify-content: flex-start; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
+.rfm-reset { color: var(--muted); border-style: dashed; }
+/* on a phone the panel lines up with the search field's two edges exactly */
+@media (max-width: 767px) { .reciter-filter-menu { width: calc(100vw - 20px); } }
 
 .panel-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .panel-saved { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
-.panel-grid {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
-  max-height: 280px; overflow-y: auto; overscroll-behavior: contain;
+/* The bar sits on the right, like the page's own: the scroller is laid out LTR and the grid
+   inside it goes back to RTL, so the surahs still read right to left. */
+.panel-scroll {
+  max-height: 280px; overflow-y: auto; overscroll-behavior: contain; direction: ltr;
   padding: 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--card);
   scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent;
 }
+.panel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; direction: rtl; }
+/* the wrapper that only exists to hold the RTL grid adds no box of its own */
+.surah-rows { display: contents; }
 .panel-grid .surah-row { border: 1px solid var(--border); border-radius: 10px; padding: 6px 8px; }
 .panel-grid .surah-row:last-child { border-bottom: 1px solid var(--border); }
 @media (max-width: 1000px) { .panel-grid { grid-template-columns: 1fr; } }
