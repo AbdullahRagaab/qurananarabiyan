@@ -143,7 +143,8 @@ export default function App() {
       {/* The mini player is not tied to an account: a guest who plays a surah gets the same bar. */}
       {!['/', '/login', '/register'].includes(loc.pathname) && <PlayerBar />}
       {!['/login', '/register'].includes(loc.pathname) && <BottomBar />}
-      <ErrorBoundary>
+      {/* Keyed by the path, so the error screen clears when the bar moves to another screen. */}
+      <ErrorBoundary key={loc.pathname}>
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />

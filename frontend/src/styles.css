@@ -518,7 +518,21 @@ body.qa-welcome .welcome-logo { box-shadow: 0 16px 36px rgba(20, 83, 45, 0.16); 
 /* Daily wird */
 .wird-pages { display: flex; flex-direction: column; gap: 10px; }
 .wird-page { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: var(--card); }
-.wird-check { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.wird-check { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; cursor: pointer; padding: 2px 0; }
+/* A real checkbox: the global input padding/min-height stretched it and pushed the mark to the top. */
+.wird-check input[type='checkbox'] {
+  appearance: none; -webkit-appearance: none;
+  width: 22px; height: 22px; min-height: 0; margin: 0; padding: 0; flex: none;
+  border: 1.5px solid var(--border); border-radius: 6px; background: var(--surface);
+  display: grid; place-items: center; cursor: pointer;
+}
+.wird-check input[type='checkbox']::after {
+  content: ''; width: 11px; height: 6px; margin-top: -2px;
+  border-left: 2px solid #fff; border-bottom: 2px solid #fff;
+  transform: rotate(-45deg) scale(0); transform-origin: center;
+}
+.wird-check input[type='checkbox']:checked { background: var(--green); border-color: var(--heading); }
+.wird-check input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 .wird-done { color: var(--soft-green-text); background: var(--soft-green); border: 1px solid var(--stat-border); border-radius: 8px; padding: 8px 12px; font-weight: 700; }
 
 /* Teacher photo */
