@@ -1762,6 +1762,10 @@ body.qa-header-tabs .content .tabs { display: none; }
      stays at the opposite end of the row. */
   .qa-header-admin .hd-main .who { gap: 0; }
   .qa-header-admin .hd-main .who .who-btn { padding: 0; gap: 5px; }
+  /* The two targets touch, so the drawings are nudged toward the shared edge inside their
+     own 44px box: 7px each, which leaves 10px of air between the two glyphs. */
+  .qa-header-admin .hd-main .who .btn.ghost.hd-exit { padding-inline-start: 14px; }
+  .qa-header-admin .hd-main .theme-toggle.inline { padding-inline-end: 14px; }
 }
 
 
