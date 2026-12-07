@@ -791,17 +791,27 @@ body.qa-welcome .welcome-logo { box-shadow: 0 16px 36px rgba(20, 83, 45, 0.16); 
   .bottom-sheet {
     position: fixed;
     inset-inline: 8px;
-    bottom: calc(var(--nav-h) + var(--more-h) + 10px + env(safe-area-inset-bottom, 0px));
+    /* Sits on the measured height of the bar, so the last row is never tucked under it. */
+    bottom: calc(var(--nav-h-real, calc(var(--nav-h) + var(--more-h) + env(safe-area-inset-bottom, 0px))) + 10px);
     z-index: var(--z-sheet);
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 16px;
     padding: 12px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     display: grid;
     grid-template-columns: 1fr 1fr;
+    align-content: start;
     gap: 8px;
-    max-height: 58vh;
-    overflow: auto;
+    /* As tall as the screen allows above the bar, so the sheet usually needs no scrolling
+       at all; when it does, the last row is fully reachable and its own padding keeps it
+       clear of the rounded bottom edge instead of being cut in half. */
+    max-height: calc(100vh - var(--nav-h) - 40px);
+    max-height: calc(100dvh - var(--nav-h-real, calc(var(--nav-h) + var(--more-h) + env(safe-area-inset-bottom, 0px))) - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scroll-padding-block-end: 4px;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
   }
   .bottom-sheet .sheet-title { grid-column: 1 / -1; font-weight: 700; font-size: 14px; color: var(--heading); }
@@ -879,8 +889,8 @@ body.qa-has-player { padding-bottom: calc(var(--player-h) + env(safe-area-inset-
   /* The mini player sits on the app's own bar, and the المزيد sheet opens above it. */
   .player-bar { bottom: calc(var(--nav-h) + var(--more-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: 6px; }
   body.qa-has-player .bottom-sheet {
-    bottom: calc(var(--nav-h) + var(--more-h) + var(--player-h) + 10px + env(safe-area-inset-bottom, 0px));
-    max-height: 46vh;
+    bottom: calc(var(--nav-h-real, calc(var(--nav-h) + var(--more-h) + env(safe-area-inset-bottom, 0px))) + var(--player-h) + 10px);
+    max-height: calc(100dvh - var(--nav-h-real, calc(var(--nav-h) + var(--more-h) + env(safe-area-inset-bottom, 0px))) - var(--player-h) - 32px);
   }
   body.qa-has-player.qa-has-bottom-nav {
     padding-bottom: calc(var(--nav-h) + var(--more-h) + var(--player-h) + env(safe-area-inset-bottom, 0px));
