@@ -730,8 +730,10 @@ function Dashboard() {
 
       <div className="dash-money">
         <span className="dash-money-label">إيراد {fmtMonth(d.month)} (مؤكد)</span>
-        <b>{fmt(d.money.revenueThisMonth)}</b>
-        <span className="dash-money-sub">دفعوا هذا الشهر: {fmt(d.money.paidStudents)}</span>
+        <div className="dash-money-row">
+          <b>{fmt(d.money.revenueThisMonth)}</b>
+          <span className="dash-money-sub">دفعوا هذا الشهر: {fmt(d.money.paidStudents)}</span>
+        </div>
       </div>
 
       <div className="dash-strip">
