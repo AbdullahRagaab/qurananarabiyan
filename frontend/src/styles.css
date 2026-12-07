@@ -5,7 +5,7 @@
   --bg: #f4f6f4;
   --card: #ffffff;
   --text: #1f2937;
-  --muted: #6b7280;
+  --muted: #5f6772;
   --danger: #b91c1c;
   --border: #e5e7eb;
   --heading: #14532d;
@@ -353,7 +353,7 @@ th { color: var(--muted); font-weight: 500; }
 /* Quran with tafsir */
 .tafsir-verse { border-bottom: 1px solid var(--border); padding: 10px 0; }
 .tafsir-verse .quran-text { margin: 0 0 6px; }
-.tafsir-toggle { background: var(--soft-green); color: var(--soft-green-text); border: 1px solid var(--stat-border); border-radius: 8px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.tafsir-toggle { display: inline-flex; align-items: center; min-height: 44px; background: var(--soft-green); color: var(--soft-green-text); border: 1px solid var(--stat-border); border-radius: 8px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; }
 .tafsir-box { background: var(--soft-bg); border-right: 3px solid var(--heading); border-radius: 6px; padding: 8px 12px; margin-top: 8px; font-size: 16px; line-height: 2; }
 .tafsir-box p { margin: 0; }
 
@@ -391,7 +391,7 @@ table { display: block; overflow-x: auto; max-width: 100%; }
 .info-note.offline-box .progress { margin: 4px 0 0; height: 6px; min-width: 0; }
 .info-note.offline-box .error { flex: 1 1 140px; font-size: 12px; }
 .info-note.offline-box .offline-act {
-  flex: 0 0 auto; min-height: 30px; padding: 2px 6px; font-size: 12px; margin-inline-start: 0;
+  flex: 0 0 auto; min-height: 40px; padding: 2px 6px; font-size: 12px; margin-inline-start: 0;
 }
 .info-note.offline-box .offline-act:hover { text-decoration: underline; }
 .progress { width: 100%; min-width: 240px; height: 12px; background: var(--track); border-radius: 6px; overflow: hidden; }
@@ -517,6 +517,9 @@ body.qa-welcome .welcome-logo { box-shadow: 0 16px 36px rgba(20, 83, 45, 0.16); 
 
 .credits { margin: 0; font-size: 10px; line-height: 1.6; color: var(--muted); opacity: .75; }
 .credits a { color: inherit; }
+/* Small source links keep their look but get a 40px-tall target: the padding is paid back
+   with an equal negative margin, so no line moves. */
+.credits a, .small-note a, .reciters-credit a, .quran-credit a { display: inline-block; padding: 11px 3px; margin: -11px 0; color: inherit; }
 
 /* no-connection strip */
 .offline-strip {
@@ -595,11 +598,16 @@ body.qa-welcome .welcome-logo { box-shadow: 0 16px 36px rgba(20, 83, 45, 0.16); 
   border-radius: 999px;
   padding: 4px 14px;
 }
-.compass-label { position: absolute; font-size: 13px; color: var(--muted); font-weight: 700; }
-.compass-label.n { top: 28px; left: 50%; transform: translateX(-50%); }
-.compass-label.s { bottom: 28px; left: 50%; transform: translateX(-50%); }
-.compass-label.e { right: 28px; top: 50%; transform: translateY(-50%); }
-.compass-label.w { left: 28px; top: 50%; transform: translateY(-50%); }
+.compass-label {
+  position: absolute; z-index: 2; font-size: 12px; line-height: 1.5; white-space: nowrap;
+  color: var(--muted); font-weight: 700; background: var(--card); padding: 0 3px; border-radius: 4px;
+}
+.compass-label.n { top: 12%; left: 50%; transform: translateX(-50%); }
+.compass-label.s { bottom: 12%; left: 50%; transform: translateX(-50%); }
+.compass-label.e { right: 12%; top: 50%; transform: translateY(-50%); }
+.compass-label.w { left: 12%; top: 50%; transform: translateY(-50%); }
+/* The disc is gold in both themes: the label on it needs a dark ink in dark mode. */
+[data-theme='dark'] .compass-center { color: #422006; }
 .qibla-deg { font-size: 15px; }
 
 /* Daily wird */
@@ -658,7 +666,7 @@ body.qa-welcome .welcome-logo { box-shadow: 0 16px 36px rgba(20, 83, 45, 0.16); 
 /* Parent report: inline phone edit + message preview */
 .row-edit { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
 .row-edit input { max-width: 170px; padding: 5px 8px; font-size: 13px; }
-.btn.linkish { background: transparent; border: none; color: var(--soft-green-text); text-decoration: underline; padding: 2px 4px; font-size: 12px; margin-inline-start: 6px; }
+.btn.linkish { display: inline-flex; align-items: center; min-height: 40px; background: transparent; border: none; color: var(--soft-green-text); text-decoration: underline; padding: 2px 8px; font-size: 12px; margin-inline-start: 6px; }
 .parent-preview { max-width: 100%; border-radius: 8px; border: 1px solid var(--border); margin: 8px 0; padding: 6px 10px; }
 .parent-preview pre { white-space: pre-wrap; word-break: break-word; font-family: inherit; font-size: 13px; margin: 8px 0 0; }
 .parent-preview summary { cursor: pointer; font-size: 13px; color: var(--soft-green-text); }
@@ -679,7 +687,7 @@ body.qa-welcome .welcome-logo { box-shadow: 0 16px 36px rgba(20, 83, 45, 0.16); 
 .crop-zoom input { flex: 1; }
 
 /* Top bar identity: photo + name opens the profile tab */
-.who-btn { display: flex; align-items: center; gap: 6px; background: transparent; border: none; padding: 2px 4px; color: inherit; font: inherit; cursor: pointer; border-radius: 8px; }
+.who-btn { display: flex; align-items: center; min-height: 40px; gap: 6px; background: transparent; border: none; padding: 2px 4px; color: inherit; font: inherit; cursor: pointer; border-radius: 8px; }
 .who-btn:active, .who-btn:hover { background: rgba(255,255,255,.14); }
 .who-btn .uname { font-size: 14px; }
 
@@ -902,12 +910,14 @@ body.qa-has-player { padding-bottom: calc(var(--player-h) + env(safe-area-inset-
 .reciter-filter-btn {
   display: inline-flex; align-items: center; gap: 6px;
   min-height: 44px; padding: 0 12px;
+  flex: 0 0 auto; white-space: nowrap;
   border: 1px solid var(--border); border-radius: 10px;
   background: var(--card); color: var(--text);
   font-family: inherit; font-size: 13.5px; cursor: pointer;
 }
 .reciter-filter-btn.on { border-color: var(--green); color: var(--green); background: var(--soft-bg); }
 [data-theme='dark'] .reciter-filter-btn.on { border-color: var(--green-light); color: var(--green-light); }
+.rfb-label { white-space: nowrap; flex: none; }
 .rfb-count {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
@@ -972,7 +982,7 @@ body.qa-has-player { padding-bottom: calc(var(--player-h) + env(safe-area-inset-
 .adhkar-page { max-width: 828px; width: 100%; margin-inline: auto; }
 .adhkar-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
 .adhkar-tabs button {
-  flex: 1 1 0; padding: 9px 6px; border-radius: 12px;
+  flex: 1 1 0; min-height: 44px; padding: 9px 6px; border-radius: 12px;
   border: 1px solid var(--border); background: var(--soft-bg); color: var(--text);
   font-family: inherit; font-size: 14px; cursor: pointer;
 }
@@ -1548,7 +1558,7 @@ label { line-height: 1.5; }
 .qa-cal-x { border: none; background: transparent; color: var(--muted); font-size: 22px; line-height: 1; padding: 0 4px; cursor: pointer; }
 .qa-cal-modes, .qa-cal-nav { display: flex; gap: 6px; margin-bottom: 10px; }
 .qa-cal-chip, .qa-cal-nav button {
-  flex: 1 1 0; padding: 7px 8px;
+  flex: 1 1 0; min-height: 44px; padding: 7px 8px;
   border: 1px solid var(--border); border-radius: 999px;
   background: var(--soft-bg); color: var(--text);
   font: inherit; font-size: 13px; cursor: pointer;
@@ -1593,3 +1603,6 @@ body.qa-overlay-open .mushaf-toast {
   visibility: hidden !important;
   pointer-events: none !important;
 }
+
+/* The surah search says so, instead of leaving a blank column. */
+.quran-empty { padding: 18px 4px; text-align: center; }

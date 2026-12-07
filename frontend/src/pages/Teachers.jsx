@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import PageHeader from '../components/PageHeader';
 import { api } from '../api';
 import { useAuth } from '../store';
 import { Skeleton } from '../components/Loading';
@@ -19,9 +20,9 @@ export default function Teachers() {
   }, []);
 
   return (
-    <div className="center-screen">
-      <div className="welcome teachers-page">
-        <h1>المعلمون</h1>
+    <div className="layout">
+      <PageHeader title="المعلمون" />
+      <main className="content">
         <p className="muted">معلّمو أكاديمية القرآن</p>
         {error && <div className="error">{error}</div>}
         {loading && <Skeleton variant="list" rows={3} />}
@@ -40,7 +41,7 @@ export default function Teachers() {
         <p className="muted small-note">
           {user ? <Link to="/home">رجوع للرئيسية</Link> : <Link to="/">رجوع للصفحة الرئيسية</Link>}
         </p>
-      </div>
+      </main>
     </div>
   );
 }

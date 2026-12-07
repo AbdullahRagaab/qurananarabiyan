@@ -26,7 +26,10 @@ import MustChangePassword from './components/MustChangePassword';
 
 // المعلمون has no guest version: a guest who lands on the URL goes to the guest landing page.
 function SignedIn({ children }) {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+  // Wait for the session before deciding: a deep link used to be thrown home while /api/auth/me
+  // was still in flight.
+  if (loading) return <Loading />;
   return user ? children : <Navigate to="/" replace />;
 }
 
@@ -77,8 +80,11 @@ function OfflineStrip() {
 }
 
 function Home() {
-  const { user, logout, authError, refresh } = useAuth();
+  const { user, loading, logout, authError, refresh } = useAuth();
   const navigate = useNavigate();
+  // A deep link straight to /home used to be thrown back to the welcome screen while the
+  // session was still loading.
+  if (loading) return <div className="center-screen"><Loading label="جارٍ تجهيز التطبيق..." /></div>;
   if (!user && authError) {
     return (
       <div className="center-screen">
