@@ -674,12 +674,12 @@ export default function Admin() {
       { label: resetCount ? `كلمات السر (${resetCount})` : 'كلمات السر', content: <PasswordResets onChange={setResetCount} /> },
       { label: 'المدفوعات', content: <Payments /> },
       { label: 'المستخدمون', content: <Users /> },
+      { label: 'المعلمون', content: <TeachersList /> },
       { label: 'الحصص', content: <Sessions /> },
       { label: 'تذكيرات', content: <Reminders /> },
       { label: 'التقارير', content: <><ParentReports /><Report fixedStudentId={null} /></> },
       { label: 'الإشعارات', content: <NotifyCard /> },
       { label: 'حسابي', content: <Account /> },
-      { label: 'المعلمون', content: <TeachersList /> },
     ]} />
   );
 }
