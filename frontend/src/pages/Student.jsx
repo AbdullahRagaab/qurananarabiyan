@@ -86,6 +86,13 @@ function Subscription() {
 
   async function submit(e) {
     e.preventDefault();
+    if (!/^\d{4}-\d{2}$/.test(form.month)) return setError('اختر شهر الاشتراك');
+    const amountNum = Number(form.amount);
+    if (!form.amount || !Number.isFinite(amountNum) || amountNum <= 0) return setError('اكتب المبلغ المحوَّل بالأرقام، أكبر من صفر');
+    const senderDigits = String(form.senderNumber || '').replace(/\D/g, '');
+    if (form.senderNumber && (senderDigits.length < 8 || senderDigits.length > 15)) {
+      return setError('رقم المحفظة الذي حوّلت منه غير صحيح. اكتبه بالأرقام، مثل ٠١٠١٢٣٤٥٦٧٨');
+    }
     if (!shot) return setError('ارفع لقطة شاشة التحويل');
     setError('');
     setMsg('');
@@ -142,7 +149,7 @@ function Subscription() {
         <p className="muted">حوّل المبلغ وارفع لقطة شاشة التحويل هنا، وستؤكد الإدارة اشتراكك.</p>
       </div>
 
-      <form className="card form-card" onSubmit={submit}>
+      <form className="card form-card" onSubmit={submit} noValidate>
         <h3>اشتراك جديد</h3>
         <div className="grid2">
           <label>شهر الاشتراك

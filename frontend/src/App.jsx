@@ -1,6 +1,7 @@
 import { Component, useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './store';
+import { sessionExpired } from './api';
 import Login from './pages/Login';
 import Teachers from './pages/Teachers';
 import Register from './pages/Register';
@@ -97,7 +98,7 @@ function Home() {
       </div>
     );
   }
-  if (!user) return <Navigate to="/" replace />;
+  if (!user) return <Navigate to={sessionExpired() ? '/login?expired=1' : '/'} replace />;
   const roleAr = { student: 'طالب', teacher: 'معلم', admin: 'إدارة' };
   return (
     <div className="layout">

@@ -69,7 +69,7 @@ export default function PasswordResets({ onChange }) {
       await navigator.clipboard.writeText(issued.tempPassword);
       setCopied(true);
     } catch (e) {
-      setError('المتصفح منع النسخ، اكتبها بإيدك');
+      setError('منع المتصفح النسخ. انسخ الكلمة يدويًا.');
     }
   }
 
@@ -77,7 +77,7 @@ export default function PasswordResets({ onChange }) {
     <div>
       <h3>كلمات السر</h3>
       <p className="muted">
-        أي حد ينسى كلمة السر بيظهر هنا. اضغط "كلمة مرور مؤقتة" وابعتله الكلمة بنفسك على واتساب، وهو لازم يغيّرها أول ما يدخل.
+        يظهر هنا كل من نسي كلمة المرور. اضغط «كلمة مرور مؤقتة» وأرسل الكلمة له على واتساب، وسيُطلب منه تغييرها عند أول دخول.
       </p>
       {error && <div className="error">{error}</div>}
 
@@ -87,8 +87,8 @@ export default function PasswordResets({ onChange }) {
             <strong>كلمة المرور المؤقتة لـ {issued.name}</strong>
             <span className="temp-pass" dir="ltr">{issued.tempPassword}</span>
             <span className="muted">
-              الكلمة دي مش هتظهر تاني. ابعتها له على واتساب
-              {issued.phone ? ` (${issued.phone})` : ''} وهو هيطلب منه يغيّرها أول ما يدخل.
+              لن تظهر هذه الكلمة مرة أخرى. أرسلها له على واتساب
+              {issued.phone ? ` (${issued.phone})` : ''}، وسيُطلب منه تغييرها عند أول دخول.
             </span>
           </div>
           <div className="row-side">
@@ -99,7 +99,7 @@ export default function PasswordResets({ onChange }) {
       )}
 
       {!loaded && <Skeleton variant="list" rows={3} />}
-      {loaded && list.length === 0 && <p className="muted">مفيش طلبات كلمة سر دلوقتي.</p>}
+      {loaded && list.length === 0 && <p className="muted">لا توجد طلبات كلمة مرور الآن.</p>}
 
       <div className="list">
         {list.map((r) => (

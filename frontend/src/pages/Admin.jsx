@@ -551,7 +551,7 @@ function Registrations({ onChange }) {
               <span>العمر: {u.age || '-'} | المستوى: {levelAr[u.quranLevel] || '-'}</span>
               <span>عرف الأكاديمية من: {u.heardFrom || '-'}</span>
               {u.regNotes && <span className="muted">ملاحظات: {u.regNotes}</span>}
-              <span className="muted">سجّل: {new Date(u.createdAt).toLocaleString('ar-EG')}</span>
+              <span className="muted">سجّل: {fmtDateTime(u.createdAt)}</span>
             </div>
             <div className="row-side">
               <button className="btn small primary" onClick={() => decide(u, 'approved')}>موافقة</button>
@@ -676,7 +676,7 @@ export default function Admin() {
       { label: 'الحصص', content: <Sessions /> },
       { label: 'تذكيرات', content: <Reminders /> },
       { label: 'التقارير', content: <><ParentReports /><Report fixedStudentId={null} /></> },
-      { label: 'الإشعارات', content: <NotifyCard /> },
+      { label: 'إرسال إشعار', content: <NotifyCard /> },
       { label: 'حسابي', content: <Account /> },
     ]} />
   );

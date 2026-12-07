@@ -32,6 +32,18 @@ export function AuthProvider({ children }) {
     }
   }
 
+  // A 401 mid-session (expired token) clears the account so the app can send the user to
+  // the login screen with an explanation instead of leaving a half-dead page open.
+  useEffect(() => {
+    const onExpired = () => {
+      setToken(null);
+      setCachedUser(null);
+      setUser(null);
+    };
+    window.addEventListener('qa:session-expired', onExpired);
+    return () => window.removeEventListener('qa:session-expired', onExpired);
+  }, []);
+
   useEffect(() => {
     if (!getToken()) {
       setLoading(false);
