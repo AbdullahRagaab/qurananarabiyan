@@ -1022,5 +1022,19 @@ input, select, textarea { min-height: 44px; }
   .welcome .choice:not(.choice-main) { display: none; }
 }
 
+/* Phone: with the guest card gone, centre the entry screen in the space above the bottom bar. */
+@media (max-width: 767px) {
+  body.qa-welcome .center-screen:has(.welcome) { padding-top: 8px; padding-bottom: 8px; }
+}
+
+/* Phone: الرئيسية is a small pill, with the word centred on both axes. */
+@media (max-width: 767px) {
+  .topbar .who .btn[href="/"] {
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 36px; min-height: 36px; padding: 0 14px;
+    font-size: 13px; line-height: 1; border-radius: 999px;
+  }
+}
+
 .logo-fallback { display: flex; align-items: center; justify-content: center; background: var(--green); color: #fff; font-weight: 700; font-size: 38px; border-radius: 20px; }
 @media (max-width: 480px) { .logo-fallback { font-size: 28px; } }
