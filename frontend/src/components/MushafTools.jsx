@@ -101,14 +101,6 @@ export default function MushafTools({ data, surah, surahName, onGo, getAyah }) {
   useEffect(() => { loadPages().then((p) => { if (p) setPages(p); }); }, []);
   useEffect(() => () => clearTimeout(toastTimer.current), []);
 
-  // This bar is the mushaf page's own footer. While it is mounted the phone shows one bar
-  // at the bottom, never the app's bottom nav stacked under a second one; the class lets
-  // the stylesheet put the bar at the very bottom and lift the floating strips above it.
-  useEffect(() => {
-    document.body.classList.add('qa-mushaf-tools');
-    return () => document.body.classList.remove('qa-mushaf-tools');
-  }, []);
-
   // The corpus is one pass over 6236 verses; it is built when the search is first opened,
   // not when the page loads.
   useEffect(() => {
