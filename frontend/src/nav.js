@@ -51,6 +51,10 @@ export function useNavState() {
   const [s, setS] = useState(state);
   useEffect(() => {
     listeners.add(setS);
+    // A child screen registers its tabs in its own effect, which runs before this one: the
+    // first emit would land before the listener exists. Catch up on whatever the state is
+    // now, so a header that draws the tab row shows the open tab from the first paint.
+    setS(state);
     return () => listeners.delete(setS);
   }, []);
   return s;
