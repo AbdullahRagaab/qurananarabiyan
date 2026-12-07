@@ -1770,7 +1770,10 @@ body.qa-header-tabs .content .tabs { display: none; }
      on the other side; the theme glyph sits flush at the shared edge, which leaves 14px of
      air between the two drawings. */
   .qa-header-admin .hd-main .who .btn.ghost.hd-exit { padding-inline-start: 0; padding-inline-end: 4px; }
-  .qa-header-admin .hd-main .theme-toggle.inline { padding-inline-end: 24px; }
+  /* The theme control sits above the account block, so its whole 44px box answers even
+     where the account block slides under it. */
+  .qa-header-admin .hd-main .theme-toggle.inline { padding-inline-end: 24px; z-index: 2; }
+  .qa-header-admin .hd-main .who .who-btn { z-index: 1; }
 }
 
 
