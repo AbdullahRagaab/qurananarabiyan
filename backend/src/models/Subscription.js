@@ -3,6 +3,9 @@ import mongoose from 'mongoose';
 const subscriptionSchema = new mongoose.Schema(
   {
     student: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    // The student's name as it was at submit time: a money record stays readable after the
+    // account is deleted, instead of turning into a nameless row.
+    studentName: { type: String, default: '' },
     month: { type: String, required: true }, // YYYY-MM
     plan: { type: String, default: 'شهري' },
     amount: { type: Number, required: true },
@@ -30,5 +33,14 @@ const subscriptionSchema = new mongoose.Schema(
 );
 
 subscriptionSchema.index({ student: 1, month: 1 }, { unique: true });
+
+// No code path may confirm a payment on its own: confirmed always carries the admin who
+// did it. The amount check stays a warning on the row, never a decision.
+subscriptionSchema.pre('save', function confirmNeedsReviewer(next) {
+  if (this.status === 'confirmed' && !this.reviewedBy) {
+    return next(new Error('التأكيد يحتاج مراجعًا'));
+  }
+  return next();
+});
 
 export default mongoose.model('Subscription', subscriptionSchema);

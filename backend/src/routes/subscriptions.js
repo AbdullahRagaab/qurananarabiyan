@@ -2,7 +2,7 @@ import { Router } from 'express';
 import Subscription from '../models/Subscription.js';
 import User from '../models/User.js';
 import { authRequired, requireRole } from '../middleware/auth.js';
-import { uploadReceipt, receiptSignedUrl } from '../services/cloudinary.js';
+import { uploadReceipt, receiptSignedUrl, deleteReceipt } from '../services/cloudinary.js';
 import { getPlanPrices, expectedForPlan } from '../services/settings.js';
 import { notifyUser, siteUrl } from '../services/notify.js';
 import { methodAr } from '../helpers/labels.js';
@@ -52,6 +52,7 @@ router.post('/', requireRole('student'), async (req, res) => {
     // Screenshots go to Cloudinary (free tier) so the database stays small.
     const upload = await uploadReceipt(screenshot, { studentId: String(req.user._id), month });
     const fields = {
+      studentName: req.user.name || '',
       plan: planName,
       amount: amountNum,
       method,
@@ -206,6 +207,21 @@ router.patch('/:id', requireRole('admin'), async (req, res) => {
   }
 
   res.json({ subscription: publicSub(full) });
+});
+
+// Admin removes a payment record: the row and its receipt go together, so a corrected or
+// orphaned row never leaves a private image behind.
+router.delete('/:id', requireRole('admin'), async (req, res) => {
+  try {
+    const sub = await Subscription.findById(req.params.id);
+    if (!sub) return res.status(404).json({ message: 'الاشتراك غير موجود' });
+    if (sub.receiptPublicId) await deleteReceipt(sub.receiptPublicId);
+    await sub.deleteOne();
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('[subscriptions] delete failed:', e.message);
+    res.status(500).json({ message: 'حدث خطأ' });
+  }
 });
 
 export default router;
