@@ -1427,7 +1427,8 @@ body.qa-has-player .mushaf-toast {
   /* Inside the header flex the icon keeps the wordmark's order and lands to its left. */
   .brand-icon { width: 24px; height: 24px; border-radius: 6px; }
 }
-.qa-date { font-size: 12px; line-height: 1.4; color: #e9f4ee; white-space: nowrap; }
+.qa-date { font-size: 12px; line-height: 1.4; white-space: nowrap; }
+.topbar .qa-date { color: #e9f4ee; }
 .sheet-date {
   grid-column: 1 / -1;
   font-size: 12.5px; font-weight: 600; color: var(--heading);
