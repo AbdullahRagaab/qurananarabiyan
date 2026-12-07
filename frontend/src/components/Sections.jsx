@@ -84,6 +84,72 @@ const PATHS = {
       <path d="M15.4 8.6l-2 4.8-4.8 2 2-4.8 4.8-2z" />
     </>
   ),
+  /* the bottom bar and its sheet draw from the same set, so every item on the bar
+     carries the same stroke and the same size as the section icons */
+  home: (
+    <>
+      <path d="M3.8 10.6L12 4l8.2 6.6" />
+      <path d="M6.4 9.6v9.2a1.2 1.2 0 001.2 1.2h8.8a1.2 1.2 0 001.2-1.2V9.6" />
+      <path d="M9.8 20v-5h4.4v5" />
+    </>
+  ),
+  calendar: (
+    <>
+      <rect x="3.6" y="5.6" width="16.8" height="14.8" rx="2.2" />
+      <path d="M3.6 10h16.8M8.4 3.6v3.6M15.6 3.6v3.6" />
+    </>
+  ),
+  chart: (
+    <>
+      <path d="M4 19.6h16" />
+      <path d="M7.2 16.2v-4.4M12 16.2V7.4M16.8 16.2v-6.6" />
+    </>
+  ),
+  card: (
+    <>
+      <rect x="3.2" y="5.8" width="17.6" height="12.4" rx="2.4" />
+      <path d="M3.2 9.8h17.6M6.8 14.2h3.2" />
+    </>
+  ),
+  bell: (
+    <>
+      <path d="M6.4 16.6V11a5.6 5.6 0 0111.2 0v5.6l1.6 2.2H4.8z" />
+      <path d="M10.2 20.4a1.9 1.9 0 003.6 0" />
+    </>
+  ),
+  user: (
+    <>
+      <circle cx="12" cy="8.4" r="3.6" />
+      <path d="M5.2 19.8a6.8 6.8 0 0113.6 0" />
+    </>
+  ),
+  money: (
+    <>
+      <rect x="2.8" y="6.6" width="18.4" height="10.8" rx="2.2" />
+      <circle cx="12" cy="12" r="2.5" />
+      <path d="M6.2 12h.01M17.8 12h.01" />
+    </>
+  ),
+  doc: (
+    <>
+      <path d="M6.6 3.6h6.8l4.2 4.2v12.2a1.4 1.4 0 01-1.4 1.4H6.6a1.4 1.4 0 01-1.4-1.4V5a1.4 1.4 0 011.4-1.4z" />
+      <path d="M13.2 3.8v4.4h4.4" />
+      <path d="M8.8 12.6h6.4M8.8 16h4.4" />
+    </>
+  ),
+  pencil: (
+    <>
+      <path d="M16.4 4.6l3 3-9.4 9.4-3.8 1 1-3.8z" />
+      <path d="M14.2 6.8l3 3" />
+    </>
+  ),
+  more: (
+    <>
+      <circle cx="5.8" cy="12" r="1.5" />
+      <circle cx="12" cy="12" r="1.5" />
+      <circle cx="18.2" cy="12" r="1.5" />
+    </>
+  ),
 };
 
 export function SectionIcon({ name }) {

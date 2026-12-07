@@ -7,24 +7,30 @@ import { SECTION_LINKS, SectionIcon } from './Sections';
 // Mobile-only bottom bar, the same on every screen a signed-in user can reach: the two
 // Quran pages, the three tabs this role uses most, and "المزيد" for everything else.
 // The seven extra sections are a permanent row of their own above this bar (SectionsRow).
-const ICONS = {
-  'المصحف': '📖',
-  'التفسير': '📗',
-  'الرئيسية': '🏠',
-  'حصصي': '🗓️',
-  'تقدمي': '📈',
-  'الاشتراك': '💳',
-  'الإشعارات': '🔔',
-  'حسابي': '👤',
-  'الطلاب': '👥',
-  'المستخدمون': '👥',
-  'التقارير': '📊',
-  'المدفوعات': '💰',
-  'الحصص': '🗓️',
-  'تذكيرات': '⏰',
-  'تقريري الشهري': '📄',
-  'طلبات التسجيل': '📝',
+// Every item on the bar draws the same inline SVG set the section row uses: one stroke
+// weight, one size, and no emoji that renders differently on each phone.
+const TAB_ICONS = {
+  'المصحف': 'mushaf',
+  'التفسير': 'tafsir',
+  'الرئيسية': 'home',
+  'حصصي': 'calendar',
+  'تقدمي': 'chart',
+  'الاشتراك': 'card',
+  'الإشعارات': 'bell',
+  'حسابي': 'user',
+  'الطلاب': 'people',
+  'المستخدمون': 'people',
+  'التقارير': 'chart',
+  'المدفوعات': 'money',
+  'الحصص': 'calendar',
+  'تذكيرات': 'bell',
+  'تقريري الشهري': 'doc',
+  'طلبات التسجيل': 'pencil',
 };
+
+const BarIcon = ({ name }) => (
+  <span className="ic"><SectionIcon name={name} /></span>
+);
 
 const PINNED = {
   student: ['حصصي', 'تقدمي', 'الاشتراك'],
@@ -81,13 +87,13 @@ export default function BottomBar() {
             ))}
             {guest && (
               <Link to="/login" className="sheet-item" onClick={() => setOpen(false)}>
-                <span className="ic">👤</span>
+                <BarIcon name="user" />
                 <span>تسجيل الدخول</span>
               </Link>
             )}
             {rest.map((label) => (
               <button key={label} type="button" className="sheet-item" onClick={() => { goTab(label); setOpen(false); }}>
-                <span className="ic">{ICONS[label] || '•'}</span>
+                <BarIcon name={TAB_ICONS[label] || 'more'} />
                 <span>{label}</span>
               </button>
             ))}
@@ -96,11 +102,11 @@ export default function BottomBar() {
       )}
       <nav className="bottom-nav" aria-label="التنقل السفلي">
         <Link className={isQuran ? 'active' : ''} to="/mushaf">
-          <span className="ic">{ICONS['المصحف']}</span>
+          <BarIcon name="mushaf" />
           <span className="lbl">المصحف</span>
         </Link>
         <Link className={isTafsir ? 'active' : ''} to="/tafsir">
-          <span className="ic">{ICONS['التفسير']}</span>
+          <BarIcon name="tafsir" />
           <span className="lbl">التفسير</span>
         </Link>
         {barLinks.map((l) => (
@@ -117,12 +123,12 @@ export default function BottomBar() {
             aria-current={onPage && tab === label ? 'page' : undefined}
             onClick={() => goTab(label)}
           >
-            <span className="ic">{ICONS[label] || '•'}</span>
+            <BarIcon name={TAB_ICONS[label] || 'more'} />
             <span className="lbl">{label}</span>
           </button>
         ))}
         <button type="button" className={open ? 'active' : ''} onClick={() => setOpen(!open)} aria-expanded={open}>
-          <span className="ic">⋯</span>
+          <BarIcon name="more" />
           <span className="lbl">المزيد</span>
         </button>
       </nav>
