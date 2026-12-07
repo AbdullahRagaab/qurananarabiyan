@@ -184,7 +184,7 @@ export default function MushafTools({ data, surah, surahName, onGo, getAyah }) {
             <ToolIcon name="search" /><span>بحث</span>
           </button>
           <button type="button" className="mt-btn" title="حفظ علامة عند موضع القراءة" onClick={keep}>
-            <ToolIcon name="bookmark" /><span>حفظ علامة</span>
+            <ToolIcon name="bookmark" /><span>حفظ</span>
           </button>
           <button type="button" className={'mt-btn' + (bookmark ? ' has' : '')} title="انتقال إلى العلامة المحفوظة" onClick={back}>
             <ToolIcon name="goto" /><span>العلامة</span>
