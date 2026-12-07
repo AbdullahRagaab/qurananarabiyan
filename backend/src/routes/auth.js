@@ -33,21 +33,35 @@ const LOCK_MINUTES = 15;
 const ADMIN_PASSWORD_MIN = 12;
 
 // Students sign up themselves, then wait for the admin to approve the account.
+// One shape for a stored phone: Egyptian local numbers become +20..., anything else
+// must already carry its country code. Returns null when the number is junk.
+function normPhone(raw) {
+  const s = String(raw || '').replace(/[\s\-().]/g, '');
+  if (!s) return '';
+  if (/^01[0125]\d{8}$/.test(s)) return '+20' + s.slice(1);
+  if (/^20\d{10}$/.test(s)) return '+' + s;
+  if (/^\+20\d{10}$/.test(s)) return s;
+  if (/^\+\d{9,15}$/.test(s)) return s;
+  return null;
+}
+
 const registerPerIp = rateLimit({ windowMs: 60 * 60 * 1000, max: 10, key: (r) => `reg:${r.ip}` });
 router.post('/register', registerPerIp, async (req, res) => {
   try {
     const { name, email, password, phone, age, quranLevel, heardFrom, notes } = req.body || {};
     if (!name || !email || !password) return res.status(400).json({ message: 'الاسم والبريد الإلكتروني وكلمة المرور مطلوبة' });
     if (!EMAIL_RE.test(String(email).trim())) return res.status(400).json({ message: 'أدخل بريدًا إلكترونيًا صحيحًا' });
+    const phoneNorm = normPhone(phone);
+    if (phoneNorm === null) return res.status(400).json({ message: 'رقم واتساب غير صحيح. اكتب الرقم مع رمز الدولة، مثل ‎+201012345678' });
     const ageNum = Number(age);
-    if (!age || !Number.isFinite(ageNum) || ageNum < 3 || ageNum > 100) return res.status(400).json({ message: 'أدخل العمر بشكل صحيح (من 3 إلى 100)' });
+    if (!age || !Number.isInteger(ageNum) || ageNum < 3 || ageNum > 100) return res.status(400).json({ message: 'أدخل العمر بالأرقام، من 3 إلى 100 سنة' });
     if (!['beginner', 'intermediate', 'advanced'].includes(quranLevel)) return res.status(400).json({ message: 'اختر مستوى الطالب في القرآن' });
     if (!String(heardFrom || '').trim()) return res.status(400).json({ message: 'اذكر كيف عرفت الأكاديمية' });
     if (password.length < 6) return res.status(400).json({ message: 'يجب أن تكون كلمة المرور 6 أحرف على الأقل' });
     const exists = await User.findOne({ email: String(email).toLowerCase().trim() });
     if (exists) return res.status(409).json({ message: 'هذا البريد الإلكتروني مسجل مسبقًا' });
     const passwordHash = await bcrypt.hash(password, 10);
-    const user = await User.create({ name: name.trim(), email, passwordHash, phone: phone || '', role: 'student', approval: 'pending',
+    const user = await User.create({ name: name.trim(), email, passwordHash, phone: phoneNorm, role: 'student', approval: 'pending',
       age: ageNum, quranLevel, heardFrom: String(heardFrom).trim().slice(0, 200), regNotes: String(notes || '').trim().slice(0, 1000) });
     // Push the admin(s): a new student is waiting. Never blocks or fails the sign-up.
     try {

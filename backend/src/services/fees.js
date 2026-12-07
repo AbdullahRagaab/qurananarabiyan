@@ -94,7 +94,9 @@ export async function remindFee(user, month, { by = 'admin' } = {}) {
     url: '/',
     tag: `fee-${month}`,
   });
-  const update = { $set: { lastSentAt: new Date(), lastBy: by } };
+  // lastSentAt means "a reminder reached a device". With no subscribed device nothing
+  // was delivered, so the row only records the attempt.
+  const update = { $set: res.push > 0 ? { lastSentAt: new Date(), lastBy: by } : { lastBy: by } };
   if (res.push > 0) update.$inc = { count: 1 };
   await PaymentReminder.findOneAndUpdate({ student: user._id, month }, update, { upsert: true });
   return res;

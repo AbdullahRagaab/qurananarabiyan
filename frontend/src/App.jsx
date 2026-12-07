@@ -101,7 +101,7 @@ function Home() {
   const roleAr = { student: 'طالب', teacher: 'معلم', admin: 'إدارة' };
   return (
     <div className="layout">
-      <header className="topbar">
+      <header className="topbar qa-home-header">
         <div className="top-row">
           <div className="brand-wrap"><ThemeToggle inline /><div className="brand">قرآناً عربياً</div></div>
           <div className="who">

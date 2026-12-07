@@ -194,6 +194,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--green-light
 .btn-row { display: flex; gap: 8px; margin-top: 6px; }
 
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+/* Wide screens: one row, scrolling sideways rather than wrapping onto a second line. */
+@media (min-width: 1024px) {
+  .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+  .tabs .tab { flex: none; white-space: nowrap; }
+}
 .tab {
   border: 1px solid var(--border);
   background: var(--surface);
@@ -1161,11 +1166,16 @@ input[type='month'] {
   .topbar { position: relative; }
   .topbar .qa-sections { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); flex: none; max-width: calc(100% - 430px); gap: 0; }
   .topbar .qa-sections a, .topbar .qa-sections button.qa-cal-link { padding: 6px 8px; gap: 5px; font-size: 12.5px; }
-  .topbar .brand-wrap { display: contents; }
-  .topbar .brand-wrap .theme-toggle { order: 1; }
-  .topbar .top-nav, .topbar .who { order: 2; margin: 0; }
-  .topbar .top-nav .btn:not([href="/"]), .topbar .who .btn:not([href="/"]) { display: none; }
-  .topbar .brand { order: 3; margin-inline-start: auto; }
+  /* The public header folds its extra pills away here because the sections menu carries
+     them. The signed-in header is not the public one: it keeps خروج and the two mushaf
+     pills on a wide screen. */
+  .topbar:not(.qa-home-header) .brand-wrap { display: contents; }
+  .topbar:not(.qa-home-header) .brand-wrap .theme-toggle { order: 1; }
+  .topbar:not(.qa-home-header) .top-nav, .topbar:not(.qa-home-header) .who { order: 2; margin: 0; }
+  .topbar:not(.qa-home-header) .top-nav .btn:not([href="/"]), .topbar:not(.qa-home-header) .who .btn:not([href="/"]) { display: none; }
+  .topbar:not(.qa-home-header) .brand { order: 3; margin-inline-start: auto; }
+  .topbar.qa-home-header .brand-wrap { display: flex; align-items: center; gap: 8px; }
+  .topbar.qa-home-header .top-nav { margin-inline-start: auto; }
 }
 
 /* ---------- audit fixes ---------- */

@@ -95,8 +95,10 @@ export default function FeesOverview({ onChanged }) {
               <span className="muted" dir="ltr">{u.phone || ''}</span>
               <span className="muted">
                 {u.lastRemindedAt
-                  ? `آخر تذكير ${fmtDateTime(u.lastRemindedAt)}${u.reminders ? ` (${u.reminders} مرة)` : ' - لم يصل لأي جهاز مشترك'}`
-                  : 'لم يُذكَّر بعد'}
+                  ? `آخر تذكير وصل ${fmtDateTime(u.lastRemindedAt)}${u.reminders > 1 ? ` (${arDigits(u.reminders)} مرة)` : ''}`
+                  : u.reminders
+                    ? 'لم يصل تذكير: الطالب لم يفعّل الإشعارات على أي جهاز'
+                    : 'لم يُذكَّر بعد'}
               </span>
             </div>
             <div className="row-side">
