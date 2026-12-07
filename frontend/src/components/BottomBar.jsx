@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../store';
 import { openTab, useNavState } from '../nav';
 import { SECTION_LINKS, SectionIcon } from './Sections';
+import QaDate from './QaDate';
 
 // Mobile-only bottom bar, the same on every screen a signed-in user can reach: the two
 // Quran pages, the three tabs this role uses most, and "المزيد" for everything else.
@@ -101,6 +102,7 @@ export default function BottomBar() {
           <div className="bottom-sheet-backdrop" onClick={() => setOpen(false)} />
           <div className="bottom-sheet" role="dialog" aria-label="المزيد">
             <div className="sheet-title">المزيد</div>
+            <div className="sheet-date"><QaDate /></div>
             {sheetLinks.map((l) => (
               <Link key={l.to} to={l.to} className="sheet-item" onClick={() => setOpen(false)}>
                 <span className="ic"><SectionIcon name={l.icon} /></span>
