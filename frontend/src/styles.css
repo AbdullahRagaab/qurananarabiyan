@@ -1761,7 +1761,10 @@ body.qa-header-tabs .content .tabs { display: none; }
      beside it with nothing between the two targets, then the avatar and the name. The brand
      stays at the opposite end of the row. */
   .qa-header-admin .hd-main .who { gap: 0; }
-  .qa-header-admin .hd-main .who .who-btn { padding: 0; gap: 5px; }
+  /* The account block slides right into the empty half of the theme target, so the air between
+     the theme drawing and the avatar, and between the avatar and the name, is 8px each. The
+     theme drawing and the exit drawing do not move. */
+  .qa-header-admin .hd-main .who .who-btn { padding: 0; gap: 8px; margin-inline-start: -16px; }
   /* The two targets touch, so the drawings are nudged toward the shared edge inside their
      own 44px box. خروج keeps the same 10px inset from the screen edge as the wordmark has
      on the other side; the theme glyph sits flush at the shared edge, which leaves 14px of
