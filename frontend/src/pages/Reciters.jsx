@@ -1,6 +1,6 @@
 import PageHeader from '../components/PageHeader';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import ThemeToggle from '../ThemeToggle';
 import NavMenu from '../NavMenu';
 import { useAuth } from '../store';
@@ -16,6 +16,22 @@ const FAMOUS = [
   'ياسر الدوسري', 'محمد أيوب', 'أحمد بن علي العجمي', 'أبو بكر الشاطري',
   'سعد الغامدي', 'محمد جبريل', 'علي بن عبدالرحمن الحذيفي', 'خالد الجليل',
 ];
+
+// The two dimensions the data itself carries: the recitation style that sits in the name
+// (مرتل، مجود، معلم) and the rewaya, which has its own field.
+const KINDS = [
+  { key: 'مرتل', label: 'مرتل' },
+  { key: 'مجود', label: 'مجود' },
+  { key: 'معلم', label: 'معلم' },
+];
+const REWAYAS = [
+  { key: 'حفص', label: 'حفص', title: 'حفص عن عاصم' },
+  { key: 'ورش', label: 'ورش', title: 'ورش عن نافع' },
+  { key: 'قالون', label: 'قالون', title: 'قالون عن نافع' },
+  { key: 'أخرى', label: 'أخرى', title: 'بقية الروايات' },
+];
+const kindOf = (name) => (name.includes('مجود') ? 'مجود' : name.includes('معلم') ? 'معلم' : name.includes('مرتل') ? 'مرتل' : 'أخرى');
+const rewayaOf = (r) => (r.includes('حفص') ? 'حفص' : r.includes('ورش') ? 'ورش' : r.includes('قالون') ? 'قالون' : 'أخرى');
 
 // The play button follows the player, so the surah it started can be stopped from the same place.
 function PlayToggle({ reciter, n, name, className = 'icon-btn', label = '\u25b6', compact = false }) {
@@ -44,6 +60,20 @@ const arNum = (n) => String(n).replace(/\d/g, (d) => AR_DIGITS[d]);
 
 let dataCache = null;
 
+// The phone still opens a reciter on its own page; a wide screen expands it in place.
+function useWide() {
+  const [wide, setWide] = useState(() => (
+    typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches
+  ));
+  useEffect(() => {
+    const m = window.matchMedia('(min-width: 768px)');
+    const on = () => setWide(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return wide;
+}
+
 function Shell({ title, children }) {
   return (
     <div className="layout">
@@ -55,10 +85,23 @@ function Shell({ title, children }) {
 
 export default function Reciters() {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const loc = useLocation();
+  const wide = useWide();
   const [all, setAll] = useState(dataCache);
   const [error, setError] = useState(false);
   const [q, setQ] = useState('');
   const [saved, setSaved] = useState([]);
+  const [kind, setKind] = useState('all');
+  const [rewaya, setRewaya] = useState('all');
+  const [onlyFull, setOnlyFull] = useState(false);
+  // One open reciter at a time. A deep link opens its own row before the URL is cleaned,
+  // and the id travels in the route state so it survives that redirect.
+  const [openId, setOpenId] = useState(() => {
+    const carried = loc.state && loc.state.openId;
+    if (carried) return String(carried);
+    return id ? String(id) : null;
+  });
   const refreshSaved = () => savedUrls().then(setSaved);
   useEffect(() => { refreshSaved(); }, []);
 
@@ -67,12 +110,22 @@ export default function Reciters() {
     loadReciters().then((r) => { dataCache = r; setAll(r); }).catch(() => setError(true));
   }, []);
 
+  // A wide screen is one page: an old /reciters/:id link opens that reciter inline and the
+  // address bar goes back to the plain list, so opening a reciter never changes the URL.
+  useEffect(() => {
+    if (!wide || !id) return undefined;
+    setOpenId(String(id));
+    navigate('/reciters', { replace: true, state: { openId: String(id) } });
+    return undefined;
+  }, [wide, id, navigate]);
+
+
   const current = useMemo(() => (all && id ? all.find((r) => String(r.id) === String(id)) : null), [all, id]);
 
   if (error) return <Shell title="القراء"><div className="error">تعذّر تحميل قائمة القراء. تأكد من الإنترنت وحاول مرة أخرى.</div></Shell>;
   if (!all) return <Shell title="القراء"><Skeleton variant="list" rows={6} /></Shell>;
-  if (id && !current) return <Shell title="القراء"><div className="error">القارئ غير موجود.</div><Link className="btn" to="/reciters">رجوع لقائمة القراء</Link></Shell>;
-  if (current) return <SurahList reciter={current} saved={saved} refreshSaved={refreshSaved} />;
+  if (!wide && id && !current) return <Shell title="القراء"><div className="error">القارئ غير موجود.</div><Link className="btn" to="/reciters">رجوع لقائمة القراء</Link></Shell>;
+  if (!wide && current) return <SurahList reciter={current} saved={saved} refreshSaved={refreshSaved} />;
 
   const full = all.filter((r) => r.c >= 114);
   const partial = all.filter((r) => r.c < 114);
@@ -82,28 +135,90 @@ export default function Reciters() {
     if (hit) famous.push(hit);
   }
   const s = q.trim();
-  const match = (r) => !s || r.n.includes(s) || r.r.includes(s);
-  const others = full.filter((r) => !famous.includes(r) && match(r));
-  const partials = s ? partial.filter(match) : [];
+  const filtering = !!s || kind !== 'all' || rewaya !== 'all' || onlyFull;
+  const match = (r) => (!s || r.n.includes(s) || r.r.includes(s))
+    && (kind === 'all' || kindOf(r.n) === kind)
+    && (rewaya === 'all' || rewayaOf(r.r) === rewaya)
+    && (!onlyFull || r.c >= 114);
+  // The famous block is the resting state of the page. A search or a filter turns the whole
+  // list into one result set, so nothing worth seeing hides behind a section heading.
+  const famousShown = filtering ? [] : famous;
+  const others = full.filter((r) => !famousShown.includes(r) && match(r));
+  const partials = filtering ? partial.filter(match) : [];
+  const resetFilters = () => { setQ(''); setKind('all'); setRewaya('all'); setOnlyFull(false); };
+
+  // A reciter opened by an old link that is not on screen (a partial mushaf, or a name the
+  // search is filtering out) still opens, alone, at the top of the list.
+  const openRec = openId ? all.find((r) => String(r.id) === String(openId)) : null;
+  const openOnScreen = !!openRec && (famousShown.includes(openRec) || others.includes(openRec) || partials.includes(openRec));
+
+  const row = (r) => (
+    <ReciterItem
+      key={r.id}
+      r={r}
+      wide={wide}
+      open={String(openId) === String(r.id)}
+      onToggle={() => setOpenId((cur) => (String(cur) === String(r.id) ? null : String(r.id)))}
+      saved={saved}
+      refreshSaved={refreshSaved}
+    />
+  );
 
   return (
     <Shell title="القراء">
       <div className="reciters-page">
         <p className="muted reciters-intro">اختر القارئ، ثم السورة، والتلاوة تعمل من الإنترنت مباشرة أو من نسخة محفوظة على جهازك.</p>
         <input className="quran-search" placeholder="ابحث باسم القارئ" value={q} onChange={(e) => setQ(e.target.value)} />
-        {!s && (
+        <div className="reciter-filters" role="group" aria-label="تصفية القراء">
+          <span className="rf-group">
+            <span className="rf-label">التلاوة</span>
+            {KINDS.map((k) => (
+              <button
+                key={k.key}
+                type="button"
+                className={'chip' + (kind === k.key ? ' on' : '')}
+                aria-pressed={kind === k.key}
+                onClick={() => setKind((cur) => (cur === k.key ? 'all' : k.key))}
+              >{k.label}</button>
+            ))}
+          </span>
+          <span className="rf-group">
+            <span className="rf-label">الرواية</span>
+            {REWAYAS.map((w) => (
+              <button
+                key={w.key}
+                type="button"
+                className={'chip' + (rewaya === w.key ? ' on' : '')}
+                aria-pressed={rewaya === w.key}
+                title={w.title}
+                onClick={() => setRewaya((cur) => (cur === w.key ? 'all' : w.key))}
+              >{w.label}</button>
+            ))}
+          </span>
+          <button
+            type="button"
+            className={'chip' + (onlyFull ? ' on' : '')}
+            aria-pressed={onlyFull}
+            onClick={() => setOnlyFull((v) => !v)}
+          >المصحف كامل</button>
+          {filtering && <button type="button" className="chip rf-reset" onClick={resetFilters}>مسح</button>}
+        </div>
+        {openRec && !openOnScreen && (
+          <div className="reciter-list">{row(openRec)}</div>
+        )}
+        {famousShown.length > 0 && (
           <>
             <h3 className="sec-title">الأكثر شهرة</h3>
             <div className="reciter-list">
-              {famous.map((r) => <ReciterRow key={r.id} r={r} />)}
+              {famousShown.map(row)}
             </div>
           </>
         )}
         {others.length > 0 && (
           <>
-            <h3 className="sec-title">{s ? 'نتيجة البحث' : 'قراء آخرون'}</h3>
+            <h3 className="sec-title">{filtering ? 'نتيجة البحث' : 'قراء آخرون'}</h3>
             <div className="reciter-list">
-              {others.map((r) => <ReciterRow key={r.id} r={r} />)}
+              {others.map(row)}
             </div>
           </>
         )}
@@ -111,11 +226,11 @@ export default function Reciters() {
           <>
             <h3 className="sec-title">مصاحف غير مكتملة</h3>
             <div className="reciter-list">
-              {partials.map((r) => <ReciterRow key={r.id} r={r} />)}
+              {partials.map(row)}
             </div>
           </>
         )}
-        {s && !others.length && !partials.length && <div className="muted">لا يوجد قارئ بهذا الاسم.</div>}
+        {filtering && !others.length && !partials.length && <div className="muted">لا يوجد قارئ يطابق ما اخترته.</div>}
         <p className="muted reciters-credit">
           التلاوات من <a href="https://mp3quran.net" target="_blank" rel="noreferrer">mp3quran.net</a> وتُبثّ من سيرفراتهم مباشرة. لا نحتفظ بنسخة على سيرفراتنا.
         </p>
@@ -124,22 +239,72 @@ export default function Reciters() {
   );
 }
 
-function ReciterRow({ r }) {
-  return (
-    <Link to={`/reciters/${r.id}`} className="card reciter-row">
+// A phone row is a link to the reciter's own page; a wide-screen row is a button that opens
+// the surah list underneath it, so the list stays on the same page.
+function ReciterItem({ r, wide, open, onToggle, saved, refreshSaved }) {
+  const box = useRef(null);
+  // Opening a row never leaves the surahs (or the reciters below it) off the screen: a row
+  // that is out of view is centred, and a panel that is cut off is brought just into view.
+  useEffect(() => {
+    if (!open || !wide) return undefined;
+    const t = setTimeout(() => {
+      const el = box.current;
+      if (!el) return;
+      const scroller = document.querySelector('.content');
+      const rr = el.getBoundingClientRect();
+      const view = scroller ? scroller.getBoundingClientRect() : { top: 0 };
+      // The opened row goes to the top of the reading area, so its surahs and the reciters
+      // after it are on the same screen.
+      const gap = rr.top - view.top;
+      if (gap > 12) scroller.scrollTop += gap - 12;
+      else if (scroller && rr.top < view.top) scroller.scrollTop += gap - 12;
+    }, 80);
+    return () => clearTimeout(t);
+  }, [open, wide]);
+
+  const body = (
+    <>
       <span className="badge role">{arNum(r.c)}</span>
       <span className="grow">
         <span className="reciter-name">{r.n}</span>
         <span className="reciter-sub">{r.r}{r.c >= 114 ? ' - المصحف كامل' : ' - ' + arNum(r.c) + ' سورة'}</span>
       </span>
       <span className="chev">‹</span>
-    </Link>
+    </>
+  );
+  if (!wide) return <Link to={'/reciters/' + r.id} className="card reciter-row">{body}</Link>;
+  return (
+    <div className={'reciter-item' + (open ? ' open' : '')} id={'reciter-' + r.id} ref={box}>
+      <button type="button" className="card reciter-row" aria-expanded={open} onClick={onToggle}>
+        {body}
+      </button>
+      {open && (
+        <div className="reciter-panel">
+          <SurahPanel reciter={r} saved={saved} refreshSaved={refreshSaved} inline />
+        </div>
+      )}
+    </div>
   );
 }
 
 function SurahList({ reciter, saved, refreshSaved }) {
   const navigate = useNavigate();
   const { user } = useAuth();
+  return (
+    <Shell title={'القراء - ' + reciter.n}>
+      <div className="reciters-page">
+        <SurahPanel reciter={reciter} saved={saved} refreshSaved={refreshSaved} />
+        <p className="muted reciters-credit">
+          التحميل يحفظ الملف على جهازك أنت، ويُمسح من هنا في أي وقت. لا يُحفظ شيء على سيرفراتنا.
+        </p>
+        {user && <button className="btn" onClick={() => navigate('/home')}>رجوع</button>}
+      </div>
+    </Shell>
+  );
+}
+
+// The surah list itself: the same rows on the reciter's own page and inside the expanded row.
+function SurahPanel({ reciter, saved, refreshSaved, inline = false }) {
   const [names, setNames] = useState(null);
   const [jobs, setJobs] = useState({}); // n -> { pct, bytes, total } | 'saving'
   const [msg, setMsg] = useState('');
@@ -187,54 +352,64 @@ function SurahList({ reciter, saved, refreshSaved }) {
   }
 
   return (
-    <Shell title={'القراء - ' + reciter.n}>
-      <div className="reciters-page">
-        <div className="reciter-head">
-          <div>
-            <strong>{reciter.n}</strong>
-            <div className="muted">{reciter.r} - {arNum(reciter.c)} سورة</div>
-          </div>
+    <>
+      {inline ? (
+        <div className="panel-tools">
           <PlayToggle reciter={reciter} n={list[0]} className="btn primary small" label="▶ تشغيل من البداية" />
+          {mine.length > 0 && (
+            <span className="panel-saved">
+              محفوظ على جهازك: {arNum(savedBytes)} سورة
+              <button className="btn small" onClick={dropAll}>مسح المحفوظ</button>
+            </span>
+          )}
         </div>
-        {mine.length > 0 && (
-          <div className="info-note saved-box">
-            <div>محفوظ على جهازك: {arNum(savedBytes)} سورة من هذا القارئ.</div>
-            <button className="btn small" onClick={dropAll}>مسح المحفوظ</button>
+      ) : (
+        <>
+          <div className="reciter-head">
+            <div>
+              <strong>{reciter.n}</strong>
+              <div className="muted">{reciter.r} - {arNum(reciter.c)} سورة</div>
+            </div>
+            <PlayToggle reciter={reciter} n={list[0]} className="btn primary small" label="▶ تشغيل من البداية" />
           </div>
-        )}
-        {msg && <div className="info-note">{msg}</div>}
-        <div className="card surah-table">
-          {list.map((n, i) => {
-            const meta = names ? names[n - 1] : null;
-            const job = jobs[n];
-            const isSaved = savedSet.has(fileUrl(reciter, n));
-            return (
-              <div className="surah-row" key={n}>
-                <span className="badge role">{arNum(i + 1)}</span>
-                <span className="nm">
-                  <span className="reciter-name">{meta ? meta.name : 'سورة ' + arNum(n)}</span>
-                  <span className="reciter-sub">{meta ? arNum(meta.ayas) + ' آية' : ''}</span>
-                  {job && (
-                    <span className="mini-progress"><span style={{ width: (job.pct || 0) + '%' }} /></span>
-                  )}
-                </span>
-                <PlayToggle reciter={reciter} n={n} name={meta ? meta.name : String(n)} compact />
-                {isSaved ? (
-                  <button type="button" className="icon-btn on" aria-label="محفوظة - اضغط للمسح" onClick={() => drop(n)}>✓</button>
-                ) : job ? (
-                  <span className="icon-btn">{job.pct ? arNum(job.pct) + '%' : '…'}</span>
-                ) : (
-                  <button type="button" className="icon-btn" aria-label={'تحميل سورة ' + (meta ? meta.name : n)} onClick={() => save(n)}>⤓</button>
+          {mine.length > 0 && (
+            <div className="info-note saved-box">
+              <div>محفوظ على جهازك: {arNum(savedBytes)} سورة من هذا القارئ.</div>
+              <button className="btn small" onClick={dropAll}>مسح المحفوظ</button>
+            </div>
+          )}
+        </>
+      )}
+      {msg && <div className="info-note">{msg}</div>}
+      {/* In the list the surahs sit in a short, scrollable grid, so the reciters below stay
+          on the same screen instead of being pushed a thousand pixels down. */}
+      <div className={inline ? 'panel-grid' : 'card surah-table'}>
+        {list.map((n, i) => {
+          const meta = names ? names[n - 1] : null;
+          const job = jobs[n];
+          const isSaved = savedSet.has(fileUrl(reciter, n));
+          return (
+            <div className="surah-row" key={n}>
+              <span className="badge role">{arNum(i + 1)}</span>
+              <span className="nm">
+                <span className="reciter-name">{meta ? meta.name : 'سورة ' + arNum(n)}</span>
+                <span className="reciter-sub">{meta ? arNum(meta.ayas) + ' آية' : ''}</span>
+                {job && (
+                  <span className="mini-progress"><span style={{ width: (job.pct || 0) + '%' }} /></span>
                 )}
-              </div>
-            );
-          })}
-        </div>
-        <p className="muted reciters-credit">
-          التحميل يحفظ الملف على جهازك أنت، ويُمسح من هنا في أي وقت. لا يُحفظ شيء على سيرفراتنا.
-        </p>
-        {user && <button className="btn" onClick={() => navigate('/home')}>رجوع</button>}
+              </span>
+              <PlayToggle reciter={reciter} n={n} name={meta ? meta.name : String(n)} compact />
+              {isSaved ? (
+                <button type="button" className="icon-btn on" aria-label="محفوظة - اضغط للمسح" onClick={() => drop(n)}>✓</button>
+              ) : job ? (
+                <span className="icon-btn">{job.pct ? arNum(job.pct) + '%' : '…'}</span>
+              ) : (
+                <button type="button" className="icon-btn" aria-label={'تحميل سورة ' + (meta ? meta.name : n)} onClick={() => save(n)}>⤓</button>
+              )}
+            </div>
+          );
+        })}
       </div>
-    </Shell>
+    </>
   );
 }
