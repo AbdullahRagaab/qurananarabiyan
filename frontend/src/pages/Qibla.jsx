@@ -17,10 +17,10 @@ const TICKS = Array.from({ length: 72 }, (_, i) => {
   const inner = major ? 122 : 130;
   return { deg, major, x1: CX + inner * Math.sin(rad(deg)), y1: CY - inner * Math.cos(rad(deg)), x2: CX + 138 * Math.sin(rad(deg)), y2: CY - 138 * Math.cos(rad(deg)) };
 });
-const NUMBERS = Array.from({ length: 12 }, (_, i) => {
-  const deg = i * 30;
-  return { deg, x: CX + 100 * Math.sin(rad(deg)), y: CY - 100 * Math.cos(rad(deg)) };
-});
+// The four cardinal points carry their word instead of a number, so the number ring skips them.
+const NUMBERS = Array.from({ length: 12 }, (_, i) => i * 30)
+  .filter((deg) => deg % 90 !== 0)
+  .map((deg) => ({ deg, x: CX + 100 * Math.sin(rad(deg)), y: CY - 100 * Math.cos(rad(deg)) }));
 
 export default function Qibla() {
   const [place, setPlace] = useState(loadPlace);
@@ -116,10 +116,10 @@ export default function Qibla() {
                   </text>
                 ))}
               </svg>
-              <span className="compass-label n">ش</span>
-              <span className="compass-label s">ج</span>
-              <span className="compass-label e">ق</span>
-              <span className="compass-label w">غ</span>
+              <span className="compass-label n">الشمال</span>
+              <span className="compass-label s">الجنوب</span>
+              <span className="compass-label e">الشرق</span>
+              <span className="compass-label w">الغرب</span>
               <div className="compass-needle" style={{ transform: `rotate(${rot}deg)` }} />
               <div className="compass-center">القبلة</div>
             </div>

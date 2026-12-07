@@ -220,6 +220,9 @@ function SurahIndex({ data }) {
             <PlaySurah n={m.i} title={'تشغيل سورة ' + m.name} />
           </Link>
         ))}
+        {list.length === 0 && (
+          <p className="muted quran-empty">لا توجد سورة بهذا الاسم أو الرقم. جرّب اسماً آخر، أو رقم السورة من ١ إلى ١١٤.</p>
+        )}
       </div>
       <Credit />
     </Shell>
