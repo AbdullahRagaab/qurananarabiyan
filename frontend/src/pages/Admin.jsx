@@ -585,6 +585,7 @@ function Chevron({ up }) {
 
 function PersonRow({ u, tag, warn }) {
   const teacher = u.teacher && typeof u.teacher === 'object' ? u.teacher.name : '';
+  const label = tag || (warn ? 'بدون معلم' : teacher);
   return (
     <div className="dash-person">
       <span className="dash-avatar" aria-hidden="true">{(u.name || '؟').trim().charAt(0)}</span>
@@ -592,7 +593,7 @@ function PersonRow({ u, tag, warn }) {
         <b>{u.name || '-'}</b>
         <span className="dash-person-sub" dir="ltr">{u.phone || '-'}</span>
       </span>
-      {tag ? <span className={`dash-tag ${warn ? 'warn' : ''}`}>{tag}</span> : teacher ? <span className="dash-tag">{teacher}</span> : null}
+      {label ? <span className={`dash-tag ${warn && !tag ? 'warn' : ''}`}>{label}</span> : null}
     </div>
   );
 }
