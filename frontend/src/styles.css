@@ -406,7 +406,7 @@ body.qa-welcome .welcome-logo { box-shadow: 0 16px 36px rgba(20, 83, 45, 0.16); 
   .top-nav .btn { padding: 7px 8px; font-size: 13px; }
 }
 
-.theme-toggle.inline { position: static; width: 34px; height: 34px; font-size: 17px; display: inline-flex; align-items: center; justify-content: center; box-shadow: none; background: transparent; border-color: rgba(255,255,255,.5); flex: none; padding: 0; }
+.theme-toggle.inline { position: static; width: 34px; height: 34px; font-size: 17px; display: inline-flex; align-items: center; justify-content: center; box-shadow: none; background: transparent; color: #fff; border-color: rgba(255,255,255,.5); flex: none; padding: 0; }
 @media (max-width: 560px) { .uname { max-width: 140px; } }
 
 /* welcome fits one phone screen */
