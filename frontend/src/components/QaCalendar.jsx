@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { setOverlay } from '../overlay';
 
 // A month calendar that shows both calendars at once. The grid is drawn in whichever calendar
 // the user is browsing (Hijri by default), and every cell carries the other calendar's day in
@@ -80,11 +81,13 @@ export default function QaCalendar({ onClose }) {
   const [anchor, setAnchor] = useState(() => midnight(new Date()));
 
   useEffect(() => {
+    setOverlay('calendar', true);
     const onKey = (e) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
+      setOverlay('calendar', false);
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = prev;
     };

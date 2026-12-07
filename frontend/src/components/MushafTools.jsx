@@ -4,6 +4,7 @@ import {
   arNum, ayahUrl, buildCorpus, getBookmark, juzList, loadPages, makeSnippet, pageOf,
   saveBookmark, searchCorpus,
 } from '../mushafIndex';
+import { setOverlay } from '../overlay';
 
 // The toolbar glyphs are the same inline-SVG family the app's section row uses: one stroke
 // weight, one size, drawn with currentColor so both themes come out right.
@@ -76,6 +77,8 @@ function ToolIcon({ name }) {
 }
 
 function Sheet({ title, onClose, children, wide = false }) {
+  // While one of the mushaf sheets is open the toolbar and the player step aside.
+  useEffect(() => { setOverlay('mushaf-sheet', true); return () => setOverlay('mushaf-sheet', false); }, []);
   return (
     <div className="msheet-backdrop" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className={'msheet' + (wide ? ' wide' : '')} role="dialog" aria-label={title} aria-modal="true">

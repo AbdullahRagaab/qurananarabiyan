@@ -5,6 +5,7 @@ import { openTab, useNavState } from '../nav';
 import { SECTION_LINKS, SectionIcon } from './Sections';
 import QaDate from './QaDate';
 import QaCalendar from './QaCalendar';
+import { setOverlay } from '../overlay';
 
 // Mobile-only bottom bar, the same on every screen a signed-in user can reach: the two
 // Quran pages, the three tabs this role uses most, and "المزيد" for everything else.
@@ -75,6 +76,10 @@ export default function BottomBar() {
     };
   }, []);
   useEffect(() => setOpen(false), [loc.pathname, tab]);
+
+  // The page chrome (mushaf toolbar, player) steps aside while the sheet or the calendar is open.
+  useEffect(() => { setOverlay('more-sheet', open); return () => setOverlay('more-sheet', false); }, [open]);
+  useEffect(() => { setOverlay('calendar-mobile', cal); return () => setOverlay('calendar-mobile', false); }, [cal]);
 
   const role = user?.role || 'student';
   const wanted = PINNED[role] || PINNED.student;
