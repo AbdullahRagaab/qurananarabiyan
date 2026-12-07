@@ -15,13 +15,17 @@ export default function PlayerBar() {
     return () => document.body.classList.remove('qa-has-player');
   }, [open]);
 
-  // The bar's own height, published as --player-h: the strip is taller than its base rule
-  // once a title wraps or a message appears, and every bar that has to sit above it (the
-  // app's own bar on the pages that keep it, and the mushaf tools bar) reads that number.
+  // On a phone the strip is often taller than the base --player-h rule (a title wraps, a
+  // message appears), and the page has to reserve that real height so the last thing on it
+  // never ends up behind the player. A wide window keeps its own layout untouched.
   useEffect(() => {
     const el = barRef.current;
+    const root = document.documentElement;
     if (!open || !el) return undefined;
-    const set = () => document.documentElement.style.setProperty('--player-h', Math.round(el.getBoundingClientRect().height) + 'px');
+    const set = () => {
+      if (!window.matchMedia('(max-width: 767px)').matches) { root.style.removeProperty('--player-h'); return; }
+      root.style.setProperty('--player-h', Math.round(el.getBoundingClientRect().height) + 'px');
+    };
     set();
     let ro = null;
     if (typeof ResizeObserver === 'function') { ro = new ResizeObserver(set); ro.observe(el); }
@@ -29,7 +33,7 @@ export default function PlayerBar() {
     return () => {
       if (ro) ro.disconnect();
       window.removeEventListener('resize', set);
-      document.documentElement.style.removeProperty('--player-h');
+      root.style.removeProperty('--player-h');
     };
   }, [open]);
 

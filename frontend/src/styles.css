@@ -1230,16 +1230,20 @@ input, select, textarea { min-height: 44px; }
 }
 [data-theme='dark'] .quran-text [data-ayah].ayah-hit { background: rgba(74, 222, 128, .18); }
 
-/* The mushaf bar is the reader's own footer: on a phone it replaces the app's bottom nav
-   on this route, so it sits at the very bottom and the floating strips stack above it. */
+/* The mushaf bar: on a phone it is part of the surah page itself, in the flow at the end of
+   the reading and above the app's own bottom bar, so it never covers a line of the page and
+   never stacks on the nav. A wide window keeps it pinned to the bottom of the window. */
 .mushaf-tools {
-  position: fixed; inset-inline: 0;
-  bottom: 0;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  z-index: 66;
+  position: static;
+  /* The phone's reading column already ends 50px above the app bar (.content's phone
+     padding); the bar takes most of that back, so it settles just above the nav instead
+     of floating in the middle of an empty strip. */
+  margin: 14px 0 calc(12px - 50px);
+  border: 1px solid var(--border);
+  border-radius: 14px;
   background: var(--card);
-  border-top: 1px solid var(--border);
-  box-shadow: 0 -6px 18px rgba(0, 0, 0, .06);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+  overflow: hidden;
 }
 .mt-inner { display: flex; max-width: 860px; margin: 0 auto; padding: 3px 6px; }
 .mt-btn {
@@ -1256,27 +1260,24 @@ input, select, textarea { min-height: 44px; }
 .mt-btn:active > svg { transform: scale(.92); }
 .mt-btn.has { color: var(--green); }
 [data-theme='dark'] .mt-btn.has { color: var(--green-light); }
-.mushaf-tools-gap { height: 66px; }
+/* The phone needs no spacer: the bar is in the flow. A wide window does, under the fixed bar. */
+.mushaf-tools-gap { display: none; }
 
 @media (min-width: 768px) {
-  body.qa-shell .mushaf-tools { bottom: 0; }
-  .mushaf-tools-gap { height: 74px; }
-}
-body.qa-has-player .mushaf-tools {
-  bottom: calc(var(--player-h) + env(safe-area-inset-bottom, 0px));
-}
-@media (max-width: 767px) {
-  /* One bar at the bottom of the reader: the player takes the bottom slot and the mushaf
-     bar rides above it, the way the player rides above the nav everywhere else. */
-  body.qa-mushaf-tools .player-bar { bottom: env(safe-area-inset-bottom, 0px); padding-bottom: 6px; }
-}
-@media (min-width: 768px) {
+  .mushaf-tools {
+    position: fixed; inset-inline: 0; bottom: 0;
+    margin: 0; border: 0; border-top: 1px solid var(--border); border-radius: 0;
+    box-shadow: 0 -6px 18px rgba(0, 0, 0, .06);
+    overflow: visible;
+    z-index: 66;
+  }
+  .mushaf-tools-gap { display: block; height: 74px; }
   body.qa-shell.qa-has-player .mushaf-tools { bottom: var(--player-h); }
 }
 
 .mushaf-toast {
   position: fixed; inset-inline: 0; margin: 0 auto; width: fit-content; max-width: calc(100% - 24px);
-  bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--nav-h) + var(--more-h) + 72px + env(safe-area-inset-bottom, 0px));
   z-index: 90;
   background: var(--green); color: #fff;
   padding: 9px 16px; border-radius: 999px;
@@ -1286,7 +1287,7 @@ body.qa-has-player .mushaf-tools {
 [data-theme='dark'] .mushaf-toast { background: var(--green-light); color: #06210f; }
 @media (min-width: 768px) { .mushaf-toast { bottom: 82px; } }
 body.qa-has-player .mushaf-toast {
-  bottom: calc(var(--player-h) + 72px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--nav-h) + var(--more-h) + var(--player-h) + 72px + env(safe-area-inset-bottom, 0px));
 }
 @media (min-width: 768px) { body.qa-shell.qa-has-player .mushaf-toast { bottom: calc(var(--player-h) + 82px); } }
 
