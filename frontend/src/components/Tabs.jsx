@@ -1,19 +1,25 @@
 import { useEffect, useState } from 'react';
-import { getActiveTab, setActiveTab, setTabLabels } from '../nav';
+import { getActiveTab, sameTab, setActiveTab, setTabLabels } from '../nav';
+import { useAuth } from '../store';
 
 export default function Tabs({ tabs }) {
+  const { user } = useAuth();
+  const role = user?.role || '';
   const labels = tabs.map((t) => t.label);
   const key = labels.join('|');
-  const [active, setActive] = useState(() => Math.max(0, labels.indexOf(getActiveTab())));
+  // A tab can be asked for by its bare name while the real label carries a count
+  // ("الطلبات" for "الطلبات (3)"), which is how the bottom bar's المزيد sheet asks.
+  const indexOf = (name) => tabs.findIndex((t) => sameTab(t.label, name));
+  const [active, setActive] = useState(() => Math.max(0, indexOf(getActiveTab())));
 
   // Tell the bottom bar which tabs this screen has, and pick up a tab it asked for
   // before the screen mounted (the bar lives outside the screen).
   useEffect(() => {
-    setTabLabels(labels);
-    const wanted = labels.indexOf(getActiveTab());
+    setTabLabels(labels, role);
+    const wanted = indexOf(getActiveTab());
     if (wanted >= 0) setActive(wanted);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, role]);
 
   useEffect(() => {
     setActiveTab(labels[active]);
@@ -23,7 +29,7 @@ export default function Tabs({ tabs }) {
   // Any component can open a tab by its label: dispatch 'qa:tab' with the label.
   useEffect(() => {
     const open = (e) => {
-      const i = tabs.findIndex((t) => t.label === e.detail);
+      const i = indexOf(e.detail);
       if (i >= 0) {
         setActive(i);
         window.scrollTo({ top: 0 });

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../store';
-import { openTab, useNavState } from '../nav';
+import { openTab, ROLE_TABS, sameTab, useNavState } from '../nav';
 import { SECTION_LINKS, SectionIcon } from './Sections';
 import QaDate from './QaDate';
 import { setOverlay, useBackClose } from '../overlay';
@@ -44,7 +44,7 @@ export default function BottomBar() {
   const { user } = useAuth();
   const loc = useLocation();
   const navigate = useNavigate();
-  const { tab, labels } = useNavState();
+  const { tab, labels, role: labelsRole } = useNavState();
   const [open, setOpen] = useState(false);
   const navRef = useRef(null);
 
@@ -82,11 +82,20 @@ export default function BottomBar() {
 
   const role = user?.role || 'student';
   const wanted = PINNED[role] || PINNED.student;
+  const guest = !user;
+  // المزيد is built from the viewer's own role, never from whatever tab list happens to be
+  // registered: a guest has no role tabs at all, and a member only ever sees their role's.
+  // The registered list is used only when it belongs to the signed-in role, so its live
+  // counts ("الطلبات (3)") still show; otherwise the role's own names are the source.
+  const allowed = guest ? [] : ROLE_TABS[role] || [];
+  const own = !guest && labelsRole === role
+    ? labels.filter((l) => allowed.some((a) => sameTab(l, a)))
+    : [];
   // The standalone pages (المصحف، التفسير، ...) have no Tabs mounted, so fall back to
   // the role's own tab names: the bar must look the same there and keep the way back.
-  const guest = !user;
-  const pinned = guest ? [] : wanted.map((w) => labels.find((l) => l === w || l.startsWith(w)) || w);
-  const rest = labels.filter((l) => !pinned.includes(l));
+  const roleLabels = own.length ? own : allowed;
+  const pinned = guest ? [] : wanted.map((w) => roleLabels.find((l) => sameTab(l, w))).filter(Boolean);
+  const rest = roleLabels.filter((l) => !pinned.includes(l));
   // guests: two Quran pages + two sections on the bar, everything else in المزيد
   const GUEST_BAR = ['/prayer', '/adhkar'];
   const barLinks = guest ? SECTION_LINKS.filter((l) => GUEST_BAR.includes(l.to)) : [];
