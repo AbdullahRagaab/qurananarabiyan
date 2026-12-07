@@ -1074,3 +1074,35 @@ input, select, textarea { min-height: 44px; }
 
 .logo-fallback { display: flex; align-items: center; justify-content: center; background: var(--green); color: #fff; font-weight: 700; font-size: 38px; border-radius: 20px; }
 @media (max-width: 480px) { .logo-fallback { font-size: 28px; } }
+
+/* ---------- tap highlight and focus rings ---------- */
+/* Chrome on Android paints its blue focus ring on a button that was tapped and leaves it
+   there, and its tap highlight sits over the whole control. The header answers a press with
+   its own state instead, so the ring is dropped for pointer input and kept for the keyboard. */
+.topbar .theme-toggle,
+.topbar .who .btn,
+.qa-sections a,
+.theme-toggle,
+.bottom-nav button,
+.bottom-nav a { -webkit-tap-highlight-color: transparent; }
+
+.topbar .theme-toggle:focus:not(:focus-visible),
+.topbar .who .btn:focus:not(:focus-visible),
+.qa-sections a:focus:not(:focus-visible),
+.theme-toggle:focus:not(:focus-visible),
+.bottom-nav button:focus:not(:focus-visible),
+.bottom-nav a:focus:not(:focus-visible) { outline: none; }
+
+/* keyboard focus stays visible: white on the green header, green inside the bottom bar */
+.topbar .theme-toggle:focus-visible,
+.topbar .who .btn:focus-visible,
+.qa-sections a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.theme-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.bottom-nav button:focus-visible,
+.bottom-nav a:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; border-radius: 10px; }
+[data-theme='dark'] .bottom-nav button:focus-visible,
+[data-theme='dark'] .bottom-nav a:focus-visible { outline-color: var(--green-light); }
+
+/* the tap still answers, without the browser's overlay */
+.theme-toggle.inline:active { background: rgba(255, 255, 255, 0.18); }
+.theme-toggle:not(.inline):active { background: var(--soft-bg); }
