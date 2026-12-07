@@ -4,6 +4,7 @@ import { useAuth } from '../store';
 import { openTab, useNavState } from '../nav';
 import { SECTION_LINKS, SectionIcon } from './Sections';
 import QaDate from './QaDate';
+import QaCalendar from './QaCalendar';
 
 // Mobile-only bottom bar, the same on every screen a signed-in user can reach: the two
 // Quran pages, the three tabs this role uses most, and "المزيد" for everything else.
@@ -45,6 +46,7 @@ export default function BottomBar() {
   const navigate = useNavigate();
   const { tab, labels } = useNavState();
   const [open, setOpen] = useState(false);
+  const [cal, setCal] = useState(false);
   const navRef = useRef(null);
 
   useEffect(() => {
@@ -95,6 +97,14 @@ export default function BottomBar() {
     openTab(label);
   };
 
+  // The calendar entry: next to تسجيل الدخول for a guest, at the top of the sheet for a member.
+  const calItem = (
+    <button type="button" className="sheet-item" onClick={() => { setOpen(false); setCal(true); }}>
+      <BarIcon name="calendar" />
+      <span>التقويم</span>
+    </button>
+  );
+
   return (
     <>
       {open && (
@@ -103,12 +113,14 @@ export default function BottomBar() {
           <div className="bottom-sheet" role="dialog" aria-label="المزيد">
             <div className="sheet-title">المزيد</div>
             <div className="sheet-date"><QaDate /></div>
+            {!guest && calItem}
             {sheetLinks.map((l) => (
               <Link key={l.to} to={l.to} className="sheet-item" onClick={() => setOpen(false)}>
                 <span className="ic"><SectionIcon name={l.icon} /></span>
                 <span>{l.label}</span>
               </Link>
             ))}
+            {guest && calItem}
             {guest && (
               <Link to="/login" className="sheet-item" onClick={() => setOpen(false)}>
                 <BarIcon name="user" />
@@ -156,6 +168,7 @@ export default function BottomBar() {
           <span className="lbl">المزيد</span>
         </button>
       </nav>
+      {cal && <QaCalendar onClose={() => setCal(false)} />}
     </>
   );
 }
