@@ -38,6 +38,19 @@ function Sessions() {
       </div>
     );
   }
+  if (!sessions.length) {
+    return (
+      <div className="card empty-state">
+        <h3>لم تُجدول حصص هذا الشهر بعد</h3>
+        <p className="muted">
+          اشتراكك مؤكد، ولم تُضف الإدارة حصصًا لهذا الشهر حتى الآن. ستظهر الحصص وروابطها هنا فور جدولتها.
+        </p>
+        <div className="row-actions">
+          <Link className="btn" to="/mushaf">افتح المصحف</Link>
+        </div>
+      </div>
+    );
+  }
   return <SessionList sessions={sessions} />;
 }
 
