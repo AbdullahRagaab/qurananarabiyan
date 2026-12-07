@@ -676,7 +676,7 @@ export default function Admin() {
       { label: 'الحصص', content: <Sessions /> },
       { label: 'تذكيرات', content: <Reminders /> },
       { label: 'التقارير', content: <><ParentReports /><Report fixedStudentId={null} /></> },
-      { label: 'إرسال إشعار', content: <NotifyCard /> },
+      { label: 'الإشعارات', content: <NotifyCard /> },
       { label: 'حسابي', content: <Account /> },
     ]} />
   );

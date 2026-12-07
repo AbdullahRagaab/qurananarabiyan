@@ -2,6 +2,7 @@ import { Router } from 'express';
 import PushSubscription from '../models/PushSubscription.js';
 import { authRequired, requireRole } from '../middleware/auth.js';
 import Notification from '../models/Notification.js';
+import User from '../models/User.js';
 import { keyId, publicKey, pushConfigured } from '../config/push.js';
 import { notifyUser } from '../services/notify.js';
 
@@ -52,6 +53,36 @@ router.get('/me', authRequired, async (req, res) => {
   // until the browser subscribes again with the current key.
   const keyMismatch = subs.some((s) => (s.keyId || '') !== keyId());
   res.json({ devices: subs.length, pushConfigured: pushConfigured(), keyMismatch });
+});
+
+// One message to every student, every teacher, or everyone. Each send is logged by
+// notifyUser, so the history shows one row per person with its own delivery count.
+router.post('/broadcast', authRequired, requireRole('admin'), async (req, res) => {
+  try {
+    const title = String(req.body?.title || '').trim().slice(0, 120);
+    const body = String(req.body?.body || '').trim().slice(0, 400);
+    const audience = ['students', 'teachers', 'all'].includes(req.body?.audience) ? req.body.audience : 'students';
+    if (!title || !body) return res.status(400).json({ message: 'اكتب عنوان الإشعار ونصه' });
+    const filter = { active: true };
+    if (audience === 'students') filter.role = 'student';
+    else if (audience === 'teachers') filter.role = 'teacher';
+    else filter.role = { $in: ['student', 'teacher'] };
+    const users = await User.find(filter).select('name role');
+    if (!users.length) return res.status(404).json({ message: 'لا يوجد مستلمون في هذه الفئة' });
+    let reached = 0;
+    let devices = 0;
+    for (const u of users) {
+      const r = await notifyUser(u, { title, body, url: '/', tag: 'broadcast' });
+      if (r.push > 0) {
+        reached += 1;
+        devices += r.push;
+      }
+    }
+    res.json({ ok: true, audience, targeted: users.length, reached, devices });
+  } catch (e) {
+    console.error('[notify] broadcast failed:', e.message);
+    res.status(500).json({ message: 'حدث خطأ في إرسال الإشعار' });
+  }
 });
 
 // The last notifications the API sent: who, when, what, and how many devices got it.
