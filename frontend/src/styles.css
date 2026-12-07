@@ -1458,6 +1458,11 @@ body.qa-has-player .mushaf-toast {
      as tall as الرئيسية and the dark-mode toggle so the three read as one row. */
   .brand-icon { width: 40px; height: 40px; border-radius: 10px; }
 }
+/* A wide bar draws الرئيسية and the toggle at 44px: the mark matches them, and the glyph
+   fills the box instead of floating small inside it. */
+@media (min-width: 768px) {
+  .brand-icon { width: 44px; height: 44px; border-radius: 12px; }
+}
 .qa-date { font-size: 12px; line-height: 1.4; white-space: nowrap; }
 .topbar .qa-date { color: #e9f4ee; }
 .sheet-date {
