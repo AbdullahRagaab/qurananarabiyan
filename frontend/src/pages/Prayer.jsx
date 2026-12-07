@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ThemeToggle from '../ThemeToggle';
 import NavMenu from '../NavMenu';
-import { CITIES, METHODS, PRAYER_LABELS, arNum, clock, prayerTimes } from '../prayer';
+import { CITIES, METHODS, PRAYER_LABELS, arNum, cairoMinutes, clock, prayerTimes } from '../prayer';
 
 const PLACE_KEY = 'qa_place';
 const METHOD_KEY = 'qa_prayer_method';
@@ -31,10 +31,6 @@ export function savePlace(place) {
 
 const ORDER = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
-
-function minutesNow(d) {
-  return d.getHours() * 60 + d.getMinutes();
-}
 
 function gapText(mins) {
   const h = Math.floor(mins / 60);
@@ -67,12 +63,17 @@ export default function Prayer() {
     return prayerTimes({ lat: place.lat, lng: place.lng, date: d, method });
   }, [place.lat, place.lng, now.getDate(), now.getMonth(), method]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const mins = minutesNow(now);
+  const mins = cairoMinutes(now);
   // One value for the headline, the row and the countdown: today's table first, and only when
   // the day is over does it read tomorrow's fajr, carried past midnight once, in one place.
   let nextKey = PRAYERS.find((k) => times[k] !== null && times[k] > mins);
   let nextAt = nextKey ? times[nextKey] : null;
-  if (!nextKey) { nextKey = 'fajr'; nextAt = tomorrow.fajr === null ? null : tomorrow.fajr + 24 * 60; }
+  let nextTomorrow = false;
+  if (!nextKey) {
+    nextKey = 'fajr';
+    nextAt = tomorrow.fajr === null ? null : tomorrow.fajr + 24 * 60;
+    nextTomorrow = nextAt !== null;
+  }
 
   function pickCity(id) {
     const c = CITIES.find((x) => x.id === id);
@@ -128,12 +129,21 @@ export default function Prayer() {
           </div>
 
           <div className="prayer-list">
-            {ORDER.map((k) => (
-              <div key={k} className={`prayer-row ${k === nextKey ? 'next' : ''}`}>
-                <span>{PRAYER_LABELS[k]}</span>
-                <span className="prayer-time">{clock(times[k])}</span>
-              </div>
-            ))}
+            {ORDER.map((k) => {
+              // The row marked "next" reads the same value as the headline, so the two can
+              // never show different times; after العشاء that value is tomorrow's فجر.
+              const isNext = k === nextKey;
+              const shown = isNext && nextAt !== null ? nextAt : times[k];
+              return (
+                <div key={k} className={`prayer-row ${isNext ? 'next' : ''}`}>
+                  <span>
+                    {PRAYER_LABELS[k]}
+                    {isNext && nextTomorrow && <span className="day-tag">غداً</span>}
+                  </span>
+                  <span className="prayer-time">{clock(shown)}</span>
+                </div>
+              );
+            })}
           </div>
 
           <div className="city-row" style={{ marginTop: 12 }}>

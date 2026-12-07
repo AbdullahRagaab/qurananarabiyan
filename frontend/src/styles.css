@@ -568,6 +568,8 @@ body.qa-welcome .welcome-logo { box-shadow: 0 16px 36px rgba(20, 83, 45, 0.16); 
 .prayer-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; background: var(--card); }
 .prayer-row.next { border-color: var(--heading); background: var(--soft-green); color: var(--soft-green-text); font-weight: 700; }
 .prayer-time { font-variant-numeric: tabular-nums; }
+/* After العشاء the next prayer is tomorrow's فجر: the row says so in one small word. */
+.day-tag { margin-inline-start: 6px; padding: 1px 7px; border-radius: 999px; border: 1px solid currentColor; font-size: 11px; font-weight: 600; opacity: 0.8; vertical-align: 2px; }
 .prayer-next { text-align: center; margin: 6px 0 12px; }
 .prayer-next .big { display: block; font-size: 26px; color: var(--heading); font-weight: 700; }
 .city-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
