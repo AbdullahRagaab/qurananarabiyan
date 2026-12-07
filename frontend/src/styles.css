@@ -1616,3 +1616,9 @@ body.qa-overlay-open .mushaf-toast {
 
 /* The surah search says so, instead of leaving a blank column. */
 .quran-empty { padding: 18px 4px; text-align: center; }
+
+/* Password field with a show/hide control: the input keeps its own full width. */
+.pw-field { display: flex; gap: 8px; align-items: center; }
+.pw-field input { flex: 1; min-width: 0; }
+.pw-field .pw-toggle { flex: none; white-space: nowrap; }
+.terms-line { font-size: 13px; line-height: 1.7; }

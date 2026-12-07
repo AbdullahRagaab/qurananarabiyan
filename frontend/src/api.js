@@ -29,7 +29,7 @@ export function setCachedUser(user) {
   }
 }
 
-export async function api(path, { method = 'GET', body, timeout = TIMEOUT_MS } = {}) {
+async function request(path, { method, body, timeout }) {
   const headers = {};
   if (body) headers['Content-Type'] = 'application/json';
   const token = getToken();
@@ -57,12 +57,42 @@ export async function api(path, { method = 'GET', body, timeout = TIMEOUT_MS } =
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    // The session can die under the user (token expired, account closed). Mark it so the
+    // login screen can say so in Arabic instead of dropping them on the landing page.
+    if (res.status === 401 && getToken()) {
+      markSessionExpired();
+      if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('qa:session-expired'));
+    }
     const err = new Error(data.message || 'حدث خطأ، حاول مرة أخرى');
     err.code = data.code;
     err.status = res.status;
     throw err;
   }
   return data;
+}
+
+export function markSessionExpired() {
+  try { sessionStorage.setItem('qa_session_expired', '1'); } catch (e) { /* ignore */ }
+}
+
+export function sessionExpired() {
+  try { return sessionStorage.getItem('qa_session_expired') === '1'; } catch (e) { return false; }
+}
+
+export function clearSessionExpired() {
+  try { sessionStorage.removeItem('qa_session_expired'); } catch (e) { /* ignore */ }
+}
+
+// The free server sleeps after a quiet spell and the first call can time out before it
+// wakes. Reads are safe to repeat, so one slow retry for the first request.
+export async function api(path, { method = 'GET', body, timeout = TIMEOUT_MS, retry } = {}) {
+  try {
+    return await request(path, { method, body, timeout });
+  } catch (e) {
+    const repeat = retry === undefined ? method === 'GET' : retry;
+    if (!e.offline || !repeat) throw e;
+    return request(path, { method, body, timeout: timeout + 20000 });
+  }
 }
 
 // Transfer screenshots are private: the API checks the login, then hands back the image bytes.
