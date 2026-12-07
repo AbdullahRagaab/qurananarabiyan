@@ -5,9 +5,9 @@ import { api } from '../api';
 import { useAuth } from '../store';
 import { Skeleton } from '../components/Loading';
 
-// Who teaches at the academy: photo, name and a short bio. Public page, no login needed.
-export default function Teachers() {
-  const { user } = useAuth();
+// Who teaches at the academy: photo, name and a short bio. The list itself has no page frame,
+// so the same markup is the public page below and the admin's المعلمون tab inside the app shell.
+export function TeachersList() {
   const [teachers, setTeachers] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -20,24 +20,34 @@ export default function Teachers() {
   }, []);
 
   return (
+    <>
+      <p className="muted">معلّمو أكاديمية القرآن</p>
+      {error && <div className="error">{error}</div>}
+      {loading && <Skeleton variant="list" rows={3} />}
+      {!loading && !error && teachers.length === 0 && <p className="muted">لا يوجد معلمون مضافون بعد.</p>}
+      <div className="teacher-cards">
+        {teachers.map((t) => (
+          <div className="card teacher-card" key={t._id}>
+            {t.photoUrl
+              ? <img className="avatar avatar-img lg" src={t.photoUrl} alt="" />
+              : <div className="avatar lg">{(t.name || '?').charAt(0)}</div>}
+            <strong>{t.name}</strong>
+            {t.bio && <p className="teacher-bio">{t.bio}</p>}
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+// Public page, no login needed.
+export default function Teachers() {
+  const { user } = useAuth();
+  return (
     <div className="layout">
       <PageHeader title="المعلمون" />
       <main className="content">
-        <p className="muted">معلّمو أكاديمية القرآن</p>
-        {error && <div className="error">{error}</div>}
-        {loading && <Skeleton variant="list" rows={3} />}
-        {!loading && !error && teachers.length === 0 && <p className="muted">لا يوجد معلمون مضافون بعد.</p>}
-        <div className="teacher-cards">
-          {teachers.map((t) => (
-            <div className="card teacher-card" key={t._id}>
-              {t.photoUrl
-                ? <img className="avatar avatar-img lg" src={t.photoUrl} alt="" />
-                : <div className="avatar lg">{(t.name || '?').charAt(0)}</div>}
-              <strong>{t.name}</strong>
-              {t.bio && <p className="teacher-bio">{t.bio}</p>}
-            </div>
-          ))}
-        </div>
+        <TeachersList />
         <p className="muted small-note">
           {user ? <Link to="/home">رجوع للرئيسية</Link> : <Link to="/">رجوع للصفحة الرئيسية</Link>}
         </p>

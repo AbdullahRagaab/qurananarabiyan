@@ -28,6 +28,7 @@ const TAB_ICONS = {
   'تذكيرات': 'bell',
   'تقريري الشهري': 'doc',
   'طلبات التسجيل': 'pencil',
+  'المعلمون': 'people',
 };
 
 const BarIcon = ({ name }) => (
@@ -99,8 +100,12 @@ export default function BottomBar() {
   // guests: two Quran pages + two sections on the bar, everything else in المزيد
   const GUEST_BAR = ['/prayer', '/adhkar'];
   const barLinks = guest ? SECTION_LINKS.filter((l) => GUEST_BAR.includes(l.to)) : [];
-  // a guest has no teachers page: it is not in the sheet and has no route
-  const sheetLinks = SECTION_LINKS.filter((l) => !barLinks.includes(l) && !(guest && l.to === '/teachers'));
+  // A guest has no teachers page: it is not in the sheet and has no route. A role that has
+  // المعلمون as one of its own tabs (the admin) gets it from `rest` below, so it is not
+  // listed twice.
+  const teacherIsTab = !guest && allowed.some((a) => sameTab(a, 'المعلمون'));
+  const sheetLinks = SECTION_LINKS.filter((l) => !barLinks.includes(l)
+    && !(l.to === '/teachers' && (guest || teacherIsTab)));
   const onPage = loc.pathname === '/home';
   const isQuran = loc.pathname === '/mushaf' || loc.pathname.startsWith('/mushaf/');
   const isTafsir = loc.pathname === '/tafsir' || loc.pathname.startsWith('/tafsir/');

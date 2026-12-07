@@ -153,9 +153,6 @@ function Home() {
                 {label}
               </button>
             ))}
-            {/* A wide screen has no bottom bar, so the admin reaches المعلمون from here.
-                On a phone the المزيد sheet already carries it, so it is hidden there. */}
-            <Link to="/teachers" className="hd-tab hd-teacher-link">المعلمون</Link>
           </nav>
         </header>
       ) : (

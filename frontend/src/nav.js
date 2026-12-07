@@ -26,7 +26,7 @@ export function setTabLabels(labels, role = '') {
 // bottom bar builds "المزيد" from this list, not from whatever was registered last, so a
 // guest sees none of them and each role sees only its own.
 export const ROLE_TABS = {
-  admin: ['الرئيسية', 'الطلبات', 'كلمات السر', 'المدفوعات', 'المستخدمون', 'الحصص', 'تذكيرات', 'التقارير', 'الإشعارات', 'حسابي'],
+  admin: ['الرئيسية', 'الطلبات', 'كلمات السر', 'المدفوعات', 'المستخدمون', 'الحصص', 'تذكيرات', 'التقارير', 'الإشعارات', 'حسابي', 'المعلمون'],
   teacher: ['حصصي', 'الطلاب', 'تذكيرات', 'التقارير', 'الإشعارات', 'حسابي'],
   student: ['حصصي', 'الاشتراك', 'تقدمي', 'تقريري الشهري', 'الإشعارات', 'حسابي'],
 };
