@@ -1747,6 +1747,16 @@ body.qa-header-tabs .content .tabs { display: none; }
   .qa-header-admin .hd-main .who .btn.ghost.hd-exit { width: 44px; padding: 0; }
   .qa-header-admin .hd-exit-txt { display: none; }
   .qa-header-admin .hd-exit-ic { display: inline-flex; align-items: center; justify-content: center; }
+  /* Both icon buttons read as plain icons on a phone: no ring, no chip at rest. The press,
+     the hover and the keyboard ring still answer. */
+  .qa-header-admin .hd-main .who .btn.ghost.hd-exit,
+  .qa-header-admin .hd-main .theme-toggle.inline {
+    border: 0; border-radius: 12px; background: transparent; box-shadow: none;
+  }
+  .qa-header-admin .hd-main .who .btn.ghost.hd-exit:hover,
+  .qa-header-admin .hd-main .theme-toggle.inline:hover { background: rgba(255, 255, 255, .12); }
+  .qa-header-admin .hd-main .who .btn.ghost.hd-exit:active,
+  .qa-header-admin .hd-main .theme-toggle.inline:active { background: rgba(255, 255, 255, .22); }
 }
 
 
