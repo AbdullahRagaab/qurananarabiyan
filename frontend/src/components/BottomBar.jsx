@@ -4,8 +4,7 @@ import { useAuth } from '../store';
 import { openTab, useNavState } from '../nav';
 import { SECTION_LINKS, SectionIcon } from './Sections';
 import QaDate from './QaDate';
-import QaCalendar from './QaCalendar';
-import { setOverlay } from '../overlay';
+import { setOverlay, useBackClose } from '../overlay';
 
 // Mobile-only bottom bar, the same on every screen a signed-in user can reach: the two
 // Quran pages, the three tabs this role uses most, and "المزيد" for everything else.
@@ -47,7 +46,6 @@ export default function BottomBar() {
   const navigate = useNavigate();
   const { tab, labels } = useNavState();
   const [open, setOpen] = useState(false);
-  const [cal, setCal] = useState(false);
   const navRef = useRef(null);
 
   useEffect(() => {
@@ -79,7 +77,8 @@ export default function BottomBar() {
 
   // The page chrome (mushaf toolbar, player) steps aside while the sheet or the calendar is open.
   useEffect(() => { setOverlay('more-sheet', open); return () => setOverlay('more-sheet', false); }, [open]);
-  useEffect(() => { setOverlay('calendar-mobile', cal); return () => setOverlay('calendar-mobile', false); }, [cal]);
+  // Back closes the calendar first, then the sheet (each owns one history entry).
+  useBackClose(open, () => setOpen(false));
 
   const role = user?.role || 'student';
   const wanted = PINNED[role] || PINNED.student;
@@ -104,10 +103,10 @@ export default function BottomBar() {
 
   // The calendar entry: next to تسجيل الدخول for a guest, at the top of the sheet for a member.
   const calItem = (
-    <button type="button" className="sheet-item" onClick={() => { setOpen(false); setCal(true); }}>
+    <Link to="/calendar" className="sheet-item" onClick={() => setOpen(false)}>
       <BarIcon name="calendar" />
       <span>التقويم</span>
-    </button>
+    </Link>
   );
 
   return (
@@ -173,7 +172,6 @@ export default function BottomBar() {
           <span className="lbl">المزيد</span>
         </button>
       </nav>
-      {cal && <QaCalendar onClose={() => setCal(false)} />}
     </>
   );
 }

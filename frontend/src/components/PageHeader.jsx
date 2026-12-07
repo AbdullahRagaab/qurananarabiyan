@@ -1,15 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import ThemeToggle from '../ThemeToggle';
 import NavMenu from '../NavMenu';
-import QaCalendar from './QaCalendar';
 
 // One green header for every public page. Dark-mode toggle, centred title, الرئيسية: always the
 // same markup, so a page can never lose one of them. `extra` = optional wide-screen-only pills.
 // The bar is pinned on every screen (the phone used to scroll it away), so its real height is
 // published as --topbar-h for the strips that stick directly under it.
 export default function PageHeader({ title, extra = [] }) {
-  const [cal, setCal] = useState(false);
   const barRef = useRef(null);
 
   useEffect(() => {
@@ -37,13 +35,12 @@ export default function PageHeader({ title, extra = [] }) {
           {/* The app's own icon, the same file the favicon and the manifest use. */}
           <img className="brand-icon" src="/icon-192.png" alt="" width="26" height="26" />
         </div>
-        <NavMenu inline onCalendar={() => setCal(true)} />
+        <NavMenu inline />
         <div className="who">
           {extra.map((e) => <Link key={e.to} className="btn ghost wide-only" to={e.to}>{e.label}</Link>)}
           <Link className="btn ghost" to="/">الرئيسية</Link>
         </div>
       </header>
-      {cal && <QaCalendar onClose={() => setCal(false)} />}
     </>
   );
 }
