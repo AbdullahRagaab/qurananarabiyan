@@ -12,6 +12,8 @@ import Teacher from './pages/Teacher';
 import Admin from './pages/Admin';
 import Welcome from './pages/Welcome';
 import ThemeToggle from './ThemeToggle';
+import Logo from './components/Logo';
+import { ROLE_TABS, openTab, sameTab, useNavState } from './nav';
 import BottomBar from './components/BottomBar';
 import Loading from './components/Loading';
 import PlayerBar from './components/PlayerBar';
@@ -83,6 +85,12 @@ function OfflineStrip() {
 function Home() {
   const { user, loading, logout, authError, refresh } = useAuth();
   const navigate = useNavigate();
+  // The admin's tab row lives in the header, so the strip inside the screen is not drawn.
+  useEffect(() => {
+    const on = user?.role === 'admin';
+    document.body.classList.toggle('qa-header-tabs', on);
+    return () => document.body.classList.remove('qa-header-tabs');
+  }, [user?.role]);
   // A deep link straight to /home used to be thrown back to the welcome screen while the
   // session was still loading.
   if (loading) return <div className="center-screen"><Loading label="جارٍ تجهيز التطبيق..." /></div>;
@@ -100,32 +108,67 @@ function Home() {
   }
   if (!user) return <Navigate to={sessionExpired() ? '/login?expired=1' : '/'} replace />;
   const roleAr = { student: 'طالب', teacher: 'معلم', admin: 'إدارة' };
+  const { tab } = useNavState();
+  const accountButton = (
+    <button
+      className="who-btn"
+      title="ملفي"
+      onClick={() => window.dispatchEvent(new CustomEvent('qa:tab', { detail: 'حسابي' }))}
+    >
+      {user.photoUrl
+        ? <img className="avatar avatar-img sm" src={user.photoUrl} alt="" />
+        : <span className="avatar sm">{(user.name || '?').charAt(0)}</span>}
+      <span className="uname">{user.name}</span>
+    </button>
+  );
   return (
     <div className="layout">
-      <header className="topbar qa-home-header">
-        <div className="top-row">
-          <div className="brand-wrap"><ThemeToggle inline /><div className="brand">قرآناً عربياً</div></div>
-          <div className="who">
-            <button
-              className="who-btn"
-              title="ملفي"
-              onClick={() => window.dispatchEvent(new CustomEvent('qa:tab', { detail: 'حسابي' }))}
-            >
-              {user.photoUrl
-                ? <img className="avatar avatar-img sm" src={user.photoUrl} alt="" />
-                : <span className="avatar sm">{(user.name || '?').charAt(0)}</span>}
-              <span className="uname">{user.name}</span>
-            </button>
-            <button className="btn ghost small" onClick={() => { logout(); navigate('/'); }}>خروج</button>
+      {user.role === 'admin' ? (
+        /* One header block for the admin: from the right خروج، الوضع الليلي، الصورة والاسم،
+           وعلى الشمال شعار التطبيق واسمه، وصف التبويبات جوّه الهيدر نفسه على سطر تاني. */
+        <header className="topbar qa-home-header qa-header-admin">
+          <div className="hd-main">
+            <div className="who">
+              <button className="btn ghost small" onClick={() => { logout(); navigate('/'); }}>خروج</button>
+              <ThemeToggle inline />
+              {accountButton}
+            </div>
+            <div className="brand-wrap">
+              <span className="brand-mark"><Logo size={30} /></span>
+              <span className="brand">قرآناً عربياً</span>
+            </div>
           </div>
-        </div>
-        <nav className="top-nav">
-          <Link className="btn ghost" to="/mushaf">المصحف</Link>
-          <Link className="btn ghost" to="/tafsir">المصحف بالتفسير</Link>
-        </nav>
-      </header>
+          <nav className="hd-tabs" aria-label="تبويبات الإدارة">
+            {ROLE_TABS.admin.map((label) => (
+              <button
+                key={label}
+                type="button"
+                className={`hd-tab ${sameTab(tab, label) ? 'active' : ''}`}
+                aria-current={sameTab(tab, label) ? 'page' : undefined}
+                onClick={() => openTab(label)}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+        </header>
+      ) : (
+        <header className="topbar qa-home-header">
+          <div className="top-row">
+            <div className="brand-wrap"><ThemeToggle inline /><div className="brand">قرآناً عربياً</div></div>
+            <div className="who">
+              {accountButton}
+              <button className="btn ghost small" onClick={() => { logout(); navigate('/'); }}>خروج</button>
+            </div>
+          </div>
+          <nav className="top-nav">
+            <Link className="btn ghost" to="/mushaf">المصحف</Link>
+            <Link className="btn ghost" to="/tafsir">المصحف بالتفسير</Link>
+          </nav>
+        </header>
+      )}
       <main className="content">
-        <WirdCard />
+        {user.role !== 'admin' && <WirdCard />}
         {user.role === 'admin' ? <Admin /> : user.role === 'teacher' ? <Teacher /> : <Student />}
       </main>
     </div>
