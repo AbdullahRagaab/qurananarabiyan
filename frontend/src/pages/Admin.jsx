@@ -565,96 +565,183 @@ function Registrations({ onChange }) {
   );
 }
 
-function Stat({ label, value, tone }) {
+const SCOPES = [
+  { key: 'students', label: 'طلاب', tab: 'المستخدمون' },
+  { key: 'teachers', label: 'معلمون', tab: 'المعلمون' },
+  { key: 'pending', label: 'بانتظار الموافقة', tab: 'الطلبات' },
+  { key: 'unpaid', label: 'لم يدفعوا', tab: 'المدفوعات' },
+];
+
+const digitsOnly = (s) => String(s || '').replace(/[^\d]/g, '');
+
+function Chevron({ up }) {
   return (
-    <div className="stat" style={tone ? { borderColor: tone } : undefined}>
-      <b>{typeof value === 'number' ? arDigits(value) : value}</b>
-      <span>{label}</span>
+    <svg className={`dash-chev ${up ? 'up' : ''}`} viewBox="0 0 24 24" width="16" height="16"
+      fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M14 6l-6 6 6 6" />
+    </svg>
+  );
+}
+
+function PersonRow({ u, tag, warn }) {
+  const teacher = u.teacher && typeof u.teacher === 'object' ? u.teacher.name : '';
+  return (
+    <div className="dash-person">
+      <span className="dash-avatar" aria-hidden="true">{(u.name || '؟').trim().charAt(0)}</span>
+      <span className="dash-person-main">
+        <b>{u.name || '-'}</b>
+        <span className="dash-person-sub" dir="ltr">{u.phone || '-'}</span>
+      </span>
+      {tag ? <span className={`dash-tag ${warn ? 'warn' : ''}`}>{tag}</span> : teacher ? <span className="dash-tag">{teacher}</span> : null}
     </div>
   );
 }
 
 function Dashboard() {
   const [d, setD] = useState(null);
+  const [people, setPeople] = useState(null);
   const [error, setError] = useState('');
+  const [q, setQ] = useState('');
+  const [scope, setScope] = useState('');
+  const [openUnpaid, setOpenUnpaid] = useState(false);
+
   useEffect(() => {
     api('/api/dashboard').then(setD).catch((e) => setError(e.message));
+    api('/api/users').then((r) => setPeople(r.users || [])).catch(() => setPeople([]));
   }, []);
+
   if (error) return <div className="error">{error}</div>;
   if (!d) return <Skeleton variant="cards" rows={6} />;
+
   const fmt = (n) => Number(n || 0).toLocaleString('ar-EG');
+  const openTab = (label) => window.dispatchEvent(new CustomEvent('qa:tab', { detail: label }));
+
+  const all = people || [];
+  const approvedStudents = all.filter((u) => u.role === 'student' && u.approval !== 'pending' && u.approval !== 'rejected');
+  const teachers = all.filter((u) => u.role === 'teacher');
+  const pending = all.filter((u) => u.approval === 'pending');
+  const unpaid = d.money.unpaidList || [];
+
+  const term = q.trim();
+  const matches = (u) => {
+    if (!term) return true;
+    if (String(u.name || '').includes(term)) return true;
+    const t = digitsOnly(term);
+    return t.length >= 3 && digitsOnly(u.phone).includes(t);
+  };
+
+  const source = scope === 'teachers' ? teachers
+    : scope === 'pending' ? pending
+      : scope === 'unpaid' ? unpaid
+        : approvedStudents;
+  const found = source.filter(matches);
+  const shown = found.slice(0, 8);
+  const activeScope = SCOPES.find((s) => s.key === scope);
+  const anyNoTeacher = scope === 'students' && shown.some((u) => !u.teacher);
+
   return (
-    <div>
-      <h3>نظرة عامة - شهر {fmtMonth(d.month)}</h3>
-      <div className="stats">
-        <Stat label="طلبات تسجيل بانتظار الموافقة" value={d.requests.pending} tone={d.requests.pending ? '#d97706' : undefined} />
-        <Stat label="مدفوعات تحت المراجعة" value={d.money.pendingPayments} tone={d.money.pendingPayments ? '#d97706' : undefined} />
-        <Stat label="الطلاب (المفعّلون)" value={d.people.activeStudents} />
-        <Stat label="معلمين" value={d.people.teachers} />
-        <Stat label="طلاب بدون معلم" value={d.people.unassignedStudents} />
-      </div>
-      <div className="stats">
-        <Stat label="إيراد الشهر (مؤكد)" value={fmt(d.money.revenueThisMonth)} />
-        <Stat label="طلاب دفعوا هذا الشهر" value={d.money.paidStudents} />
-        <Stat label="طلاب لم يدفعوا بعد" value={d.money.unpaidStudents} />
-      </div>
-      <div className="stats">
-        <Stat label="حصص اليوم" value={d.classes.today} />
-        <Stat label="حصص قادمة" value={d.classes.scheduled} />
-        <Stat label="حصص تمت" value={d.classes.done} />
-        <Stat label="حصص ملغية" value={d.classes.cancelled} />
-      </div>
-
-      <h3>حصص الأسبوع القادم</h3>
-      {d.classes.upcoming.length === 0 && <p className="muted">لا توجد حصص في الأسبوع القادم.</p>}
-      <div className="list">
-        {d.classes.upcoming.map((s) => (
-          <div className="card row-card" key={s._id}>
-            <div className="row-main">
-              <strong>{s.title}</strong>
-              <span className="muted">{fmtDate(s.date)} - {fmtTime(s.time)} | المعلم: {s.teacher || '-'} | طلاب: {s.students}</span>
+    <div className="dash">
+      <div className="dash-finder">
+        <div className="dash-search">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+            strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.6-3.6" />
+          </svg>
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => { setQ(e.target.value); if (!scope) setScope('students'); }}
+            placeholder="ابحث باسم الطالب أو رقم هاتفه"
+            aria-label="بحث في الطلاب بالاسم أو الهاتف"
+          />
+        </div>
+        <div className="dash-chips">
+          {SCOPES.map((s) => (
+            <button
+              key={s.key}
+              type="button"
+              className={`dash-chip ${scope === s.key ? 'on' : ''}`}
+              aria-pressed={scope === s.key}
+              onClick={() => setScope(scope === s.key ? '' : s.key)}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+        {scope && (
+          <div className="dash-list">
+            <div className="dash-list-head">
+              <span>{found.length ? `${fmt(found.length)} نتيجة` : 'لا نتائج'}</span>
+              {scope === 'unpaid' && <span>من أصل {fmt(d.money.unpaidStudents)}</span>}
             </div>
-            <div className="row-side">{!s.hasMeet && <span className="badge cancelled">بدون رابط ميت</span>}</div>
+            {shown.map((u) => (
+              <PersonRow key={u._id} u={u}
+                tag={scope === 'pending' ? 'بانتظار الموافقة' : ''}
+                warn={scope === 'students' && !u.teacher} />
+            ))}
+            {anyNoTeacher && <div className="dash-note">«بدون معلم» يعني طالبًا لم يُسنَد إلى معلم بعد.</div>}
+            {found.length > shown.length && activeScope && (
+              <button type="button" className="dash-link" onClick={() => openTab(activeScope.tab)}>
+                بقية القائمة في «{activeScope.tab}»
+              </button>
+            )}
           </div>
-        ))}
+        )}
       </div>
 
-      <h3>طلبات تسجيل جديدة</h3>
-      {d.requests.latest.length === 0 && <p className="muted">لا توجد طلبات.</p>}
-      <div className="list">
-        {d.requests.latest.map((u) => (
-          <div className="card row-card" key={u._id}>
-            <div className="row-main">
-              <strong>{u.name}</strong>
-              <span className="muted">العمر {u.age || '-'} | {levelAr[u.quranLevel] || '-'} | {u.phone || '-'}</span>
-            </div>
-            <div className="row-side"><span className="badge scheduled">بانتظار الموافقة</span></div>
+      <section className="dash-group">
+        <h4 className="dash-title">يحتاج إجراءك</h4>
+        <button type="button" className="dash-row" onClick={() => openTab('الطلبات')}>
+          <span className="dash-row-text">طلبات تسجيل</span>
+          <span className={`dash-count ${d.requests.pending ? '' : 'zero'}`}>{fmt(d.requests.pending)}</span>
+          <Chevron />
+        </button>
+        <button type="button" className="dash-row" onClick={() => openTab('المدفوعات')}>
+          <span className="dash-row-text">مدفوعات تحت المراجعة</span>
+          <span className={`dash-count ${d.money.pendingPayments ? '' : 'zero'}`}>{fmt(d.money.pendingPayments)}</span>
+          <Chevron />
+        </button>
+        <button type="button" className="dash-row" onClick={() => setOpenUnpaid((v) => !v)} aria-expanded={openUnpaid}>
+          <span className="dash-row-text">طلاب لم يدفعوا هذا الشهر</span>
+          <span className={`dash-count ${d.money.unpaidStudents ? '' : 'zero'}`}>{fmt(d.money.unpaidStudents)}</span>
+          <Chevron up={openUnpaid} />
+        </button>
+        {openUnpaid && (
+          <div className="dash-list inset">
+            {unpaid.length === 0 && <div className="dash-note">الجميع دفعوا هذا الشهر.</div>}
+            {unpaid.map((u) => <PersonRow key={u._id} u={u} />)}
+            {d.money.unpaidStudents > unpaid.length && (
+              <button type="button" className="dash-link" onClick={() => openTab('المدفوعات')}>
+                بقية الطلاب في «المدفوعات»
+              </button>
+            )}
           </div>
-        ))}
+        )}
+        <button type="button" className="dash-row" onClick={() => openTab('الحصص')}>
+          <span className="dash-row-text">
+            حصص اليوم
+            <span className="dash-row-sub">إجمالًا: {fmt(d.classes.done)} منتهية · {fmt(d.classes.cancelled)} ملغية</span>
+          </span>
+          <span className={`dash-count ${d.classes.today ? '' : 'zero'}`}>{fmt(d.classes.today)}</span>
+          <Chevron />
+        </button>
+      </section>
+
+      <div className="dash-money">
+        <span className="dash-money-label">إيراد {fmtMonth(d.month)} (مؤكد)</span>
+        <b>{fmt(d.money.revenueThisMonth)}</b>
+        <span className="dash-money-sub">دفعوا هذا الشهر: {fmt(d.money.paidStudents)}</span>
       </div>
 
-      <h3>مدفوعات تحت المراجعة</h3>
-      {d.money.latestPending.length === 0 && <p className="muted">لا توجد مدفوعات بانتظار المراجعة.</p>}
-      <div className="list">
-        {d.money.latestPending.map((s) => (
-          <div className="card row-card" key={s._id}>
-            <div className="row-main">
-              <strong>{s.student?.name || '-'}</strong>
-              <span className="muted">شهر {fmtMonth(s.month)} | {fmt(s.amount)} | {s.method === 'instapay' ? 'إنستاباي' : 'فودافون كاش'}</span>
-            </div>
-            <div className="row-side"><span className="badge pending">بانتظار المراجعة</span></div>
-          </div>
-        ))}
-      </div>
-
-      <h3>طلاب لم يدفعوا هذا الشهر</h3>
-      {d.money.unpaidList.length === 0 && <p className="muted">الجميع دفعوا.</p>}
-      <div className="list">
-        {d.money.unpaidList.map((u) => (
-          <div className="card row-card" key={u._id}>
-            <div className="row-main"><strong>{u.name}</strong><span className="muted" dir="ltr">{u.phone || ''}</span></div>
-          </div>
-        ))}
+      <div className="dash-strip">
+        <span><b>{fmt(d.people.activeStudents)}</b> طلاب</span>
+        <span className="dash-dot" aria-hidden="true" />
+        <span><b>{fmt(d.people.teachers)}</b> معلمون</span>
+        <span className="dash-dot" aria-hidden="true" />
+        <span><b>{fmt(d.people.unassignedStudents)}</b> بدون معلم</span>
+        <span className="dash-dot" aria-hidden="true" />
+        <span><b>{fmt(d.classes.scheduled)}</b> حصص قادمة</span>
       </div>
     </div>
   );
