@@ -127,6 +127,65 @@ function Home() {
 export default function App() {
   const { loading, user } = useAuth();
   const loc = useLocation();
+
+  // Desktop app shell: on a wide screen the window itself does not scroll on any screen
+  // built on .layout. The header and the bar are the frame, and one content container
+  // owns the scroll, so the scrollbar cannot change shape from one tab to the next.
+  useEffect(() => {
+    const shell = !!document.querySelector('.layout');
+    document.body.classList.toggle('qa-shell', shell);
+    // The scrolling region has to be reachable from the keyboard on a wide screen: the
+    // window no longer scrolls, so PageDown and the arrows need something to move. The
+    // phone keeps the document as its scroller and needs none of this.
+    const wide = window.matchMedia('(min-width: 768px)').matches;
+    document.querySelectorAll('.content').forEach((el) => {
+      if (shell && wide) el.setAttribute('tabindex', '0');
+      else el.removeAttribute('tabindex');
+    });
+  }, [loc.pathname, loading, user]);
+
+  // A screen always opens at the top of its own scroll container, never at the offset the
+  // previous tab left behind, and a tab switch inside /home does the same.
+  useEffect(() => {
+    const toTop = () => {
+      document.querySelectorAll('.content').forEach((el) => { el.scrollTop = 0; });
+      window.scrollTo(0, 0);
+    };
+    toTop();
+    // Put the cursor in the scrolling region itself, so PageDown, the arrows and the
+    // space bar move the content on the first press instead of hitting a window that
+    // no longer scrolls. Nothing is taken from a field the user is already in.
+    const el = document.querySelector('.content');
+    const idle = !document.activeElement || document.activeElement === document.body || document.activeElement === document.documentElement;
+    const wide = window.matchMedia('(min-width: 768px)').matches;
+    if (el && idle && wide && document.body.classList.contains('qa-shell')) el.focus({ preventScroll: true });
+    window.addEventListener('qa:tab', toTop);
+    return () => window.removeEventListener('qa:tab', toTop);
+  }, [loc.pathname]);
+
+  // The window no longer scrolls, so a scroll key pressed while nothing inside the page has
+  // focus (the usual state right after the daily-dua popup closes) is handed to the content
+  // region by hand. Keys pressed inside a field or on a button keep their own meaning.
+  useEffect(() => {
+    if (!document.body.classList.contains('qa-shell')) return undefined;
+    if (!window.matchMedia('(min-width: 768px)').matches) return undefined;
+    const STEPS = { PageDown: 0.9, PageUp: -0.9, ' ': 0.9, ArrowDown: 60, ArrowUp: -60 };
+    const onKey = (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const t = e.target;
+      if (t !== document.body && t !== document.documentElement) return;
+      const el = document.querySelector('.content');
+      if (!el || el.scrollHeight <= el.clientHeight) return;
+      if (e.key === 'Home' || e.key === 'End') el.scrollTop = e.key === 'Home' ? 0 : el.scrollHeight;
+      else if (e.key in STEPS) {
+        const step = STEPS[e.key];
+        el.scrollTop += Math.abs(step) < 1 ? step * el.clientHeight : step;
+      } else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [loc.pathname, loading, user]);
   if (loading) return <div className="center-screen"><Loading label="جارٍ تجهيز التطبيق..." /></div>;
   // A temporary password from the admin has to be replaced before anything else opens.
   if (user && user.mustChangePassword) return <MustChangePassword />;
