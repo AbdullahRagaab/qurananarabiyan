@@ -127,20 +127,32 @@ function OfflineButton() {
   }
   const pct = Math.min(100, Math.round((bytes / TOTAL_BYTES) * 100));
   return (
-    <div className="info-note offline-box">
-      <div>المصحف كاملًا بدون إنترنت: اضغط زر التحميل مرة واحدة، وستظهر علامة "تم" عند اكتمال التحميل.</div>
+    <div className={'info-note offline-box is-' + state}>
+      {state === 'checking' && <div className="offline-line">جارٍ التحقق من نسخة المصحف على جهازك...</div>}
+      {state === 'idle' && (
+        <>
+          <div className="offline-line">المصحف كاملًا بدون إنترنت: تحميل واحد ويكفي.</div>
+          <button className="btn linkish offline-act" onClick={go}>تحميل المصحف</button>
+        </>
+      )}
       {state === 'busy' && (
-        <div>
+        <div className="offline-line">
+          <div>تنزيل المصحف {pct}% ({mb(Math.min(bytes, TOTAL_BYTES))} / {mb(TOTAL_BYTES)} ميجا)</div>
           <div className="progress"><div className="progress-bar" style={{ width: pct + '%' }} /></div>
-          <div className="muted">تنزيل {pct}% ({mb(Math.min(bytes, TOTAL_BYTES))} / {mb(TOTAL_BYTES)} ميجا)</div>
         </div>
       )}
       {state === 'done' && (
-        <div className="offline-done">✔ تم: المصحف كامل ({arNum(info.surahs)} سورة، {arNum(info.ayas)} آية) محفوظ على جهازك ويعمل بدون إنترنت.</div>
+        <>
+          <div className="offline-done">✔ المصحف كامل ({arNum(info.surahs)} سورة، {arNum(info.ayas)} آية) محفوظ على جهازك ويعمل بدون إنترنت</div>
+          <button className="btn linkish offline-act" onClick={go}>إعادة التحميل</button>
+        </>
       )}
-      {state === 'fail' && <div className="error">فشل التحميل أو لم يتم الحفظ. تأكد من اتصالك بالإنترنت، ثم حدّث الصفحة وحاول مرة أخرى.</div>}
-      {(state === 'idle' || state === 'fail') && <button className="btn small primary" onClick={go}>تحميل المصحف كامل للأوفلاين</button>}
-      {state === 'done' && <button className="btn small" onClick={go}>إعادة التحميل</button>}
+      {state === 'fail' && (
+        <>
+          <div className="error">فشل التحميل أو لم يتم الحفظ. تأكد من اتصالك بالإنترنت، ثم حدّث الصفحة وحاول مرة أخرى.</div>
+          <button className="btn linkish offline-act" onClick={go}>إعادة المحاولة</button>
+        </>
+      )}
     </div>
   );
 }
