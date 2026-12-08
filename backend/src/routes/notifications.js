@@ -108,8 +108,9 @@ router.get('/log', authRequired, requireRole('admin'), async (req, res) => {
   }
 });
 
-// Sends a real test push notification to the signed-in user.
-router.post('/test', authRequired, async (req, res) => {
+// Sends a real test push notification to the signed-in user (admin only: it is a probe, not
+// something a student needs).
+router.post('/test', authRequired, requireRole('admin'), async (req, res) => {
   const result = await notifyUser(req.user, {
     title: 'اختبار إشعارات قرآناً عربياً',
     body: `إشعار تجريبي إلى ${req.user.name}. إذا وصلك هذا الإشعار فالإشعارات تعمل.`,
