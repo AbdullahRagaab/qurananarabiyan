@@ -362,77 +362,79 @@ function Users() {
             <div className="user-cards">
               {shown.map((u) => (
                 <div className="card user-card" key={u._id}>
-                  <div className="user-head">
-                    {u.photoUrl
-                      ? <img className="avatar avatar-img" src={u.photoUrl} alt="" />
-                      : <div className={`avatar av-${u.role}`}>{((u.name || '?').replace(/[^\p{L}\p{N}]/gu, '').charAt(0) || '?')}</div>}
-                    <div className="user-id">
-                      <strong>{u.name}</strong>
-                      <span className="badge role">{roleAr[u.role]}</span>
+                  <div className="user-card-body">
+                    <div className="user-head">
+                      {u.photoUrl
+                        ? <img className="avatar avatar-img" src={u.photoUrl} alt="" />
+                        : <div className={`avatar av-${u.role}`}>{((u.name || '?').replace(/[^\p{L}\p{N}]/gu, '').charAt(0) || '?')}</div>}
+                      <div className="user-id">
+                        <strong>{u.name}</strong>
+                        <span className="badge role">{roleAr[u.role]}</span>
+                      </div>
                     </div>
-                  </div>
-                  <div className="user-info muted" dir="ltr">{u.email}</div>
-                  {u.phone && <div className="user-info muted" dir="ltr">{u.phone}</div>}
-                  <div className="user-badges">
-                    {!u.active && <span className="badge cancelled">موقوف</span>}
-                    {u.approval === 'pending' && <span className="badge scheduled">بانتظار الموافقة</span>}
-                    {u.approval === 'rejected' && <span className="badge cancelled">مرفوض</span>}
-                    {u.active && u.approval !== 'pending' && u.approval !== 'rejected' && <span className="badge done">نشط</span>}
-                  </div>
-                  {u.role === 'teacher' && u.bio && <div className="user-bio">{u.bio}</div>}
-                  {u.role === 'teacher' && profileEdit === u._id && (
-                    <div className="bio-editor">
-                      <textarea
-                        rows={3}
-                        maxLength={400}
-                        placeholder="نبذة مختصرة عن المعلم"
-                        value={bioDraft}
-                        onChange={(e) => setBioDraft(e.target.value)}
-                      />
-                      <label className="btn small" style={{ cursor: 'pointer' }}>
-                        تغيير الصورة
-                        <input
-                          type="file"
-                          accept="image/*"
-                          style={{ display: 'none' }}
-                          onChange={(e) => {
-                            const f = e.target.files?.[0];
-                            e.target.value = '';
-                            if (f) setCropUser({ user: u, file: f });
-                          }}
+                    <div className="user-info muted" dir="ltr">{u.email}</div>
+                    {u.phone && <div className="user-info muted" dir="ltr">{u.phone}</div>}
+                    <div className="user-badges">
+                      {!u.active && <span className="badge cancelled">موقوف</span>}
+                      {u.approval === 'pending' && <span className="badge scheduled">بانتظار الموافقة</span>}
+                      {u.approval === 'rejected' && <span className="badge cancelled">مرفوض</span>}
+                      {u.active && u.approval !== 'pending' && u.approval !== 'rejected' && <span className="badge done">نشط</span>}
+                    </div>
+                    {u.role === 'teacher' && u.bio && <div className="user-bio">{u.bio}</div>}
+                    {u.role === 'teacher' && profileEdit === u._id && (
+                      <div className="bio-editor">
+                        <textarea
+                          rows={3}
+                          maxLength={400}
+                          placeholder="نبذة مختصرة عن المعلم"
+                          value={bioDraft}
+                          onChange={(e) => setBioDraft(e.target.value)}
                         />
-                      </label>
-                      <div className="btn-row">
-                        <button className="btn small primary" disabled={pBusy} onClick={() => saveBio(u)}>{pBusy ? '...' : 'حفظ النبذة'}</button>
-                        {u.photoUrl && <button className="btn small" onClick={() => clearPhoto(u)}>حذف الصورة</button>}
-                        <button className="btn small" onClick={() => setProfileEdit(null)}>إلغاء</button>
+                        <label className="btn small" style={{ cursor: 'pointer' }}>
+                          تغيير الصورة
+                          <input
+                            type="file"
+                            accept="image/*"
+                            style={{ display: 'none' }}
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              e.target.value = '';
+                              if (f) setCropUser({ user: u, file: f });
+                            }}
+                          />
+                        </label>
+                        <div className="btn-row">
+                          <button className="btn small primary" disabled={pBusy} onClick={() => saveBio(u)}>{pBusy ? '...' : 'حفظ النبذة'}</button>
+                          {u.photoUrl && <button className="btn small" onClick={() => clearPhoto(u)}>حذف الصورة</button>}
+                          <button className="btn small" onClick={() => setProfileEdit(null)}>إلغاء</button>
+                        </div>
                       </div>
-                    </div>
-                  )}
-                  {idEdit === u._id && (
-                    <div className="bio-editor">
-                      <label>الاسم
-                        <input value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} />
-                      </label>
-                      <label>الهاتف
-                        <input value={phoneDraft} onChange={(e) => setPhoneDraft(e.target.value)} dir="ltr" inputMode="tel" placeholder="01xxxxxxxxx" />
-                      </label>
-                      <div className="btn-row">
-                        <button className="btn small primary" onClick={() => saveIdentity(u)}>حفظ</button>
-                        <button className="btn small" onClick={() => setIdEdit(null)}>إلغاء</button>
+                    )}
+                    {idEdit === u._id && (
+                      <div className="bio-editor">
+                        <label>الاسم
+                          <input value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} />
+                        </label>
+                        <label>الهاتف
+                          <input value={phoneDraft} onChange={(e) => setPhoneDraft(e.target.value)} dir="ltr" inputMode="tel" placeholder="01xxxxxxxxx" />
+                        </label>
+                        <div className="btn-row">
+                          <button className="btn small primary" onClick={() => saveIdentity(u)}>حفظ</button>
+                          <button className="btn small" onClick={() => setIdEdit(null)}>إلغاء</button>
+                        </div>
                       </div>
-                    </div>
-                  )}
-                  {u.role === 'student' && (
-                    <label className="inline">المعلم:
-                      <select value={u.teacher?._id || u.teacher || ''} onChange={(e) => assignTeacher(u, e.target.value)}>
-                        <option value="">بدون</option>
-                        {teachers.map((t) => <option key={t._id} value={t._id}>{t.name}</option>)}
-                      </select>
-                    </label>
-                  )}
+                    )}
+                    {u.role === 'student' && (
+                      <label className="inline">المعلم:
+                        <select value={u.teacher?._id || u.teacher || ''} onChange={(e) => assignTeacher(u, e.target.value)}>
+                          <option value="">بدون</option>
+                          {teachers.map((t) => <option key={t._id} value={t._id}>{t.name}</option>)}
+                        </select>
+                      </label>
+                    )}
+                  </div>
                   {u.role !== 'admin' && (
-                    <div className="btn-row">
+                    <div className="btn-row user-card-actions">
                       {u.role === 'teacher' && (
                         <button
                           className="btn small"

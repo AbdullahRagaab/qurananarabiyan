@@ -330,7 +330,26 @@ th { color: var(--muted); font-weight: 500; }
 
 .review-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
 @media (max-width: 640px) { .review-grid { grid-template-columns: 1fr; } }
-.review-shot img { width: 100%; border-radius: 10px; border: 1px solid var(--border); display: block; margin-bottom: 8px; }
+.review-shot { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+/* The receipt keeps its space before the image exists: a fixed frame in the middle of the
+   column, so the modal never grows and nothing jumps when the picture finally arrives. */
+.review-shot-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  max-height: 420px;
+  box-sizing: border-box;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.review-shot-box img { width: 100%; height: 100%; object-fit: contain; border-radius: 8px; display: block; cursor: zoom-in; }
+.review-shot-wait { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: 14px; }
 .review-facts { display: flex; flex-direction: column; gap: 6px; }
 .fact { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dashed var(--border); padding-bottom: 5px; font-size: 14px; }
 .fact span { color: var(--muted); }
@@ -410,7 +429,24 @@ table { display: block; overflow-x: auto; max-width: 100%; }
 .filter-bar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .user-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
-.user-card { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+/* Every card is a column: whatever the content above is, the button group is a footer that
+   sits at the bottom inside the border, so the buttons land at the same height across a row. */
+.user-card { display: flex; flex-direction: column; gap: 8px; margin: 0; min-width: 0; }
+.user-card-body { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-width: 0; }
+.user-card-actions {
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: 10px;
+}
+/* A field inside a card never leaves the card: full width of the column, the border counted
+   inside that width, and no intrinsic minimum wider than the card. */
+.user-card .bio-editor { align-items: stretch; }
+.user-card .bio-editor label { width: 100%; min-width: 0; margin: 0; }
+.user-card .bio-editor input,
+.user-card .bio-editor select,
+.user-card .bio-editor textarea { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+.user-card .bio-editor .btn-row { flex-wrap: wrap; min-width: 0; }
 .user-head { display: flex; align-items: center; gap: 10px; }
 .user-id { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .user-id strong { overflow-wrap: anywhere; }
