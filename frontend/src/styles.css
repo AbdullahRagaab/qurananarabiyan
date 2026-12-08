@@ -2046,3 +2046,19 @@ body.qa-header-tabs .content .tabs { display: none; }
   .topbar:not(.qa-home-header) .who .btn.ghost.hd-exit:active::before,
   .topbar:not(.qa-home-header) .theme-toggle.inline:active::before { background: rgba(255, 255, 255, .22); }
 }
+
+/* ---------- qibla: a fixed marker on the dial, and a green dial when the phone faces it ---------- */
+.compass { transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease; }
+.qibla-marker .qm-disc { fill: var(--gold); stroke: var(--card); stroke-width: 2; }
+.qibla-marker .qm-kaaba { fill: #1c1917; }
+.qibla-marker .qm-band { fill: var(--gold); }
+.compass.aligned { border-color: #16a34a; background: #e8f7ee; box-shadow: 0 0 0 4px rgba(22, 163, 74, .28); }
+[data-theme='dark'] .compass.aligned { background: #0f2a1a; border-color: #4ade80; box-shadow: 0 0 0 4px rgba(74, 222, 128, .3); }
+.compass.aligned .compass-needle::before { border-bottom-color: #16a34a; }
+[data-theme='dark'] .compass.aligned .compass-needle::before { border-bottom-color: #4ade80; }
+.compass.aligned .qibla-marker .qm-disc { fill: #16a34a; }
+[data-theme='dark'] .compass.aligned .qibla-marker .qm-disc { fill: #4ade80; }
+.qibla-aligned { margin: 0; font-weight: 700; color: #15803d; }
+[data-theme='dark'] .qibla-aligned { color: #86efac; }
+.compass.aligned .compass-label { background: #e8f7ee; }
+[data-theme='dark'] .compass.aligned .compass-label { background: #0f2a1a; }

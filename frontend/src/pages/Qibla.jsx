@@ -1,5 +1,5 @@
 import PageHeader from '../components/PageHeader';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ThemeToggle from '../ThemeToggle';
 import NavMenu from '../NavMenu';
@@ -21,6 +21,15 @@ const TICKS = Array.from({ length: 72 }, (_, i) => {
 const NUMBERS = Array.from({ length: 12 }, (_, i) => i * 30)
   .filter((deg) => deg % 90 !== 0)
   .map((deg) => ({ deg, x: CX + 100 * Math.sin(rad(deg)), y: CY - 100 * Math.cos(rad(deg)) }));
+
+// Within this many degrees of the qibla the compass counts as aligned. It lets go a little
+// later than it catches, so a hand that wobbles on the edge does not flicker the colour.
+const ALIGN_ON = 4;
+const ALIGN_OFF = 7;
+const angDiff = (a, b) => {
+  const d = Math.abs(a - b) % 360;
+  return d > 180 ? 360 - d : d;
+};
 
 export default function Qibla() {
   const [place, setPlace] = useState(loadPlace);
@@ -83,7 +92,24 @@ export default function Qibla() {
     );
   }
 
-  const rot = heading === null ? bearing : (bearing - heading + 360) % 360;
+  // The dial is fixed with north up. The gold marker sits at the qibla bearing; the needle is
+  // the phone's own heading, so turning the phone walks the needle onto the marker. Without a
+  // compass reading the needle rests on the marker and nothing counts as aligned.
+  const rot = heading === null ? bearing : heading;
+  const [aligned, setAligned] = useState(false);
+  const wasAligned = useRef(false);
+  useEffect(() => {
+    if (heading === null) { wasAligned.current = false; setAligned(false); return; }
+    const d = angDiff(heading, bearing);
+    const next = wasAligned.current ? d <= ALIGN_OFF : d <= ALIGN_ON;
+    if (next && !wasAligned.current) {
+      try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) { /* no haptics here */ }
+    }
+    wasAligned.current = next;
+    setAligned(next);
+  }, [heading, bearing]);
+  const mx = CX + 128 * Math.sin(rad(bearing));
+  const my = CY - 128 * Math.cos(rad(bearing));
   const needPermission = typeof window !== 'undefined'
     && window.DeviceOrientationEvent
     && typeof window.DeviceOrientationEvent.requestPermission === 'function';
@@ -105,11 +131,16 @@ export default function Qibla() {
           {geo === 'fail' && <p className="error">لم نتمكن من قراءة موقعك. اختر المدينة، والاتجاه يُحسب بنفس الدقة.</p>}
 
           <div className="qibla-wrap">
-            <div className="compass">
+            <div className={aligned ? 'compass aligned' : 'compass'}>
               <svg className="compass-ring" viewBox="0 0 300 300" aria-hidden="true">
                 {TICKS.map((t) => (
                   <line key={t.deg} x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} className={t.major ? 'tick major' : 'tick'} />
                 ))}
+                <g className="qibla-marker" transform={`translate(${mx.toFixed(1)} ${my.toFixed(1)})`}>
+                  <circle r="13" className="qm-disc" />
+                  <rect x="-6" y="-6" width="12" height="12" rx="1.5" className="qm-kaaba" />
+                  <rect x="-6" y="-2.6" width="12" height="2.2" className="qm-band" />
+                </g>
                 {NUMBERS.map((n) => (
                   <text key={n.deg} x={n.x} y={n.y} className="ring-num" textAnchor="middle" dominantBaseline="central">
                     {arNum(n.deg)}
@@ -126,6 +157,7 @@ export default function Qibla() {
             {sensor === 'on' && heading !== null && (
               <p className="compass-heading">اتجاه هاتفك الآن: <strong>{arNum(Math.round(heading))}°</strong></p>
             )}
+            {aligned && <p className="qibla-aligned" role="status">أنت في اتجاه القبلة</p>}
             <p className="qibla-deg">
               اتجاه القبلة من {place.name}: <strong>{arNum(Math.round(bearing))}°</strong> من الشمال
             </p>
