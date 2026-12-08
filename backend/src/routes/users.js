@@ -2,7 +2,7 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import User from '../models/User.js';
 import { authRequired, requireRole } from '../middleware/auth.js';
-import { photoUrlOf, absolutePhotoUrl } from '../services/photos.js';
+import { photoUrlOf, absolutePhotoUrl, photoSignatureValid } from '../services/photos.js';
 import { readImage } from '../services/image.js';
 import { uploadPhoto, cloudinaryConfigured } from '../services/cloudinary.js';
 import Session from '../models/Session.js';
@@ -18,8 +18,15 @@ import Subscription from '../models/Subscription.js';
 const router = Router();
 
 // A photo is served as its own cached image, so no list has to carry the bytes.
-// Teacher photos are public (the academy page shows them); student photos do not exist.
-router.get('/:id/photo', async (req, res) => {
+// It is not open any more: the request must come from a signed-in user, or carry the
+// signature the API minted for this exact photo (?s=), which is what <img src> on the
+// academy page can send. Only teacher and admin photos exist; students have none.
+function photoGate(req, res, next) {
+  if (photoSignatureValid(req.params.id, req.query.v, req.query.s)) return next();
+  return authRequired(req, res, next);
+}
+
+router.get('/:id/photo', photoGate, async (req, res) => {
   try {
     const u = await User.findById(req.params.id).select('photo role');
     if (!u || !u.photo) return res.status(404).end();
