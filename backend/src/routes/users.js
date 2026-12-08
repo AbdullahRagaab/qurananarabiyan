@@ -3,6 +3,8 @@ import bcrypt from 'bcryptjs';
 import User from '../models/User.js';
 import { authRequired, requireRole } from '../middleware/auth.js';
 import { photoUrlOf, absolutePhotoUrl, photoSignatureValid } from '../services/photos.js';
+import { notifyUser } from '../services/notify.js';
+import { applyTempPassword } from '../services/tempPassword.js';
 import { readImage } from '../services/image.js';
 import { uploadPhoto, cloudinaryConfigured } from '../services/cloudinary.js';
 import Session from '../models/Session.js';
@@ -189,6 +191,31 @@ router.patch('/:id', requireRole('admin'), async (req, res) => {
 
 // Deleting an account takes everything that only existed for it, and leaves nothing
 // pointing at a user that is gone.
+// The admin hands out a temporary password without waiting for a request: the person
+// called because they cannot get in. Same rules as an approved request: stored as a
+// hash, one sign-in, must be changed at once, every old session dies.
+router.post('/:id/temp-password', requireRole('admin'), async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id);
+    if (!user) return res.status(404).json({ message: 'المستخدم غير موجود' });
+    if (user.role === 'admin' && String(user._id) !== String(req.user._id)) {
+      return res.status(400).json({ message: 'لا يمكن إصدار كلمة مرور لحساب إدارة آخر' });
+    }
+    const tempPassword = await applyTempPassword(user);
+    await user.save();
+    notifyUser(user, {
+      title: 'كلمة مرور مؤقتة',
+      body: 'الإدارة أصدرت لك كلمة مرور مؤقتة، وخدها من الإدارة. غيّرها أول ما تدخل.',
+      url: '/',
+      tag: 'temp-password',
+    }).catch(() => {});
+    res.json({ tempPassword, name: user.name, email: user.email || '', phone: user.phone || '' });
+  } catch (e) {
+    console.error('[users] temp password failed:', e.message);
+    res.status(500).json({ message: 'حدث خطأ' });
+  }
+});
+
 router.delete('/:id', requireRole('admin'), async (req, res) => {
   try {
     const user = await User.findById(req.params.id);

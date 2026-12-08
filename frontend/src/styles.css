@@ -2133,3 +2133,6 @@ body.qa-header-tabs .content .tabs { display: none; }
 /* Payments: search and month chips sit above the list, one row each. */
 .pay-filter { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 10px; }
 .pay-search { max-width: 320px; }
+
+/* The temporary password, big enough to read off the screen and type. */
+.temp-pass { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 22px; letter-spacing: 1px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; text-align: center; user-select: all; }

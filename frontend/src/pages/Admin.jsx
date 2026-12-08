@@ -193,6 +193,7 @@ function Users() {
   const [idEdit, setIdEdit] = useState(null); // user id whose name/phone is open
   const [nameDraft, setNameDraft] = useState('');
   const [phoneDraft, setPhoneDraft] = useState('');
+  const [tempPass, setTempPass] = useState(null); // shown once, never stored on the screen
   const [histUser, setHistUser] = useState(null);
   const [hist, setHist] = useState([]);
   const [histBusy, setHistBusy] = useState(false);
@@ -296,6 +297,21 @@ function Users() {
     setError('');
     try {
       await api(`/api/users/${u._id}`, { method: 'PATCH', body: { photo: '' } });
+      load();
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
+  // A temporary password without a waiting request: the person called and cannot get in.
+  // Shown once here, then only a hash is kept.
+  async function issueTempPassword(u) {
+    if (!window.confirm(`إصدار كلمة مرور مؤقتة لـ ${u.name}؟ كل جلساته الحالية هتتوقف، وهيتطلب تغييرها أول دخول.`)) return;
+    setError('');
+    setMsg('');
+    try {
+      const d = await api(`/api/users/${u._id}/temp-password`, { method: 'POST' });
+      setTempPass({ name: d.name || u.name, tempPassword: d.tempPassword, phone: d.phone || '' });
       load();
     } catch (e) {
       setError(e.message);
@@ -509,6 +525,7 @@ function Users() {
                       >
                         الاسم والهاتف
                       </button>
+                      <button className="btn small" onClick={() => issueTempPassword(u)}>كلمة مرور مؤقتة</button>
                       {u.role === 'student' && (
                         <button className="btn small" onClick={() => openHistory(u)}>سجل الحضور</button>
                       )}
