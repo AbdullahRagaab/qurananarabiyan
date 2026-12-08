@@ -153,7 +153,7 @@ function Home() {
               {accountButton}
             </div>
             <div className="brand-wrap">
-              <span className="brand-mark"><Logo size={30} /></span>
+              <span className="brand-mark"><Logo size={44} /></span>
               <span className="brand">قرآناً عربياً</span>
             </div>
           </div>
@@ -197,7 +197,12 @@ function Home() {
               <ThemeToggle inline />
               {accountButton}
             </div>
-            <div className="brand-wrap"><div className="brand">قرآناً عربياً</div></div>
+            <div className="brand-wrap">
+              {/* The teacher's bar carries the app mark, the same one and the same size as the
+                  public header. A student's bar keeps the wordmark alone. */}
+              {user.role === 'teacher' && <span className="brand-mark"><Logo size={44} /></span>}
+              <div className="brand">قرآناً عربياً</div>
+            </div>
           </div>
           <nav className="top-nav">
             <Link className="btn ghost" to="/mushaf">المصحف</Link>

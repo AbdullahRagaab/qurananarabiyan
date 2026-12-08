@@ -1703,8 +1703,11 @@ body.qa-overlay-open .mushaf-toast {
 }
 .qa-header-admin .hd-main .brand { order: 2; margin-inline-start: 0; font-size: 18px; }
 .qa-header-admin .brand-mark { display: flex; flex: none; }
+/* The mark is the same size as the one on the public header (.brand-icon): 44px on a wide
+   screen, 40px on a phone, with the same corner. It used to be 30/28 here, so the admin
+   header looked like it had a smaller logo than the visitor one. */
 .qa-header-admin .brand-mark .welcome-logo {
-  width: 30px; height: 30px; border-radius: 9px; box-shadow: none; align-self: center;
+  width: 44px; height: 44px; border-radius: 12px; box-shadow: none; align-self: center;
 }
 .qa-header-admin .who .btn { white-space: nowrap; }
 .qa-header-admin .hd-tabs {
@@ -1734,7 +1737,7 @@ body.qa-header-tabs .content .tabs { display: none; }
   .qa-header-admin { padding: 8px 10px 0; }
   .qa-header-admin .hd-main { gap: 6px 10px; }
   .qa-header-admin .hd-main .brand { font-size: 16px; }
-  .qa-header-admin .brand-mark .welcome-logo { width: 28px; height: 28px; border-radius: 8px; }
+  .qa-header-admin .brand-mark .welcome-logo { width: 40px; height: 40px; border-radius: 10px; }
   .qa-header-admin .uname { max-width: 92px; font-size: 12px; }
   .qa-header-admin .hd-tab { font-size: 12.5px; padding: 9px 8px; min-height: 42px; }
 }
@@ -1755,6 +1758,16 @@ body.qa-header-tabs .content .tabs { display: none; }
     justify-content: center; overflow: visible;
   }
   .qa-header-admin .hd-main .brand-wrap { order: 3; }
+}
+
+/* Teacher header: the same app mark as the public header, so a teacher's screen carries the
+   icon the visitor pages do. Students keep the wordmark-only bar. */
+.topbar.qa-home-header:not(.qa-header-admin) .brand-mark { display: flex; flex: none; }
+.topbar.qa-home-header:not(.qa-header-admin) .brand-mark .welcome-logo {
+  width: 44px; height: 44px; border-radius: 12px; box-shadow: none; align-self: center;
+}
+@media (max-width: 767px) {
+  .topbar.qa-home-header:not(.qa-header-admin) .brand-mark .welcome-logo { width: 40px; height: 40px; border-radius: 10px; }
 }
 
 /* Admin header: خروج and the theme control are the same 44px pill, so neither looks
