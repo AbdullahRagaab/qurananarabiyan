@@ -645,6 +645,7 @@ function PersonRow({ u, tag, warn, sub, onOpen }) {
 // takes the admin to another tab, so there is always a way back.
 function ActionRow({ id, label, sub, count, open, onToggle, children }) {
   const isOpen = open === id;
+  const n = Number(count) || 0;
   return (
     <div className="dash-item">
       <button type="button" className="dash-row" aria-expanded={isOpen} onClick={() => onToggle(id)}>
@@ -652,7 +653,7 @@ function ActionRow({ id, label, sub, count, open, onToggle, children }) {
           {label}
           {sub ? <span className="dash-row-sub">{sub}</span> : null}
         </span>
-        <span className={`dash-count ${Number(count) ? 'on' : 'zero'}`}>{count}</span>
+        <span className={`dash-count ${n ? 'on' : 'zero'}`}>{n.toLocaleString('ar-EG')}</span>
         <Chevron up={isOpen} />
       </button>
       {isOpen ? <div className="dash-panel">{children}</div> : null}
@@ -807,14 +808,14 @@ function Dashboard() {
       <section className="dash-group">
         <h4 className="dash-title">يحتاج إجراءك</h4>
 
-        <ActionRow id="requests" label="طلبات تسجيل" count={fmt(d.requests.pending)} open={open} onToggle={toggle}>
+        <ActionRow id="requests" label="طلبات تسجيل" count={d.requests.pending} open={open} onToggle={toggle}>
           {pending.length === 0 && <div className="dash-note">لا توجد طلبات بانتظار الموافقة.</div>}
           {pending.slice(0, 8).map((u) => <PersonRow key={u._id} u={u} tag="بانتظار الموافقة" onOpen={openStudent} />)}
           {pending.length > 8 && <div className="dash-note">يُعرض أول ٨ من {fmt(pending.length)}.</div>}
           <PanelFoot tab="الطلبات" onClose={() => setOpen('')} />
         </ActionRow>
 
-        <ActionRow id="payments" label="مدفوعات تحت المراجعة" count={fmt(d.money.pendingPayments)} open={open} onToggle={toggle}>
+        <ActionRow id="payments" label="مدفوعات تحت المراجعة" count={d.money.pendingPayments} open={open} onToggle={toggle}>
           {pendingPays.length === 0 && <div className="dash-note">لا توجد مدفوعات بانتظار المراجعة.</div>}
           {pendingPays.map((s) => (
             <button type="button" className="dash-person tappable" key={s._id} onClick={() => openPayment(s)}>
@@ -832,7 +833,7 @@ function Dashboard() {
           <PanelFoot tab="المدفوعات" onClose={() => setOpen('')} />
         </ActionRow>
 
-        <ActionRow id="unpaid" label="طلاب لم يدفعوا هذا الشهر" count={fmt(d.money.unpaidStudents)} open={open} onToggle={toggle}>
+        <ActionRow id="unpaid" label="طلاب لم يدفعوا هذا الشهر" count={d.money.unpaidStudents} open={open} onToggle={toggle}>
           {unpaid.length === 0 && <div className="dash-note">الجميع دفعوا هذا الشهر.</div>}
           {unpaid.map((u) => (
             <PersonRow key={u._id} u={u} onOpen={openStudent}
@@ -844,7 +845,7 @@ function Dashboard() {
           <PanelFoot tab="المدفوعات" onClose={() => setOpen('')} />
         </ActionRow>
 
-        <ActionRow id="classes" label="حصص اليوم" count={fmt(d.classes.today)} open={open} onToggle={toggle}
+        <ActionRow id="classes" label="حصص اليوم" count={d.classes.today} open={open} onToggle={toggle}
           sub={`منتهية ${fmt(d.classes.done)} · ملغية ${fmt(d.classes.cancelled)} · القادمة ${fmt(d.classes.scheduled)}`}>
           {todaysSessions.length === 0 && <div className="dash-note">لا توجد حصص اليوم.</div>}
           {todaysSessions.map((s) => (
