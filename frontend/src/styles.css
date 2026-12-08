@@ -2111,3 +2111,21 @@ body.qa-header-tabs .content .tabs { display: none; }
 @media (max-width: 767px), (pointer: coarse) {
   html, body, *, *::before, *::after { -webkit-tap-highlight-color: rgba(0, 0, 0, 0); }
 }
+
+/* A session's roster: every student on the card, حاضر/غائب one tap apart. */
+.attendance { flex-basis: 100%; margin-top: 6px; border-top: 1px dashed var(--border); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.attendance-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.attendance-count { font-size: 14px; }
+.attendance-rows { display: flex; flex-direction: column; gap: 4px; }
+.attendance-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 2px 0; }
+.attendance-name { font-size: 14px; }
+.attendance-actions { display: inline-flex; gap: 4px; }
+.chip.tiny { padding: 3px 12px; font-size: 13px; }
+.chip.tiny.absent.on { background: #fee2e2; color: #991b1b; border-color: #991b1b; }
+.badge.attendance-badge { background: #e0e7ff; color: #3730a3; }
+.badge.void { background: #e5e7eb; color: #374151; }
+[data-theme='dark'] .chip.tiny.absent.on { background: #3b1414; color: #fca5a5; border-color: #fca5a5; }
+[data-theme='dark'] .badge.attendance-badge { background: #1e1b4b; color: #c7d2fe; }
+[data-theme='dark'] .badge.void { background: #263238; color: #cbd5e1; }
+.hist-list { display: flex; flex-direction: column; gap: 4px; max-height: 60vh; overflow: auto; }
+.hist-row { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--border); padding: 4px 0; font-size: 14px; }

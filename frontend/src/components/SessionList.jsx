@@ -1,10 +1,14 @@
-import { fmtDate, fmtTime, sessionStatusAr } from '../helpers';
+import { fmtDate, fmtTime, sessionStatusAr, arDigits } from '../helpers';
+import AttendanceRoster from './Attendance';
 
-export default function SessionList({ sessions, actions }) {
+export default function SessionList({ sessions, actions, attendance }) {
   if (!sessions.length) return <p className="muted">لا توجد حصص هنا.</p>;
   return (
     <div className="list">
-      {sessions.map((s) => (
+      {sessions.map((s) => {
+        const roster = attendance ? attendance.rosterOf(s) : [];
+        const present = attendance ? roster.filter((st) => attendance.marks[`${st._id}|${s.date}`]).length : 0;
+        return (
         <div className="card row-card" key={s._id}>
           <div className="row-main">
             <strong>{s.title}</strong>
@@ -19,6 +23,9 @@ export default function SessionList({ sessions, actions }) {
           </div>
           <div className="row-side">
             <span className={`badge ${s.status}`}>{sessionStatusAr[s.status]}</span>
+            {attendance && roster.length > 0 && (
+              <span className="badge attendance-badge">حضر {arDigits(present)} من {arDigits(roster.length)}</span>
+            )}
             {s.status === 'scheduled' && (s.meetingLink ? (
               <a className="btn small primary" href={s.meetingLink} target="_blank" rel="noreferrer">دخول الحصة</a>
             ) : (
@@ -26,8 +33,18 @@ export default function SessionList({ sessions, actions }) {
             ))}
             {actions && actions(s)}
           </div>
+          {attendance && (
+            <AttendanceRoster
+              session={s}
+              students={roster}
+              marks={attendance.marks}
+              onMark={attendance.onMark}
+              busyKey={attendance.busyKey}
+            />
+          )}
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
