@@ -102,9 +102,10 @@ export default function BottomBar() {
   const adminBar = !guest && role === 'admin' ? roleLabels.slice(0, 5) : null;
   const pinned = adminBar || (guest ? [] : wanted.map((w) => roleLabels.find((l) => sameTab(l, w))).filter(Boolean));
   const rest = adminBar ? roleLabels.slice(5) : roleLabels.filter((l) => !pinned.includes(l));
-  // guests: two Quran pages + two sections on the bar, everything else in المزيد
-  const GUEST_BAR = ['/prayer', '/adhkar'];
-  const barLinks = guest ? SECTION_LINKS.filter((l) => GUEST_BAR.includes(l.to)) : [];
+  // guests: two Quran pages + three sections on the bar, in this order, then المزيد;
+  // everything else (المواقيت included) lives in المزيد
+  const GUEST_BAR = ['/adhkar', '/wird', '/reciters'];
+  const barLinks = guest ? GUEST_BAR.map((to) => SECTION_LINKS.find((l) => l.to === to)).filter(Boolean) : [];
   // A guest has no teachers page: it is not in the sheet and has no route. A role that has
   // المعلمون as one of its own tabs (the admin) gets it from `rest` below, so it is not
   // listed twice.
