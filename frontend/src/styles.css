@@ -1702,7 +1702,10 @@ body.qa-overlay-open .mushaf-toast {
   min-width: 0; margin: 0;
 }
 .qa-header-admin .hd-main .brand { order: 2; margin-inline-start: 0; font-size: 18px; }
-.qa-header-admin .brand-mark { display: flex; flex: none; }
+/* The mark is the first thing on the left of the bar, the wordmark to its right, the same
+   way the public header draws it. On an RTL row a higher order sits further left, so the
+   mark takes the highest order in the brand group. */
+.qa-header-admin .brand-mark { display: flex; flex: none; order: 3; }
 /* The mark is the same size as the one on the public header (.brand-icon): 44px on a wide
    screen, 40px on a phone, with the same corner. It used to be 30/28 here, so the admin
    header looked like it had a smaller logo than the visitor one. */
@@ -1760,9 +1763,9 @@ body.qa-header-tabs .content .tabs { display: none; }
   .qa-header-admin .hd-main .brand-wrap { order: 3; }
 }
 
-/* Teacher header: the same app mark as the public header, so a teacher's screen carries the
-   icon the visitor pages do. Students keep the wordmark-only bar. */
-.topbar.qa-home-header:not(.qa-header-admin) .brand-mark { display: flex; flex: none; }
+/* Teacher and student header: the same app mark as the public header and the admin header,
+   first on the left of the bar with the wordmark to its right. */
+.topbar.qa-home-header:not(.qa-header-admin) .brand-mark { display: flex; flex: none; order: 3; }
 .topbar.qa-home-header:not(.qa-header-admin) .brand-mark .welcome-logo {
   width: 44px; height: 44px; border-radius: 12px; box-shadow: none; align-self: center;
 }
@@ -1981,8 +1984,11 @@ body.qa-header-tabs .content .tabs { display: none; }
    the hover and the keyboard ring still answer. */
 @media (max-width: 767px) {
   .topbar.qa-home-header:not(.qa-header-admin) .who { order: 1; gap: 4px; width: auto; flex: none; }
-  .topbar.qa-home-header:not(.qa-header-admin) .top-nav { order: 2; margin: 0; }
-  .topbar.qa-home-header:not(.qa-header-admin) .brand-wrap { order: 3; display: contents; }
+  .topbar.qa-home-header:not(.qa-header-admin) .top-nav { order: 3; margin: 0; }
+  /* On a phone the brand stays one group at the left edge: mark first, wordmark beside it. */
+  .topbar.qa-home-header:not(.qa-header-admin) .brand-wrap {
+    order: 2; display: flex; align-items: center; gap: 8px; margin: 0;
+  }
   .topbar.qa-home-header:not(.qa-header-admin) .who .btn.ghost.hd-exit,
   .topbar.qa-home-header:not(.qa-header-admin) .theme-toggle.inline {
     width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0;
