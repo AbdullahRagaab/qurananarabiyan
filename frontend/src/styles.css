@@ -1974,8 +1974,16 @@ body.qa-header-tabs .content .tabs { display: none; }
 @media (max-width: 767px) {
   /* On a phone خروج takes the far right edge and the theme icon sits immediately to its
      left, the same pair the admin header draws. */
-  .topbar:not(.qa-home-header) .who { order: 1; }
+  .topbar:not(.qa-home-header) .who { order: 1; gap: 2px; }
   .topbar:not(.qa-home-header) .brand-wrap .theme-toggle { order: 2; }
+  /* خروج keeps the same 12px inset from the edge as the app mark has on the other side, and
+     the theme icon sits right beside it, so the two drawings read as one pair. */
+  .topbar:not(.qa-home-header) .who .btn.ghost.hd-exit {
+    margin-inline-start: -12px; justify-content: flex-start; padding-inline-start: 12px;
+  }
+  .topbar:not(.qa-home-header) .theme-toggle.inline {
+    justify-content: flex-start; padding-inline-start: 0; margin-inline-start: -8px;
+  }
   .topbar:not(.qa-home-header) .who .btn.ghost.hd-exit,
   .topbar:not(.qa-home-header) .theme-toggle.inline {
     width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0;
