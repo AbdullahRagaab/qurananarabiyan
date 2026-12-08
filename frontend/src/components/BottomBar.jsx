@@ -124,6 +124,70 @@ export default function BottomBar() {
     openTab(label);
   };
 
+  // Swipe between the bar's own tabs, in the order the bar draws them (right to left). One
+  // swipe moves one tab; the first and last do nothing. Phone only: the listener checks the
+  // viewport on every touch. A ref keeps the handler current without re-binding it.
+  const swipeItems = [
+    ...(adminBar ? [] : [
+      { active: isQuran, go: () => navigate('/mushaf') },
+      { active: isTafsir, go: () => navigate('/tafsir') },
+    ]),
+    ...barLinks.map((l) => ({ active: loc.pathname === l.to, go: () => navigate(l.to) })),
+    ...pinned.map((label) => ({ active: onPage && tab === label, go: () => goTab(label) })),
+  ];
+  const swipeRef = useRef(null);
+  swipeRef.current = { items: swipeItems, blocked: open, reading: /^\/mushaf\/[^/]+/.test(loc.pathname) };
+  useEffect(() => {
+    let start = null;
+    // A touch that begins on something that scrolls sideways, a field, a slider or a dialog
+    // is that thing's gesture, not a tab swipe.
+    const owned = (el) => {
+      for (let n = el; n && n !== document.body; n = n.parentElement) {
+        if (n.nodeType !== 1) continue;
+        const tag = n.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'AUDIO' || n.isContentEditable) return true;
+        if (n.matches('[role="dialog"], .modal, .modal-backdrop, .bottom-sheet, [data-no-swipe]')) return true;
+        const ox = getComputedStyle(n).overflowX;
+        if ((ox === 'auto' || ox === 'scroll') && n.scrollWidth > n.clientWidth + 1) return true;
+      }
+      return false;
+    };
+    const onStart = (e) => {
+      start = null;
+      if (e.touches.length !== 1 || !window.matchMedia('(max-width: 767px)').matches) return;
+      const st = swipeRef.current;
+      if (!st || st.blocked || st.reading || !st.items.some((i) => i.active)) return;
+      if (owned(e.target)) return;
+      const t = e.touches[0];
+      start = { x: t.clientX, y: t.clientY, at: Date.now() };
+    };
+    const onEnd = (e) => {
+      const s0 = start; start = null;
+      if (!s0 || e.changedTouches.length !== 1) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - s0.x, dy = t.clientY - s0.y;
+      // a clear, quick, mostly horizontal gesture; anything slanted is a scroll
+      if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.45 || Date.now() - s0.at > 900) return;
+      const st = swipeRef.current;
+      if (!st || st.blocked) return;
+      const at = st.items.findIndex((i) => i.active);
+      if (at < 0) return;
+      // the bar reads right to left: a swipe to the left moves to the next tab on the left
+      const to = dx < 0 ? at + 1 : at - 1;
+      if (to < 0 || to >= st.items.length) return;
+      st.items[to].go();
+    };
+    const onCancel = () => { start = null; };
+    document.addEventListener('touchstart', onStart, { passive: true });
+    document.addEventListener('touchend', onEnd, { passive: true });
+    document.addEventListener('touchcancel', onCancel, { passive: true });
+    return () => {
+      document.removeEventListener('touchstart', onStart);
+      document.removeEventListener('touchend', onEnd);
+      document.removeEventListener('touchcancel', onCancel);
+    };
+  }, []);
+
   // The calendar entry: next to تسجيل الدخول for a guest, at the top of the sheet for a member.
   const calItem = (
     <Link to="/calendar" className="sheet-item" onClick={() => setOpen(false)}>
