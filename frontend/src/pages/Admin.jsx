@@ -691,9 +691,12 @@ function Dashboard() {
   useEffect(load, [load]);
 
   // A person opens on the card that already exists for them in «المستخدمون», filtered to them.
+  // The tab mounts fresh, so the filter is handed over once it is on screen.
   const openStudent = (u) => {
-    window.dispatchEvent(new CustomEvent('qa:find-user', { detail: { id: u._id, name: u.name || '' } }));
     window.dispatchEvent(new CustomEvent('qa:tab', { detail: 'المستخدمون' }));
+    window.setTimeout(() => {
+      window.dispatchEvent(new CustomEvent('qa:find-user', { detail: { id: u._id, name: u.name || '' } }));
+    }, 120);
   };
 
   async function onReview(sub, status, adminNote) {
