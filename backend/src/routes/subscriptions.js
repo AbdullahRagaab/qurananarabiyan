@@ -2,7 +2,7 @@ import { Router } from 'express';
 import Subscription from '../models/Subscription.js';
 import User from '../models/User.js';
 import { authRequired, requireRole } from '../middleware/auth.js';
-import { uploadReceipt, receiptSignedUrl, deleteReceipt } from '../services/cloudinary.js';
+import { uploadReceipt, receiptSignedUrl } from '../services/cloudinary.js';
 import { getPlanPrices, expectedForPlan } from '../services/settings.js';
 import { notifyUser, siteUrl } from '../services/notify.js';
 import { methodAr } from '../helpers/labels.js';
@@ -137,11 +137,25 @@ router.get('/mine', requireRole('student'), async (req, res) => {
   res.json({ subscriptions: subs.map(publicSub) });
 });
 
-// Admin lists all, optional ?status=pending
+// Admin lists all, with ?status=, ?month=YYYY-MM and ?q= (name, phone, e-mail, sender
+// number or reference). The search looks at the student behind the row and at the name
+// snapshot on the row, so a deleted account still turns up.
 router.get('/', requireRole('admin'), async (req, res) => {
   const filter = {};
   if (req.query.status) filter.status = req.query.status;
-  const subs = await Subscription.find(filter).populate('student', 'name email phone').sort({ createdAt: -1 });
+  if (/^\d{4}-\d{2}$/.test(String(req.query.month || ''))) filter.month = String(req.query.month);
+  const q = String(req.query.q || '').trim();
+  if (q) {
+    const rx = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    const people = await User.find({ role: 'student', $or: [{ name: rx }, { phone: rx }, { email: rx }] }).select('_id');
+    filter.$or = [
+      { student: { $in: people.map((u) => u._id) } },
+      { studentName: rx },
+      { senderNumber: rx },
+      { reference: rx },
+    ];
+  }
+  const subs = await Subscription.find(filter).populate('student', 'name email phone').sort({ createdAt: -1 }).limit(500);
   const prices = await getPlanPrices();
   res.json({ subscriptions: subs.map(publicSub), planPrices: prices });
 });
