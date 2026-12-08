@@ -1985,9 +1985,15 @@ body.qa-header-tabs .content .tabs { display: none; }
 @media (max-width: 767px) {
   .topbar.qa-home-header:not(.qa-header-admin) .who { order: 1; gap: 4px; width: auto; flex: none; }
   .topbar.qa-home-header:not(.qa-header-admin) .top-nav { order: 3; margin: 0; }
-  /* On a phone the brand stays one group at the left edge: mark first, wordmark beside it. */
+  /* On a phone the brand stays one group at the left edge: mark first, wordmark beside it.
+     The group gives way before the account end does, so the logout button never leaves the bar. */
   .topbar.qa-home-header:not(.qa-header-admin) .brand-wrap {
-    order: 2; display: flex; align-items: center; gap: 8px; margin: 0;
+    order: 2; display: flex; align-items: center; gap: 6px; margin: 0;
+    min-width: 0; flex: 0 1 auto;
+  }
+  .topbar.qa-home-header:not(.qa-header-admin) .brand-wrap .brand {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    margin-inline-start: 0;
   }
   .topbar.qa-home-header:not(.qa-header-admin) .who .btn.ghost.hd-exit,
   .topbar.qa-home-header:not(.qa-header-admin) .theme-toggle.inline {
