@@ -209,17 +209,22 @@ router.patch('/:id', requireRole('admin'), async (req, res) => {
   res.json({ subscription: publicSub(full) });
 });
 
-// Admin removes a payment record: the row and its receipt go together, so a corrected or
-// orphaned row never leaves a private image behind.
+// Admin removes a payment record from the books, but not from the archive: the row and its
+// private receipt stay, marked void, so a mis-click never destroys a transfer screenshot and
+// the month's history still shows what was removed.
 router.delete('/:id', requireRole('admin'), async (req, res) => {
   try {
     const sub = await Subscription.findById(req.params.id);
     if (!sub) return res.status(404).json({ message: 'الاشتراك غير موجود' });
-    if (sub.receiptPublicId) await deleteReceipt(sub.receiptPublicId);
-    await sub.deleteOne();
-    res.json({ ok: true });
+    if (sub.status === 'void') return res.json({ ok: true, alreadyVoid: true });
+    sub.status = 'void';
+    sub.adminNote = String(req.body?.adminNote || sub.adminNote || '').slice(0, 400);
+    sub.reviewedBy = req.user._id;
+    sub.reviewedAt = new Date();
+    await sub.save();
+    res.json({ ok: true, archived: true });
   } catch (e) {
-    console.error('[subscriptions] delete failed:', e.message);
+    console.error('[subscriptions] archive failed:', e.message);
     res.status(500).json({ message: 'حدث خطأ' });
   }
 });
