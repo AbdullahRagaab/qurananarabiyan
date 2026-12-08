@@ -2070,3 +2070,6 @@ body.qa-header-tabs .content .tabs { display: none; }
   .topbar:not(.qa-home-header) .who .btn.ghost.hd-exit { margin-inline-start: -9px; }
   .topbar.qa-home-header:not(.qa-header-admin) .who { margin-inline-start: -14px; }
 }
+
+/* ---------- no browser tap highlight anywhere (phone) ---------- */
+html, body, *, *::before, *::after { -webkit-tap-highlight-color: rgba(0, 0, 0, 0); }
