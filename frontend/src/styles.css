@@ -1997,3 +1997,29 @@ body.qa-header-tabs .content .tabs { display: none; }
     justify-content: flex-start; padding-inline-start: 0; margin-inline-start: -8px;
   }
 }
+
+/* ---------- public header on a phone: one centre line for the mark, the theme icon and خروج ---------- */
+/* Each control is a grid with its drawing placed at the exact centre of the 44px box, with no
+   line box under it, so iOS Safari cannot push a glyph down by a font metric. The header
+   keeps the 12px inset and also respects a notch or a rounded corner. */
+@media (max-width: 767px) {
+  .topbar:not(.qa-home-header) {
+    align-items: center;
+    padding-inline-start: max(12px, env(safe-area-inset-left, 0px));
+    padding-inline-end: max(12px, env(safe-area-inset-right, 0px));
+  }
+  .topbar:not(.qa-home-header) .who { align-items: center; align-self: center; line-height: 0; }
+  .topbar:not(.qa-home-header) .who .btn.ghost.hd-exit,
+  .topbar:not(.qa-home-header) .theme-toggle.inline {
+    -webkit-appearance: none; appearance: none;
+    display: grid; place-items: center; align-self: center;
+    line-height: 0; font-size: 0; margin-block: 0; padding-block: 0; vertical-align: middle;
+  }
+  .topbar:not(.qa-home-header) .hd-exit-ic { display: grid; place-items: center; width: 20px; height: 20px; line-height: 0; }
+  .topbar:not(.qa-home-header) .hd-exit svg,
+  .topbar:not(.qa-home-header) .theme-toggle.inline svg { display: block; width: 20px; height: 20px; margin: 0; }
+  .topbar:not(.qa-home-header) .brand-icon { align-self: center; display: block; }
+  /* the grid drops the old flex-start offsets, so the 12px inset and the pair gap are set by margin */
+  .topbar:not(.qa-home-header) .who .btn.ghost.hd-exit { justify-items: start; padding-inline-start: 12px; padding-inline-end: 0; }
+  .topbar:not(.qa-home-header) .theme-toggle.inline { justify-items: start; padding-inline: 0; }
+}
