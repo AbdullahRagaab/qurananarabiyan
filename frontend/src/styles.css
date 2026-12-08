@@ -2062,3 +2062,11 @@ body.qa-header-tabs .content .tabs { display: none; }
 [data-theme='dark'] .qibla-aligned { color: #86efac; }
 .compass.aligned .compass-label { background: #e8f7ee; }
 [data-theme='dark'] .compass.aligned .compass-label { background: #0f2a1a; }
+
+/* ---------- phone: خروج's drawing sits 10px from the right edge in every header ---------- */
+/* The admin header already does. The public header was at 12px and the signed-in one at 24px;
+   the theme icon keeps its place right beside خروج. */
+@media (max-width: 767px) {
+  .topbar:not(.qa-home-header) .who .btn.ghost.hd-exit { margin-inline-start: -9px; }
+  .topbar.qa-home-header:not(.qa-header-admin) .who { margin-inline-start: -14px; }
+}
