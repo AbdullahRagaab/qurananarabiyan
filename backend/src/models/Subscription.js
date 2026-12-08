@@ -24,7 +24,7 @@ const subscriptionSchema = new mongoose.Schema(
     // Snapshot of the plan price at submit time, so the admin can see a mismatch.
     expectedAmount: { type: Number, default: null },
     amountMatches: { type: Boolean, default: null },
-    status: { type: String, enum: ['pending', 'confirmed', 'rejected'], default: 'pending' },
+    status: { type: String, enum: ['pending', 'confirmed', 'rejected', 'void'], default: 'pending' },
     adminNote: { type: String, default: '' },
     reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     reviewedAt: { type: Date, default: null },

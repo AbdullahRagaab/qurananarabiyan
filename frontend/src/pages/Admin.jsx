@@ -62,34 +62,51 @@ function PlanPrices({ prices, onSaved }) {
   );
 }
 
+// The months the academy actually collects for, newest first.
+function recentMonths(count = 6) {
+  const now = new Date();
+  return Array.from({ length: count }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  });
+}
+
 function Payments() {
   const [subs, setSubs] = useState([]);
   const [prices, setPrices] = useState({});
   const [filter, setFilter] = useState('pending');
+  const [month, setMonth] = useState('');
+  const [q, setQ] = useState('');
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const [review, setReview] = useState(null);
   const [showPrices, setShowPrices] = useState(false);
+  const months = recentMonths();
 
   const load = useCallback(() => {
-    const q = filter ? `?status=${filter}` : '';
-    api(`/api/subscriptions${q}`)
+    const p = new URLSearchParams();
+    if (filter) p.set('status', filter);
+    if (month) p.set('month', month);
+    if (q.trim()) p.set('q', q.trim());
+    const qs = p.toString();
+    api(`/api/subscriptions${qs ? `?${qs}` : ''}`)
       .then((d) => {
         setSubs(d.subscriptions);
         setPrices(d.planPrices || {});
       })
       .catch((e) => setError(e.message));
-  }, [filter]);
+  }, [filter, month, q]);
   useEffect(load, [load]);
 
-  async function onDelete(sub) {
+  // Nothing is destroyed: the row and its receipt stay in the record as مؤرشف.
+  async function onArchive(sub) {
     const who = sub.student?.name || sub.studentName || 'طالب محذوف';
-    if (!window.confirm(`حذف دفعة ${who} لشهر ${fmtMonth(sub.month)}؟ لا يمكن التراجع.`)) return;
+    if (!window.confirm(`أرشفة دفعة ${who} لشهر ${fmtMonth(sub.month)}؟ تفضل في السجل مع صورة الإيصال، وتختفي من القوائم النشطة.`)) return;
     setError('');
     setMsg('');
     try {
       await api(`/api/subscriptions/${sub._id}`, { method: 'DELETE' });
-      setMsg('تم حذف الدفعة.');
+      setMsg('تم أرشفة الدفعة.');
       load();
     } catch (e) {
       setError(e.message);
@@ -113,10 +130,25 @@ function Payments() {
     <div>
       <FeesOverview onChanged={load} />
       <div className="chips">
-        {[['pending', 'قيد المراجعة'], ['confirmed', 'مؤكد'], ['rejected', 'مرفوض'], ['', 'الكل']].map(([v, l]) => (
+        {[['pending', 'قيد المراجعة'], ['confirmed', 'مؤكد'], ['rejected', 'مرفوض'], ['void', 'مؤرشف'], ['', 'الكل']].map(([v, l]) => (
           <button key={v} className={`chip ${filter === v ? 'on' : ''}`} onClick={() => setFilter(v)}>{l}</button>
         ))}
         <button className="chip" onClick={() => setShowPrices(!showPrices)}>{showPrices ? 'إخفاء الأسعار' : 'أسعار الباقات'}</button>
+      </div>
+      <div className="pay-filter">
+        <input
+          className="pay-search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="ابحث بالاسم أو الهاتف"
+          aria-label="بحث في الدفعات"
+        />
+        <div className="chips months">
+          <button className={`chip ${month === '' ? 'on' : ''}`} onClick={() => setMonth('')}>كل الشهور</button>
+          {months.map((m) => (
+            <button key={m} className={`chip ${month === m ? 'on' : ''}`} onClick={() => setMonth(m)}>{fmtMonth(m)}</button>
+          ))}
+        </div>
       </div>
       {showPrices && <PlanPrices prices={prices} onSaved={(p) => { setPrices(p); load(); }} />}
       {error && <div className="error">{error}</div>}
@@ -135,7 +167,7 @@ function Payments() {
             </div>
             <div className="row-side">
               <button className="btn small primary" onClick={() => setReview(s)}>مراجعة</button>
-              <button className="btn small danger" onClick={() => onDelete(s)}>حذف</button>
+              {s.status !== 'void' && <button className="btn small" onClick={() => onArchive(s)}>أرشفة</button>}
             </div>
           </div>
         ))}
