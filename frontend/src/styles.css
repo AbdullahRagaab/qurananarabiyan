@@ -2031,7 +2031,7 @@ body.qa-header-tabs .content .tabs { display: none; }
 @media (max-width: 767px) {
   .topbar:not(.qa-home-header) .who .btn.ghost.hd-exit,
   .topbar:not(.qa-home-header) .theme-toggle.inline {
-    position: relative; width: 34px; min-width: 34px; padding: 0; justify-items: center;
+    position: relative; top: auto; width: 34px; min-width: 34px; padding: 0; justify-items: center; justify-content: center;
     background: transparent !important; border-radius: 0;
   }
   .topbar:not(.qa-home-header) .who .btn.ghost.hd-exit { margin-inline-start: -7px; }
