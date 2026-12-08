@@ -1976,14 +1976,6 @@ body.qa-header-tabs .content .tabs { display: none; }
      left, the same pair the admin header draws. */
   .topbar:not(.qa-home-header) .who { order: 1; gap: 2px; }
   .topbar:not(.qa-home-header) .brand-wrap .theme-toggle { order: 2; }
-  /* خروج keeps the same 12px inset from the edge as the app mark has on the other side, and
-     the theme icon sits right beside it, so the two drawings read as one pair. */
-  .topbar:not(.qa-home-header) .who .btn.ghost.hd-exit {
-    margin-inline-start: -12px; justify-content: flex-start; padding-inline-start: 12px;
-  }
-  .topbar:not(.qa-home-header) .theme-toggle.inline {
-    justify-content: flex-start; padding-inline-start: 0; margin-inline-start: -8px;
-  }
   .topbar:not(.qa-home-header) .who .btn.ghost.hd-exit,
   .topbar:not(.qa-home-header) .theme-toggle.inline {
     width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0;
@@ -1995,4 +1987,13 @@ body.qa-header-tabs .content .tabs { display: none; }
   .topbar:not(.qa-home-header) .theme-toggle.inline:hover { background: rgba(255, 255, 255, .12); }
   .topbar:not(.qa-home-header) .who .btn.ghost.hd-exit:active,
   .topbar:not(.qa-home-header) .theme-toggle.inline:active { background: rgba(255, 255, 255, .22); }
+  /* After the reset above, so these win: خروج keeps the same 12px inset from the edge as the
+     app mark has on the other side, and the theme icon sits right beside it, so the two
+     drawings read as one pair. */
+  .topbar:not(.qa-home-header) .who .btn.ghost.hd-exit {
+    margin-inline-start: -12px; justify-content: flex-start; padding-inline-start: 12px;
+  }
+  .topbar:not(.qa-home-header) .theme-toggle.inline {
+    justify-content: flex-start; padding-inline-start: 0; margin-inline-start: -8px;
+  }
 }
