@@ -1961,15 +1961,21 @@ body.qa-header-tabs .content .tabs { display: none; }
 .topbar:not(.qa-home-header) .hd-exit-ic { display: none; }
 
 @media (min-width: 768px) {
+  /* خروج holds the right edge and the dark-mode control stays right beside it on its left,
+     the pair the header has always shown; only the page title and its mark move across. */
   .topbar:not(.qa-home-header) .who { order: 1; margin: 0; }
-  .topbar:not(.qa-home-header) .brand-wrap { order: 3; }
-}
-@media (min-width: 1100px) {
-  .topbar:not(.qa-home-header) .brand-wrap .theme-toggle { order: 4; }
+  .topbar:not(.qa-home-header) .brand-wrap { display: contents; }
+  .topbar:not(.qa-home-header) .brand-wrap .theme-toggle { order: 2; }
+  .topbar:not(.qa-home-header) .brand-wrap .brand { order: 4; margin-inline-start: auto; }
+  .topbar:not(.qa-home-header) .brand-wrap .brand-icon { order: 5; }
 }
 
 /* Phone: two plain icons, 44px, no ring and no chip, exactly like the admin header. */
 @media (max-width: 767px) {
+  /* On a phone خروج takes the far right edge and the theme icon sits immediately to its
+     left, the same pair the admin header draws. */
+  .topbar:not(.qa-home-header) .who { order: 1; }
+  .topbar:not(.qa-home-header) .brand-wrap .theme-toggle { order: 2; }
   .topbar:not(.qa-home-header) .who .btn.ghost.hd-exit,
   .topbar:not(.qa-home-header) .theme-toggle.inline {
     width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0;
