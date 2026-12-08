@@ -1842,11 +1842,17 @@ body.qa-header-tabs .content .tabs { display: none; }
 }
 .dash-tag.warn { background: var(--soft-bg); color: var(--gold); }
 .dash-note { padding: 8px 2px; font-size: 12.5px; color: var(--muted); }
+.dash-item { display: block; }
+.dash-panel { padding: 2px 4px 6px; }
+.dash-panel-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding-top: 6px; }
 .dash-link {
-  align-self: flex-start; border: 0; background: none; padding: 10px 2px; cursor: pointer;
-  color: var(--green-light); font: inherit; font-size: 13px; font-weight: 600;
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px;
+  border: 0; background: none; cursor: pointer;
+  color: var(--green-light); font: inherit; font-size: 13px; font-weight: 700;
 }
+.dash-link.ghost { color: var(--muted); font-weight: 600; }
 [data-theme='dark'] .dash-link { color: var(--soft-green-text); }
+[data-theme='dark'] .dash-link.ghost { color: var(--muted); }
 
 .dash-group { display: flex; flex-direction: column; }
 .dash-title { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: .2px; }

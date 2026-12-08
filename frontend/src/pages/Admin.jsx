@@ -598,30 +598,64 @@ function PersonRow({ u, tag, warn }) {
   );
 }
 
+// One row that opens its list underneath, inside this same screen: nothing on the home
+// takes the admin to another tab, so there is always a way back.
+function ActionRow({ id, label, sub, count, open, onToggle, children }) {
+  const isOpen = open === id;
+  return (
+    <div className="dash-item">
+      <button type="button" className="dash-row" aria-expanded={isOpen} onClick={() => onToggle(id)}>
+        <span className="dash-row-text">
+          {label}
+          {sub ? <span className="dash-row-sub">{sub}</span> : null}
+        </span>
+        <span className={`dash-count ${Number(count) ? '' : 'zero'}`}>{count}</span>
+        <Chevron up={isOpen} />
+      </button>
+      {isOpen ? <div className="dash-panel">{children}</div> : null}
+    </div>
+  );
+}
+
+function PanelFoot({ tab, onClose }) {
+  return (
+    <div className="dash-panel-foot">
+      <button type="button" className="dash-link" onClick={onClose}>إغلاق</button>
+      <button type="button" className="dash-link ghost" onClick={() => window.dispatchEvent(new CustomEvent('qa:tab', { detail: tab }))}>
+        فتح تبويب «{tab}»
+      </button>
+    </div>
+  );
+}
+
 function Dashboard() {
   const [d, setD] = useState(null);
   const [people, setPeople] = useState(null);
+  const [today, setToday] = useState(null);
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
   const [scope, setScope] = useState('');
-  const [openUnpaid, setOpenUnpaid] = useState(false);
+  const [open, setOpen] = useState('');
 
   useEffect(() => {
     api('/api/dashboard').then(setD).catch((e) => setError(e.message));
     api('/api/users').then((r) => setPeople(r.users || [])).catch(() => setPeople([]));
+    api('/api/reminders/upcoming').then((r) => setToday(r.sessions || [])).catch(() => setToday([]));
   }, []);
 
   if (error) return <div className="error">{error}</div>;
   if (!d) return <Skeleton variant="cards" rows={6} />;
 
   const fmt = (n) => Number(n || 0).toLocaleString('ar-EG');
-  const openTab = (label) => window.dispatchEvent(new CustomEvent('qa:tab', { detail: label }));
+  const toggle = (id) => setOpen(open === id ? '' : id);
 
   const all = people || [];
   const approvedStudents = all.filter((u) => u.role === 'student' && u.approval !== 'pending' && u.approval !== 'rejected');
   const teachers = all.filter((u) => u.role === 'teacher');
   const pending = all.filter((u) => u.approval === 'pending');
   const unpaid = d.money.unpaidList || [];
+  const pendingPays = d.money.latestPending || [];
+  const todaysSessions = (today || []).filter((s) => s.date === d.today);
 
   const term = q.trim();
   const matches = (u) => {
@@ -682,51 +716,70 @@ function Dashboard() {
                 warn={scope === 'students' && !u.teacher} />
             ))}
             {anyNoTeacher && <div className="dash-note">«بدون معلم» يعني طالبًا لم يُسنَد إلى معلم بعد.</div>}
-            {found.length > shown.length && activeScope && (
-              <button type="button" className="dash-link" onClick={() => openTab(activeScope.tab)}>
-                بقية القائمة في «{activeScope.tab}»
-              </button>
-            )}
+            {found.length === 0 && <div className="dash-note">لا يوجد أحد مطابق لهذا البحث.</div>}
+            <div className="dash-panel-foot">
+              <button type="button" className="dash-link" onClick={() => { setScope(''); setQ(''); }}>إغلاق القائمة</button>
+              {found.length > shown.length && activeScope && (
+                <button type="button" className="dash-link ghost" onClick={() => window.dispatchEvent(new CustomEvent('qa:tab', { detail: activeScope.tab }))}>
+                  بقية القائمة في «{activeScope.tab}»
+                </button>
+              )}
+            </div>
           </div>
         )}
       </div>
 
       <section className="dash-group">
         <h4 className="dash-title">يحتاج إجراءك</h4>
-        <button type="button" className="dash-row" onClick={() => openTab('الطلبات')}>
-          <span className="dash-row-text">طلبات تسجيل</span>
-          <span className={`dash-count ${d.requests.pending ? '' : 'zero'}`}>{fmt(d.requests.pending)}</span>
-          <Chevron />
-        </button>
-        <button type="button" className="dash-row" onClick={() => openTab('المدفوعات')}>
-          <span className="dash-row-text">مدفوعات تحت المراجعة</span>
-          <span className={`dash-count ${d.money.pendingPayments ? '' : 'zero'}`}>{fmt(d.money.pendingPayments)}</span>
-          <Chevron />
-        </button>
-        <button type="button" className="dash-row" onClick={() => setOpenUnpaid((v) => !v)} aria-expanded={openUnpaid}>
-          <span className="dash-row-text">طلاب لم يدفعوا هذا الشهر</span>
-          <span className={`dash-count ${d.money.unpaidStudents ? '' : 'zero'}`}>{fmt(d.money.unpaidStudents)}</span>
-          <Chevron up={openUnpaid} />
-        </button>
-        {openUnpaid && (
-          <div className="dash-list inset">
-            {unpaid.length === 0 && <div className="dash-note">الجميع دفعوا هذا الشهر.</div>}
-            {unpaid.map((u) => <PersonRow key={u._id} u={u} />)}
-            {d.money.unpaidStudents > unpaid.length && (
-              <button type="button" className="dash-link" onClick={() => openTab('المدفوعات')}>
-                بقية الطلاب في «المدفوعات»
-              </button>
-            )}
-          </div>
-        )}
-        <button type="button" className="dash-row" onClick={() => openTab('الحصص')}>
-          <span className="dash-row-text">
-            حصص اليوم
-            <span className="dash-row-sub">إجمالًا: {fmt(d.classes.done)} منتهية · {fmt(d.classes.cancelled)} ملغية</span>
-          </span>
-          <span className={`dash-count ${d.classes.today ? '' : 'zero'}`}>{fmt(d.classes.today)}</span>
-          <Chevron />
-        </button>
+
+        <ActionRow id="requests" label="طلبات تسجيل" count={fmt(d.requests.pending)} open={open} onToggle={toggle}>
+          {pending.length === 0 && <div className="dash-note">لا توجد طلبات بانتظار الموافقة.</div>}
+          {pending.slice(0, 8).map((u) => <PersonRow key={u._id} u={u} tag="بانتظار الموافقة" />)}
+          {pending.length > 8 && <div className="dash-note">يُعرض أول ٨ من {fmt(pending.length)}.</div>}
+          <PanelFoot tab="الطلبات" onClose={() => setOpen('')} />
+        </ActionRow>
+
+        <ActionRow id="payments" label="مدفوعات تحت المراجعة" count={fmt(d.money.pendingPayments)} open={open} onToggle={toggle}>
+          {pendingPays.length === 0 && <div className="dash-note">لا توجد مدفوعات بانتظار المراجعة.</div>}
+          {pendingPays.map((s) => (
+            <div className="dash-person" key={s._id}>
+              <span className="dash-avatar" aria-hidden="true">{(s.student?.name || '؟').trim().charAt(0)}</span>
+              <span className="dash-person-main">
+                <b>{s.student?.name || '-'}</b>
+                <span className="dash-person-sub">شهر {fmtMonth(s.month)} · {fmt(s.amount)} · {s.method === 'instapay' ? 'إنستاباي' : 'فودافون كاش'}</span>
+              </span>
+              <span className="dash-tag warn">بانتظار المراجعة</span>
+            </div>
+          ))}
+          {d.money.pendingPayments > pendingPays.length && (
+            <div className="dash-note">يُعرض أول {fmt(pendingPays.length)} من {fmt(d.money.pendingPayments)}.</div>
+          )}
+          <PanelFoot tab="المدفوعات" onClose={() => setOpen('')} />
+        </ActionRow>
+
+        <ActionRow id="unpaid" label="طلاب لم يدفعوا هذا الشهر" count={fmt(d.money.unpaidStudents)} open={open} onToggle={toggle}>
+          {unpaid.length === 0 && <div className="dash-note">الجميع دفعوا هذا الشهر.</div>}
+          {unpaid.map((u) => <PersonRow key={u._id} u={u} />)}
+          {d.money.unpaidStudents > unpaid.length && (
+            <div className="dash-note">يُعرض أول {fmt(unpaid.length)} من {fmt(d.money.unpaidStudents)}.</div>
+          )}
+          <PanelFoot tab="المدفوعات" onClose={() => setOpen('')} />
+        </ActionRow>
+
+        <ActionRow id="classes" label="حصص اليوم" count={fmt(d.classes.today)} open={open} onToggle={toggle}
+          sub={`إجمالًا: ${fmt(d.classes.done)} منتهية · ${fmt(d.classes.cancelled)} ملغية`}>
+          {todaysSessions.length === 0 && <div className="dash-note">لا توجد حصص اليوم.</div>}
+          {todaysSessions.map((s) => (
+            <div className="dash-person" key={s._id}>
+              <span className="dash-avatar" aria-hidden="true">ح</span>
+              <span className="dash-person-main">
+                <b>{s.title}</b>
+                <span className="dash-person-sub">{fmtTime(s.time)} · {s.teacher?.name || '-'} · {fmt((s.students || []).length)} طالب</span>
+              </span>
+            </div>
+          ))}
+          <PanelFoot tab="الحصص" onClose={() => setOpen('')} />
+        </ActionRow>
       </section>
 
       <div className="dash-money">
