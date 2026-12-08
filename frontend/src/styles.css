@@ -2072,4 +2072,6 @@ body.qa-header-tabs .content .tabs { display: none; }
 }
 
 /* ---------- no browser tap highlight anywhere (phone) ---------- */
-html, body, *, *::before, *::after { -webkit-tap-highlight-color: rgba(0, 0, 0, 0); }
+@media (max-width: 767px), (pointer: coarse) {
+  html, body, *, *::before, *::after { -webkit-tap-highlight-color: rgba(0, 0, 0, 0); }
+}
