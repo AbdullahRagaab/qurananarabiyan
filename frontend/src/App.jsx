@@ -172,13 +172,32 @@ function Home() {
           </nav>
         </header>
       ) : (
+        /* The visitor header is laid out like the admin one: from the right خروج، الوضع
+           الليلي، الصورة والاسم، وعلى الشمال اسم التطبيق، وروابط المصحف في النص. On a
+           phone خروج and the theme control are the two icons alone, with no ring around
+           either. */
         <header className="topbar qa-home-header">
           <div className="top-row">
-            <div className="brand-wrap"><ThemeToggle inline /><div className="brand">قرآناً عربياً</div></div>
             <div className="who">
+              <button
+                className="btn ghost small hd-exit"
+                aria-label="خروج"
+                title="خروج"
+                onClick={() => { logout(); navigate('/'); }}
+              >
+                <span className="hd-exit-txt">خروج</span>
+                <span className="hd-exit-ic" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4" />
+                    <path d="M20 12H9" />
+                    <path d="M12 8l-4 4 4 4" />
+                  </svg>
+                </span>
+              </button>
+              <ThemeToggle inline />
               {accountButton}
-              <button className="btn ghost small" onClick={() => { logout(); navigate('/'); }}>خروج</button>
             </div>
+            <div className="brand-wrap"><div className="brand">قرآناً عربياً</div></div>
           </div>
           <nav className="top-nav">
             <Link className="btn ghost" to="/mushaf">المصحف</Link>

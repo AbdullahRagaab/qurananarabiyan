@@ -1906,3 +1906,43 @@ body.qa-header-tabs .content .tabs { display: none; }
 .dash-strip { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: 12.5px; color: var(--muted); }
 .dash-strip b { font-weight: 700; color: var(--text); }
 .dash-dot { width: 3px; height: 3px; border-radius: 50%; background: var(--border); }
+
+/* ---------- visitor header: the same header language as the admin one ---------- */
+/* From the right خروج، الوضع الليلي، الصورة والاسم، وعلى الشمال اسم التطبيق، وروابط
+   المصحف في النص. The admin header is the reference: خروج sits on the right edge and the
+   theme control immediately beside it, so the two headers read as one app. */
+.topbar.qa-home-header:not(.qa-header-admin) .who {
+  order: 1; display: flex; align-items: center; gap: 8px;
+  flex-wrap: nowrap; min-width: 0; margin: 0;
+}
+.topbar.qa-home-header:not(.qa-header-admin) .top-nav { order: 2; margin-inline: auto; }
+.topbar.qa-home-header:not(.qa-header-admin) .brand-wrap { order: 3; margin: 0; }
+/* خروج is the same pill as the admin one on a wide screen: the word, one border, one height. */
+.topbar.qa-home-header:not(.qa-header-admin) .who .btn.ghost.hd-exit {
+  min-height: 44px; height: 44px; padding: 0 16px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid rgba(255, 255, 255, .5); border-radius: 999px;
+  background: transparent; color: #fff;
+  font-size: 13px; font-weight: 600; line-height: 1;
+}
+/* the drawing is for the phone only; a wide screen keeps the word */
+.topbar.qa-home-header:not(.qa-header-admin) .hd-exit-ic { display: none; }
+
+/* Phone: two plain icons, no ring and no chip, exactly like the admin header. The press,
+   the hover and the keyboard ring still answer. */
+@media (max-width: 767px) {
+  .topbar.qa-home-header:not(.qa-header-admin) .who { order: 1; gap: 4px; width: auto; flex: none; }
+  .topbar.qa-home-header:not(.qa-header-admin) .top-nav { order: 2; margin: 0; }
+  .topbar.qa-home-header:not(.qa-header-admin) .brand-wrap { order: 3; display: contents; }
+  .topbar.qa-home-header:not(.qa-header-admin) .who .btn.ghost.hd-exit,
+  .topbar.qa-home-header:not(.qa-header-admin) .theme-toggle.inline {
+    width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0;
+    border: 0; border-radius: 12px; background: transparent; box-shadow: none;
+  }
+  .topbar.qa-home-header:not(.qa-header-admin) .hd-exit-txt { display: none; }
+  .topbar.qa-home-header:not(.qa-header-admin) .hd-exit-ic { display: inline-flex; align-items: center; justify-content: center; }
+  .topbar.qa-home-header:not(.qa-header-admin) .who .btn.ghost.hd-exit:hover,
+  .topbar.qa-home-header:not(.qa-header-admin) .theme-toggle.inline:hover { background: rgba(255, 255, 255, .12); }
+  .topbar.qa-home-header:not(.qa-header-admin) .who .btn.ghost.hd-exit:active,
+  .topbar.qa-home-header:not(.qa-header-admin) .theme-toggle.inline:active { background: rgba(255, 255, 255, .22); }
+}
