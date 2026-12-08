@@ -1946,3 +1946,39 @@ body.qa-header-tabs .content .tabs { display: none; }
   .topbar.qa-home-header:not(.qa-header-admin) .who .btn.ghost.hd-exit:active,
   .topbar.qa-home-header:not(.qa-header-admin) .theme-toggle.inline:active { background: rgba(255, 255, 255, .22); }
 }
+
+/* ---------- public header: خروج in الرئيسية's place, the theme control across on the left ---------- */
+/* Wide screens: خروج wears the admin header's pill and sits on the right where الرئيسية used
+   to be; the dark-mode control crosses to the left side beside the page title. */
+.topbar:not(.qa-home-header) .who .btn.ghost.hd-exit {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; height: 44px; padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, .5); border-radius: 999px;
+  background: transparent; color: #fff;
+  font-size: 13px; font-weight: 600; line-height: 1;
+}
+/* the drawing is for the phone only; a wide screen keeps the word */
+.topbar:not(.qa-home-header) .hd-exit-ic { display: none; }
+
+@media (min-width: 768px) {
+  .topbar:not(.qa-home-header) .who { order: 1; margin: 0; }
+  .topbar:not(.qa-home-header) .brand-wrap { order: 3; }
+}
+@media (min-width: 1100px) {
+  .topbar:not(.qa-home-header) .brand-wrap .theme-toggle { order: 4; }
+}
+
+/* Phone: two plain icons, 44px, no ring and no chip, exactly like the admin header. */
+@media (max-width: 767px) {
+  .topbar:not(.qa-home-header) .who .btn.ghost.hd-exit,
+  .topbar:not(.qa-home-header) .theme-toggle.inline {
+    width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0;
+    border: 0; border-radius: 12px; background: transparent; box-shadow: none;
+  }
+  .topbar:not(.qa-home-header) .hd-exit-txt { display: none; }
+  .topbar:not(.qa-home-header) .hd-exit-ic { display: inline-flex; align-items: center; justify-content: center; }
+  .topbar:not(.qa-home-header) .who .btn.ghost.hd-exit:hover,
+  .topbar:not(.qa-home-header) .theme-toggle.inline:hover { background: rgba(255, 255, 255, .12); }
+  .topbar:not(.qa-home-header) .who .btn.ghost.hd-exit:active,
+  .topbar:not(.qa-home-header) .theme-toggle.inline:active { background: rgba(255, 255, 255, .22); }
+}

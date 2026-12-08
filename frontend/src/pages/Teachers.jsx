@@ -45,7 +45,7 @@ export default function Teachers() {
   const { user } = useAuth();
   return (
     <div className="layout">
-      <PageHeader title="المعلمون" />
+      <PageHeader title="المعلمون" homeLink />
       <main className="content">
         <TeachersList />
         <p className="muted small-note">
