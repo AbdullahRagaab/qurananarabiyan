@@ -2023,3 +2023,26 @@ body.qa-header-tabs .content .tabs { display: none; }
   .topbar:not(.qa-home-header) .who .btn.ghost.hd-exit { justify-items: start; padding-inline-start: 12px; padding-inline-end: 0; }
   .topbar:not(.qa-home-header) .theme-toggle.inline { justify-items: start; padding-inline: 0; }
 }
+
+/* ---------- public header on a phone: the press and hover box is centred on the drawing ---------- */
+/* Each control is 34px wide, so its box sits 7px from the drawing on every side, and the two
+   boxes meet without overlapping. The visible box is a 34px square drawn behind the icon. The
+   drawings keep the places they had (theme icon 324..344, خروج 358..378 at 390). */
+@media (max-width: 767px) {
+  .topbar:not(.qa-home-header) .who .btn.ghost.hd-exit,
+  .topbar:not(.qa-home-header) .theme-toggle.inline {
+    position: relative; width: 34px; min-width: 34px; padding: 0; justify-items: center;
+    background: transparent !important; border-radius: 0;
+  }
+  .topbar:not(.qa-home-header) .who .btn.ghost.hd-exit { margin-inline-start: -7px; }
+  .topbar:not(.qa-home-header) .theme-toggle.inline { margin-inline-start: -10px; }
+  .topbar:not(.qa-home-header) .who .btn.ghost.hd-exit::before,
+  .topbar:not(.qa-home-header) .theme-toggle.inline::before {
+    content: ""; position: absolute; left: 50%; top: 50%; width: 34px; height: 34px;
+    transform: translate(-50%, -50%); border-radius: 12px; background: transparent; pointer-events: none;
+  }
+  .topbar:not(.qa-home-header) .who .btn.ghost.hd-exit:hover::before,
+  .topbar:not(.qa-home-header) .theme-toggle.inline:hover::before { background: rgba(255, 255, 255, .12); }
+  .topbar:not(.qa-home-header) .who .btn.ghost.hd-exit:active::before,
+  .topbar:not(.qa-home-header) .theme-toggle.inline:active::before { background: rgba(255, 255, 255, .22); }
+}
