@@ -4,6 +4,7 @@ import Session from '../models/Session.js';
 import Subscription from '../models/Subscription.js';
 import { authRequired, requireRole } from '../middleware/auth.js';
 import { currentMonthTz } from '../services/access.js';
+import { getPlanPrices, expectedForPlan } from '../services/settings.js';
 
 const router = Router();
 const TZ = process.env.APP_TIMEZONE || 'Africa/Cairo';
@@ -34,13 +35,17 @@ router.get('/', authRequired, requireRole('admin'), async (req, res) => {
     const activeStudents = students.filter((s) => s.active);
     const unpaid = activeStudents.filter((s) => !paidIds.has(String(s._id)));
     const revenue = subsMonth.filter((s) => s.status === 'confirmed').reduce((a, s) => a + (s.amount || 0), 0);
+    // What a late student owes this month: the monthly plan price. The home shows it next to
+    // each unpaid name instead of leaving the admin to guess.
+    const prices = await getPlanPrices();
+    const monthlyPrice = expectedForPlan(prices, 'شهري') || Number(prices?.monthly) || null;
     const sc = Object.fromEntries(statusCounts.map((x) => [x._id, x.n]));
     res.json({
       month,
       today,
       people: { students: students.length, activeStudents: activeStudents.length, teachers, unassignedStudents: activeStudents.filter((s) => !s.teacher).length },
       requests: { pending: pendingUsersTotal, latest: pendingUsers },
-      money: { revenueThisMonth: revenue, paidStudents: paidIds.size, unpaidStudents: unpaid.length, unpaidList: unpaid.slice(0, 8).map((s) => ({ _id: s._id, name: s.name, phone: s.phone })), pendingPayments: pendingSubsTotal, latestPending: pendingSubs },
+      money: { revenueThisMonth: revenue, monthlyPrice, paidStudents: paidIds.size, unpaidStudents: unpaid.length, unpaidList: unpaid.slice(0, 8).map((s) => ({ _id: s._id, name: s.name, phone: s.phone })), pendingPayments: pendingSubsTotal, latestPending: pendingSubs },
       classes: { today: todaySessions, scheduled: sc.scheduled || 0, done: sc.done || 0, cancelled: sc.cancelled || 0, upcoming: upcoming.map((s) => ({ _id: s._id, title: s.title, date: s.date, time: s.time, teacher: s.teacher?.name || '', students: (s.students || []).length, hasMeet: !!s.meetingLink })) },
     });
   } catch (e) {

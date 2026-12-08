@@ -270,6 +270,19 @@ function Users() {
   const roleAr = { student: 'طالب', teacher: 'معلم', admin: 'إدارة' };
   const [showNew, setShowNew] = useState(false);
 
+  // الرئيسية hands a person over here: one card, already filtered, instead of a new screen.
+  useEffect(() => {
+    const onFind = (e) => {
+      const d = e.detail || {};
+      setShowNew(false);
+      setRoleF('');
+      setStatusF('');
+      setQ(d.name || '');
+    };
+    window.addEventListener('qa:find-user', onFind);
+    return () => window.removeEventListener('qa:find-user', onFind);
+  }, []);
+
   return (
     <div>
       {!showNew && (
@@ -574,6 +587,27 @@ const SCOPES = [
 
 const digitsOnly = (s) => String(s || '').replace(/[^\d]/g, '');
 
+// One phone shape in every list: the local 11-digit number, whatever was stored.
+function fmtPhone(p) {
+  const d = digitsOnly(p);
+  if (!d) return '';
+  if (d.length === 12 && d.startsWith('20')) return `0${d.slice(2)}`;
+  return d;
+}
+
+// Arabic counts need four shapes, not one: ١ طالب، ٢ طالبان، ١٠ طلاب، ٢١ طالبًا.
+function arWord(n, forms) {
+  const v = Number(n) || 0;
+  const t = v % 100;
+  if (v === 2) return forms.two;
+  if (t >= 3 && t <= 10) return forms.few;
+  if (t === 0 || t === 1) return forms.one;
+  return forms.many;
+}
+const WORD_STUDENT = { one: 'طالب', two: 'طالبان', few: 'طلاب', many: 'طالبًا' };
+const WORD_TEACHER = { one: 'معلم', two: 'معلمان', few: 'معلمين', many: 'معلمًا' };
+const WORD_CLASS = { one: 'حصة', two: 'حصتان', few: 'حصص', many: 'حصة' };
+
 function Chevron({ up }) {
   return (
     <svg className={`dash-chev ${up ? 'up' : ''}`} viewBox="0 0 24 24" width="16" height="16"
@@ -583,18 +617,27 @@ function Chevron({ up }) {
   );
 }
 
-function PersonRow({ u, tag, warn }) {
+// A person is a row you can open: the chevron and the press state say so before you try.
+function PersonRow({ u, tag, warn, sub, onOpen }) {
   const teacher = u.teacher && typeof u.teacher === 'object' ? u.teacher.name : '';
   const label = tag || (warn ? 'بدون معلم' : teacher);
-  return (
-    <div className="dash-person">
+  const body = (
+    <>
       <span className="dash-avatar" aria-hidden="true">{(u.name || '؟').trim().charAt(0)}</span>
       <span className="dash-person-main">
         <b>{u.name || '-'}</b>
-        <span className="dash-person-sub" dir="ltr">{u.phone || '-'}</span>
+        <span className="dash-person-sub" dir="ltr">{fmtPhone(u.phone) || '-'}</span>
+        {sub ? <span className="dash-person-sub">{sub}</span> : null}
       </span>
       {label ? <span className={`dash-tag ${warn && !tag ? 'warn' : ''}`}>{label}</span> : null}
-    </div>
+      {onOpen ? <Chevron /> : null}
+    </>
+  );
+  if (!onOpen) return <div className="dash-person">{body}</div>;
+  return (
+    <button type="button" className="dash-person tappable" onClick={() => onOpen(u)}>
+      {body}
+    </button>
   );
 }
 
@@ -609,7 +652,7 @@ function ActionRow({ id, label, sub, count, open, onToggle, children }) {
           {label}
           {sub ? <span className="dash-row-sub">{sub}</span> : null}
         </span>
-        <span className={`dash-count ${Number(count) ? '' : 'zero'}`}>{count}</span>
+        <span className={`dash-count ${Number(count) ? 'on' : 'zero'}`}>{count}</span>
         <Chevron up={isOpen} />
       </button>
       {isOpen ? <div className="dash-panel">{children}</div> : null}
@@ -636,12 +679,39 @@ function Dashboard() {
   const [q, setQ] = useState('');
   const [scope, setScope] = useState('');
   const [open, setOpen] = useState('');
+  const [review, setReview] = useState(null); // a pending payment, reviewed here
+  const [editSession, setEditSession] = useState(null); // a class of today, opened here
 
-  useEffect(() => {
+  const load = useCallback(() => {
     api('/api/dashboard').then(setD).catch((e) => setError(e.message));
     api('/api/users').then((r) => setPeople(r.users || [])).catch(() => setPeople([]));
     api('/api/reminders/upcoming').then((r) => setToday(r.sessions || [])).catch(() => setToday([]));
   }, []);
+  useEffect(load, [load]);
+
+  // A person opens on the card that already exists for them in «المستخدمون», filtered to them.
+  const openStudent = (u) => {
+    window.dispatchEvent(new CustomEvent('qa:find-user', { detail: { id: u._id, name: u.name || '' } }));
+    window.dispatchEvent(new CustomEvent('qa:tab', { detail: 'المستخدمون' }));
+  };
+
+  async function onReview(sub, status, adminNote) {
+    await api(`/api/subscriptions/${sub._id}`, { method: 'PATCH', body: { status, adminNote } });
+    setReview(null);
+    load();
+  }
+
+  // The home carries only what the row needs. The review modal also needs the receipt and the
+  // plan snapshot, so the full record is fetched when the row is opened.
+  async function openPayment(s) {
+    try {
+      const r = await api('/api/subscriptions?status=pending');
+      const full = (r.subscriptions || []).find((x) => String(x._id) === String(s._id));
+      setReview(full || s);
+    } catch {
+      setReview(s);
+    }
+  }
 
   if (error) return <div className="error">{error}</div>;
   if (!d) return <Skeleton variant="cards" rows={6} />;
@@ -658,9 +728,10 @@ function Dashboard() {
   const todaysSessions = (today || []).filter((s) => s.date === d.today);
 
   const term = q.trim();
+  const low = (s) => String(s || '').trim().toLowerCase();
   const matches = (u) => {
     if (!term) return true;
-    if (String(u.name || '').includes(term)) return true;
+    if (low(u.name).includes(low(term))) return true;
     const t = digitsOnly(term);
     return t.length >= 3 && digitsOnly(u.phone).includes(t);
   };
@@ -698,7 +769,7 @@ function Dashboard() {
               type="button"
               className={`dash-chip ${scope === s.key ? 'on' : ''}`}
               aria-pressed={scope === s.key}
-              onClick={() => { setScope(scope === s.key ? '' : s.key); setQ(''); }}
+              onClick={() => setScope(scope === s.key ? '' : s.key)}
             >
               {s.label}
             </button>
@@ -707,16 +778,20 @@ function Dashboard() {
         {scope && (
           <div className="dash-list">
             <div className="dash-list-head">
-              <span>{found.length ? `${fmt(found.length)} نتيجة` : 'لا نتائج'}</span>
+              <span>{found.length ? `${fmt(found.length)} نتيجة` : term ? 'لا نتائج' : 'القائمة فارغة'}</span>
               {scope === 'unpaid' && <span>من أصل {fmt(d.money.unpaidStudents)}</span>}
             </div>
             {shown.map((u) => (
-              <PersonRow key={u._id} u={u}
+              <PersonRow key={u._id} u={u} onOpen={openStudent}
                 tag={scope === 'pending' ? 'بانتظار الموافقة' : ''}
                 warn={scope === 'students' && !u.teacher} />
             ))}
             {anyNoTeacher && <div className="dash-note">«بدون معلم» يعني طالبًا لم يُسنَد إلى معلم بعد.</div>}
-            {found.length === 0 && <div className="dash-note">لا يوجد أحد مطابق لهذا البحث.</div>}
+            {found.length === 0 && (
+              <div className="dash-note">
+                {term ? 'لا يوجد أحد مطابق لهذا البحث.' : 'لا يوجد أحد في هذه القائمة.'}
+              </div>
+            )}
             <div className="dash-panel-foot">
               <button type="button" className="dash-link" onClick={() => { setScope(''); setQ(''); }}>إغلاق القائمة</button>
               {found.length > shown.length && activeScope && (
@@ -734,7 +809,7 @@ function Dashboard() {
 
         <ActionRow id="requests" label="طلبات تسجيل" count={fmt(d.requests.pending)} open={open} onToggle={toggle}>
           {pending.length === 0 && <div className="dash-note">لا توجد طلبات بانتظار الموافقة.</div>}
-          {pending.slice(0, 8).map((u) => <PersonRow key={u._id} u={u} tag="بانتظار الموافقة" />)}
+          {pending.slice(0, 8).map((u) => <PersonRow key={u._id} u={u} tag="بانتظار الموافقة" onOpen={openStudent} />)}
           {pending.length > 8 && <div className="dash-note">يُعرض أول ٨ من {fmt(pending.length)}.</div>}
           <PanelFoot tab="الطلبات" onClose={() => setOpen('')} />
         </ActionRow>
@@ -742,14 +817,14 @@ function Dashboard() {
         <ActionRow id="payments" label="مدفوعات تحت المراجعة" count={fmt(d.money.pendingPayments)} open={open} onToggle={toggle}>
           {pendingPays.length === 0 && <div className="dash-note">لا توجد مدفوعات بانتظار المراجعة.</div>}
           {pendingPays.map((s) => (
-            <div className="dash-person" key={s._id}>
+            <button type="button" className="dash-person tappable" key={s._id} onClick={() => openPayment(s)}>
               <span className="dash-avatar" aria-hidden="true">{(s.student?.name || '؟').trim().charAt(0)}</span>
               <span className="dash-person-main">
                 <b>{s.student?.name || '-'}</b>
                 <span className="dash-person-sub">شهر {fmtMonth(s.month)} · {fmt(s.amount)} · {s.method === 'instapay' ? 'إنستاباي' : 'فودافون كاش'}</span>
               </span>
-              <span className="dash-tag warn">بانتظار المراجعة</span>
-            </div>
+              <Chevron />
+            </button>
           ))}
           {d.money.pendingPayments > pendingPays.length && (
             <div className="dash-note">يُعرض أول {fmt(pendingPays.length)} من {fmt(d.money.pendingPayments)}.</div>
@@ -759,7 +834,10 @@ function Dashboard() {
 
         <ActionRow id="unpaid" label="طلاب لم يدفعوا هذا الشهر" count={fmt(d.money.unpaidStudents)} open={open} onToggle={toggle}>
           {unpaid.length === 0 && <div className="dash-note">الجميع دفعوا هذا الشهر.</div>}
-          {unpaid.map((u) => <PersonRow key={u._id} u={u} />)}
+          {unpaid.map((u) => (
+            <PersonRow key={u._id} u={u} onOpen={openStudent}
+              sub={`شهر ${fmtMonth(d.month)}${d.money.monthlyPrice ? ` · المستحق ${fmt(d.money.monthlyPrice)} جنيه` : ''}`} />
+          ))}
           {d.money.unpaidStudents > unpaid.length && (
             <div className="dash-note">يُعرض أول {fmt(unpaid.length)} من {fmt(d.money.unpaidStudents)}.</div>
           )}
@@ -767,38 +845,42 @@ function Dashboard() {
         </ActionRow>
 
         <ActionRow id="classes" label="حصص اليوم" count={fmt(d.classes.today)} open={open} onToggle={toggle}
-          sub={`إجمالًا: ${fmt(d.classes.done)} منتهية · ${fmt(d.classes.cancelled)} ملغية`}>
+          sub={`منتهية ${fmt(d.classes.done)} · ملغية ${fmt(d.classes.cancelled)} · القادمة ${fmt(d.classes.scheduled)}`}>
           {todaysSessions.length === 0 && <div className="dash-note">لا توجد حصص اليوم.</div>}
           {todaysSessions.map((s) => (
-            <div className="dash-person" key={s._id}>
+            <button type="button" className="dash-person tappable" key={s._id} onClick={() => setEditSession(s)}>
               <span className="dash-avatar" aria-hidden="true">ح</span>
               <span className="dash-person-main">
                 <b>{s.title}</b>
-                <span className="dash-person-sub">{fmtTime(s.time)} · {s.teacher?.name || '-'} · {fmt((s.students || []).length)} طالب</span>
+                <span className="dash-person-sub">{fmtTime(s.time)} · {s.teacher?.name || '-'} · {fmt((s.students || []).length)} {arWord((s.students || []).length, WORD_STUDENT)}</span>
               </span>
-            </div>
+              <Chevron />
+            </button>
           ))}
           <PanelFoot tab="الحصص" onClose={() => setOpen('')} />
         </ActionRow>
       </section>
 
       <div className="dash-money">
-        <span className="dash-money-label">إيراد {fmtMonth(d.month)} (مؤكد)</span>
         <div className="dash-money-row">
-          <b>{fmt(d.money.revenueThisMonth)}</b>
-          <span className="dash-money-sub">دفعوا هذا الشهر: {fmt(d.money.paidStudents)}</span>
+          <b>{fmt(d.money.revenueThisMonth)}<span className="dash-money-cur"> جنيه</span></b>
+          <span className="dash-money-label">إيراد {fmtMonth(d.month)} (مؤكد)</span>
         </div>
+        <span className="dash-money-sub">دفعوا هذا الشهر: {fmt(d.money.paidStudents)}</span>
       </div>
 
       <div className="dash-strip">
-        <span><b>{fmt(d.people.activeStudents)}</b> طلاب</span>
+        <span><b>{fmt(d.people.activeStudents)}</b> {arWord(d.people.activeStudents, WORD_STUDENT)}</span>
         <span className="dash-dot" aria-hidden="true" />
-        <span><b>{fmt(d.people.teachers)}</b> معلمون</span>
+        <span><b>{fmt(d.people.teachers)}</b> {arWord(d.people.teachers, WORD_TEACHER)}</span>
         <span className="dash-dot" aria-hidden="true" />
         <span><b>{fmt(d.people.unassignedStudents)}</b> بدون معلم</span>
         <span className="dash-dot" aria-hidden="true" />
-        <span><b>{fmt(d.classes.scheduled)}</b> حصص قادمة</span>
+        <span><b>{fmt(d.classes.scheduled)}</b> {arWord(d.classes.scheduled, WORD_CLASS)} في الأيام القادمة</span>
       </div>
+
+      {review && <PaymentReview sub={review} onClose={() => setReview(null)} onReview={onReview} />}
+      {editSession && <SessionEdit session={editSession} onClose={() => setEditSession(null)} onSaved={load} />}
     </div>
   );
 }

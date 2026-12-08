@@ -696,7 +696,7 @@ body.qa-welcome .welcome-logo { box-shadow: 0 16px 36px rgba(20, 83, 45, 0.16); 
 .crop-zoom input { flex: 1; }
 
 /* Top bar identity: photo + name opens the profile tab */
-.who-btn { display: flex; align-items: center; min-height: 40px; gap: 6px; background: transparent; border: none; padding: 2px 4px; color: inherit; font: inherit; cursor: pointer; border-radius: 8px; }
+.who-btn { display: flex; align-items: center; min-height: 44px; gap: 6px; background: transparent; border: none; padding: 2px 4px; color: inherit; font: inherit; cursor: pointer; border-radius: 8px; }
 .who-btn:active, .who-btn:hover { background: rgba(255,255,255,.14); }
 .who-btn .uname { font-size: 14px; }
 
@@ -1815,18 +1815,29 @@ body.qa-header-tabs .content .tabs { display: none; }
 
 .dash-chips { display: flex; gap: 8px; overflow-x: auto; padding: 1px; margin: -1px; scrollbar-width: none; }
 .dash-chips::-webkit-scrollbar { display: none; }
+/* Chips are 44px targets and carry a real edge, so on a white page they read as chips
+   instead of loose words. */
 .dash-chip {
-  flex: 0 0 auto; border: 0; border-radius: 999px; padding: 9px 15px;
-  background: var(--soft-bg); color: var(--muted);
+  flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 44px;
+  border: 1px solid var(--border); border-radius: 999px; padding: 0 16px;
+  background: var(--card); color: var(--text);
   font: inherit; font-size: 13.5px; font-weight: 600; white-space: nowrap; cursor: pointer;
 }
-.dash-chip.on { background: var(--green); color: #fff; }
-[data-theme='dark'] .dash-chip.on { background: var(--green-light); color: #06210f; }
+.dash-chip.on { background: var(--green); border-color: var(--green); color: #fff; }
+[data-theme='dark'] .dash-chip { background: var(--surface); }
+[data-theme='dark'] .dash-chip.on { background: var(--green-light); border-color: var(--green-light); color: #06210f; }
 
 .dash-list { display: flex; flex-direction: column; }
 .dash-list.inset { padding-inline-start: 4px; }
 .dash-list-head { display: flex; justify-content: space-between; gap: 10px; padding: 2px 2px 8px; font-size: 12.5px; color: var(--muted); }
-.dash-person { display: flex; align-items: center; gap: 12px; padding: 11px 2px; border-bottom: 1px solid var(--border); }
+/* The same row whether it is a <div> or a <button>: only the tappable one shows a press state. */
+.dash-person {
+  display: flex; align-items: center; gap: 12px; padding: 11px 2px;
+  width: 100%; border: 0; border-bottom: 1px solid var(--border);
+  background: none; color: inherit; font: inherit; text-align: start;
+}
+.dash-person.tappable { cursor: pointer; min-height: 56px; }
+.dash-person.tappable:active { background: var(--soft-bg); }
 .dash-person:last-child { border-bottom: 0; }
 .dash-avatar {
   flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
@@ -1837,10 +1848,11 @@ body.qa-header-tabs .content .tabs { display: none; }
 .dash-person-sub { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
 .dash-tag {
   flex: none; max-width: 42%; padding: 3px 9px; border-radius: 999px;
+  border: 1px solid var(--stat-border);
   background: var(--soft-green); color: var(--soft-green-text);
   font-size: 11.5px; font-weight: 600; overflow-wrap: anywhere;
 }
-.dash-tag.warn { background: var(--soft-bg); color: var(--gold); }
+.dash-tag.warn { background: var(--soft-bg); color: var(--gold); border-color: var(--gold); }
 .dash-note { padding: 8px 2px; font-size: 12.5px; color: var(--muted); }
 .dash-item { display: block; }
 .dash-panel { padding: 2px 4px 6px; }
@@ -1865,18 +1877,30 @@ body.qa-header-tabs .content .tabs { display: none; }
 .dash-row:active { background: var(--soft-bg); }
 .dash-row-text { flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 600; }
 .dash-row-sub { display: block; margin-top: 3px; font-size: 12.5px; font-weight: 500; color: var(--muted); }
+/* A count that wants action is filled; a zero stays quiet and outlined. */
 .dash-count {
-  flex: none; min-width: 32px; padding: 4px 10px; border-radius: 999px; text-align: center;
-  background: var(--soft-green); color: var(--soft-green-text); font-size: 14px; font-weight: 700;
+  flex: none; min-width: 34px; padding: 4px 10px; border-radius: 999px; text-align: center;
+  border: 1px solid transparent;
+  background: var(--green); color: #fff; font-size: 14px; font-weight: 700;
 }
-.dash-count.zero { background: var(--soft-bg); color: var(--muted); }
+[data-theme='dark'] .dash-count { background: var(--green-light); color: #06210f; }
+.dash-count.zero {
+  background: var(--card); border-color: var(--border); color: var(--muted); font-weight: 600;
+}
+[data-theme='dark'] .dash-count.zero { background: var(--soft-bg); border-color: var(--border); color: var(--muted); }
 .dash-chev { flex: none; color: var(--muted); transition: transform .15s ease; }
 .dash-chev.up { transform: rotate(90deg); }
 
-.dash-money { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; border-radius: 16px; background: var(--soft-green); }
+/* A figure, not a control: a band between two rules, no press state and no chevron, so nobody
+   taps it looking for a screen. The amount comes first in reading order, its label beside it. */
+.dash-money {
+  display: flex; flex-direction: column; gap: 4px; padding: 14px 2px;
+  border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+}
+.dash-money-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.dash-money b { font-size: 26px; font-weight: 700; color: var(--heading); line-height: 1.1; }
+.dash-money-cur { font-size: 14px; font-weight: 700; }
 .dash-money-label { font-size: 13px; font-weight: 600; color: var(--soft-green-text); }
-.dash-money-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
-.dash-money b { font-size: 24px; font-weight: 700; color: var(--heading); line-height: 1.1; }
 .dash-money-sub { font-size: 12.5px; color: var(--muted); }
 
 .dash-strip { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: 12.5px; color: var(--muted); }
