@@ -1705,7 +1705,7 @@ body.qa-overlay-open .mushaf-toast {
 /* The mark is the first thing on the left of the bar, the wordmark to its right, the same
    way the public header draws it. On an RTL row a higher order sits further left, so the
    mark takes the highest order in the brand group. */
-.qa-header-admin .brand-mark { display: flex; flex: none; order: 3; }
+.qa-header-admin .brand-mark { display: flex; flex: none; order: 9; }
 /* The mark is the same size as the one on the public header (.brand-icon): 44px on a wide
    screen, 40px on a phone, with the same corner. It used to be 30/28 here, so the admin
    header looked like it had a smaller logo than the visitor one. */
@@ -1765,7 +1765,7 @@ body.qa-header-tabs .content .tabs { display: none; }
 
 /* Teacher and student header: the same app mark as the public header and the admin header,
    first on the left of the bar with the wordmark to its right. */
-.topbar.qa-home-header:not(.qa-header-admin) .brand-mark { display: flex; flex: none; order: 3; }
+.topbar.qa-home-header:not(.qa-header-admin) .brand-mark { display: flex; flex: none; order: 9; }
 .topbar.qa-home-header:not(.qa-header-admin) .brand-mark .welcome-logo {
   width: 44px; height: 44px; border-radius: 12px; box-shadow: none; align-self: center;
 }
