@@ -672,16 +672,85 @@ function PanelFoot({ tab, onClose }) {
   );
 }
 
+// In-page state on الرئيسية belongs to the browser history: every chip, every panel, every
+// modal and the hand-off to «المستخدمون» gets its own entry, so the phone's back button closes
+// what was opened instead of leaving the app. The state lives outside the component because
+// switching tabs unmounts the dashboard, and coming back has to land on the same screen.
+const DASH_KEY = 'qaDash';
+const dashState = { scope: '', q: '', open: '', review: null, editSession: null, tab: 'home', depth: 0 };
+const dashListeners = new Set();
+
+function dashEmit() {
+  const snapshot = { ...dashState };
+  dashListeners.forEach((fn) => fn(snapshot));
+}
+
+function dashEntry() {
+  const { scope, q, open, review, editSession, tab, depth } = dashState;
+  return { scope, q, open, review, editSession, tab, depth };
+}
+
+// Stamp the entry we are on with the state it should restore when it is reached again.
+function dashStamp() {
+  window.history.replaceState({ ...(window.history.state || {}), [DASH_KEY]: dashEntry() }, '', window.location.href);
+}
+
+// A change that opens nothing new: typing in the search box.
+function dashReplace(patch) {
+  Object.assign(dashState, patch);
+  dashStamp();
+  dashEmit();
+}
+
+// One entry per opened thing. Back pops it and restores what the entry carries.
+function dashPush(patch) {
+  Object.assign(dashState, patch, { depth: dashState.depth + 1 });
+  window.history.pushState({ [DASH_KEY]: dashEntry() }, '', window.location.href);
+  dashEmit();
+}
+
+// Closing goes back through history so the stack stays balanced. With nothing of ours left to
+// pop (a screen restored from an older entry) the change is applied where it stands.
+function dashBack(patch) {
+  if (dashState.depth > 0) window.history.back();
+  else dashReplace(patch);
+}
+
+let dashHooked = false;
+function dashHook() {
+  if (dashHooked) return;
+  dashHooked = true;
+  dashStamp();
+  window.addEventListener('popstate', (e) => {
+    const s = e.state && e.state[DASH_KEY];
+    if (!s) return;
+    Object.assign(dashState, {
+      scope: s.scope || '',
+      q: s.q || '',
+      open: s.open || '',
+      review: s.review || null,
+      editSession: s.editSession || null,
+      tab: s.tab || 'home',
+      depth: Number(s.depth) || 0,
+    });
+    dashEmit();
+    window.dispatchEvent(new CustomEvent('qa:tab', { detail: s.tab === 'users' ? 'المستخدمون' : 'الرئيسية' }));
+  });
+}
+
 function Dashboard() {
   const [d, setD] = useState(null);
   const [people, setPeople] = useState(null);
   const [today, setToday] = useState(null);
   const [error, setError] = useState('');
-  const [q, setQ] = useState('');
-  const [scope, setScope] = useState('');
-  const [open, setOpen] = useState('');
-  const [review, setReview] = useState(null); // a pending payment, reviewed here
-  const [editSession, setEditSession] = useState(null); // a class of today, opened here
+  // The dashboard's own screen state comes from the history store above, so it survives a tab
+  // switch and a back press can put it back exactly as it was.
+  const [ui, setUI] = useState(() => ({ ...dashState }));
+  useEffect(() => {
+    dashListeners.add(setUI);
+    return () => { dashListeners.delete(setUI); };
+  }, []);
+  const { scope, q, open, review, editSession } = ui;
 
   const load = useCallback(() => {
     api('/api/dashboard').then(setD).catch((e) => setError(e.message));
@@ -693,6 +762,7 @@ function Dashboard() {
   // A person opens on the card that already exists for them in «المستخدمون», filtered to them.
   // The tab mounts fresh, so the filter is handed over once it is on screen.
   const openStudent = (u) => {
+    dashPush({ tab: 'users' });
     window.dispatchEvent(new CustomEvent('qa:tab', { detail: 'المستخدمون' }));
     window.setTimeout(() => {
       window.dispatchEvent(new CustomEvent('qa:find-user', { detail: { id: u._id, name: u.name || '' } }));
@@ -701,7 +771,7 @@ function Dashboard() {
 
   async function onReview(sub, status, adminNote) {
     await api(`/api/subscriptions/${sub._id}`, { method: 'PATCH', body: { status, adminNote } });
-    setReview(null);
+    dashBack({ review: null });
     load();
   }
 
@@ -711,9 +781,9 @@ function Dashboard() {
     try {
       const r = await api('/api/subscriptions?status=pending');
       const full = (r.subscriptions || []).find((x) => String(x._id) === String(s._id));
-      setReview(full || s);
+      dashPush({ review: full || s });
     } catch {
-      setReview(s);
+      dashPush({ review: s });
     }
   }
 
@@ -721,7 +791,8 @@ function Dashboard() {
   if (!d) return <Skeleton variant="cards" rows={6} />;
 
   const fmt = (n) => Number(n || 0).toLocaleString('ar-EG');
-  const toggle = (id) => setOpen(open === id ? '' : id);
+  // A row that is open closes by going back; a closed one opens a new entry.
+  const toggle = (id) => (open === id ? dashBack({ open: '' }) : dashPush({ open: id }));
 
   const all = people || [];
   const approvedStudents = all.filter((u) => u.role === 'student' && u.approval !== 'pending' && u.approval !== 'rejected');
@@ -761,7 +832,11 @@ function Dashboard() {
           <input
             type="search"
             value={q}
-            onChange={(e) => { setQ(e.target.value); if (!scope) setScope('students'); }}
+            onChange={(e) => {
+              const v = e.target.value;
+              if (!scope && v) dashPush({ q: v, scope: 'students' });
+              else dashReplace({ q: v });
+            }}
             placeholder="ابحث باسم الطالب أو رقم هاتفه"
             aria-label="بحث في الطلاب بالاسم أو الهاتف"
           />
@@ -773,7 +848,7 @@ function Dashboard() {
               type="button"
               className={`dash-chip ${scope === s.key ? 'on' : ''}`}
               aria-pressed={scope === s.key}
-              onClick={() => setScope(scope === s.key ? '' : s.key)}
+              onClick={() => (scope === s.key ? dashBack({ scope: '' }) : dashPush({ scope: s.key }))}
             >
               {s.label}
             </button>
@@ -797,7 +872,7 @@ function Dashboard() {
               </div>
             )}
             <div className="dash-panel-foot">
-              <button type="button" className="dash-link" onClick={() => { setScope(''); setQ(''); }}>إغلاق القائمة</button>
+              <button type="button" className="dash-link" onClick={() => dashBack({ scope: '' })}>إغلاق القائمة</button>
               {found.length > shown.length && activeScope && (
                 <button type="button" className="dash-link ghost" onClick={() => window.dispatchEvent(new CustomEvent('qa:tab', { detail: activeScope.tab }))}>
                   بقية القائمة في «{activeScope.tab}»
@@ -815,7 +890,7 @@ function Dashboard() {
           {pending.length === 0 && <div className="dash-note">لا توجد طلبات بانتظار الموافقة.</div>}
           {pending.slice(0, 8).map((u) => <PersonRow key={u._id} u={u} tag="بانتظار الموافقة" onOpen={openStudent} />)}
           {pending.length > 8 && <div className="dash-note">يُعرض أول ٨ من {fmt(pending.length)}.</div>}
-          <PanelFoot tab="الطلبات" onClose={() => setOpen('')} />
+          <PanelFoot tab="الطلبات" onClose={() => dashBack({ open: '' })} />
         </ActionRow>
 
         <ActionRow id="payments" label="مدفوعات تحت المراجعة" count={d.money.pendingPayments} open={open} onToggle={toggle}>
@@ -833,7 +908,7 @@ function Dashboard() {
           {d.money.pendingPayments > pendingPays.length && (
             <div className="dash-note">يُعرض أول {fmt(pendingPays.length)} من {fmt(d.money.pendingPayments)}.</div>
           )}
-          <PanelFoot tab="المدفوعات" onClose={() => setOpen('')} />
+          <PanelFoot tab="المدفوعات" onClose={() => dashBack({ open: '' })} />
         </ActionRow>
 
         <ActionRow id="unpaid" label="طلاب لم يدفعوا هذا الشهر" count={d.money.unpaidStudents} open={open} onToggle={toggle}>
@@ -845,14 +920,14 @@ function Dashboard() {
           {d.money.unpaidStudents > unpaid.length && (
             <div className="dash-note">يُعرض أول {fmt(unpaid.length)} من {fmt(d.money.unpaidStudents)}.</div>
           )}
-          <PanelFoot tab="المدفوعات" onClose={() => setOpen('')} />
+          <PanelFoot tab="المدفوعات" onClose={() => dashBack({ open: '' })} />
         </ActionRow>
 
         <ActionRow id="classes" label="حصص اليوم" count={d.classes.today} open={open} onToggle={toggle}
           sub={`منتهية ${fmt(d.classes.done)} · ملغية ${fmt(d.classes.cancelled)} · القادمة ${fmt(d.classes.scheduled)}`}>
           {todaysSessions.length === 0 && <div className="dash-note">لا توجد حصص اليوم.</div>}
           {todaysSessions.map((s) => (
-            <button type="button" className="dash-person tappable" key={s._id} onClick={() => setEditSession(s)}>
+            <button type="button" className="dash-person tappable" key={s._id} onClick={() => dashPush({ editSession: s })}>
               <span className="dash-avatar" aria-hidden="true">ح</span>
               <span className="dash-person-main">
                 <b>{s.title}</b>
@@ -861,7 +936,7 @@ function Dashboard() {
               <Chevron />
             </button>
           ))}
-          <PanelFoot tab="الحصص" onClose={() => setOpen('')} />
+          <PanelFoot tab="الحصص" onClose={() => dashBack({ open: '' })} />
         </ActionRow>
       </section>
 
@@ -883,8 +958,8 @@ function Dashboard() {
         <span><b>{fmt(d.classes.scheduled)}</b> {arWord(d.classes.scheduled, WORD_CLASS)} في الأيام القادمة</span>
       </div>
 
-      {review && <PaymentReview sub={review} onClose={() => setReview(null)} onReview={onReview} />}
-      {editSession && <SessionEdit session={editSession} onClose={() => setEditSession(null)} onSaved={load} />}
+      {review && <PaymentReview sub={review} onClose={() => dashBack({ review: null })} onReview={onReview} />}
+      {editSession && <SessionEdit session={editSession} onClose={() => dashBack({ editSession: null })} onSaved={load} />}
     </div>
   );
 }
@@ -892,6 +967,7 @@ function Dashboard() {
 export default function Admin() {
   const [pendingCount, setPendingCount] = useState(0);
   const [resetCount, setResetCount] = useState(0);
+  useEffect(dashHook, []);
   useEffect(() => {
     api('/api/users?approval=pending').then((d) => setPendingCount(d.users.length)).catch(() => {});
     api('/api/password-resets').then((d) => setResetCount(d.requests.length)).catch(() => {});
