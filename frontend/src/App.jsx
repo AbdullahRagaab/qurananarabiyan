@@ -198,9 +198,9 @@ function Home() {
               {accountButton}
             </div>
             <div className="brand-wrap">
-              {/* The teacher's bar carries the app mark, the same one and the same size as the
-                  public header. A student's bar keeps the wordmark alone. */}
-              {user.role === 'teacher' && <span className="brand-mark"><Logo size={44} /></span>}
+              {/* Every signed-in bar carries the app mark: the same icon, in the same place and
+                  at the same size as the admin header and the public pages. */}
+              <span className="brand-mark"><Logo size={44} /></span>
               <div className="brand">قرآناً عربياً</div>
             </div>
           </div>
