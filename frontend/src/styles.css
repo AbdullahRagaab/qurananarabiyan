@@ -2035,7 +2035,7 @@ body.qa-header-tabs .content .tabs { display: none; }
     background: transparent !important; border-radius: 0;
   }
   .topbar:not(.qa-home-header) .who .btn.ghost.hd-exit { margin-inline-start: -7px; }
-  .topbar:not(.qa-home-header) .theme-toggle.inline { margin-inline-start: -10px; }
+  .topbar:not(.qa-home-header) .theme-toggle.inline { margin-inline-start: -22px; }
   .topbar:not(.qa-home-header) .who .btn.ghost.hd-exit::before,
   .topbar:not(.qa-home-header) .theme-toggle.inline::before {
     content: ""; position: absolute; left: 50%; top: 50%; width: 34px; height: 34px;
