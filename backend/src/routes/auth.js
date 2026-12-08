@@ -148,7 +148,7 @@ const resetPerIp = rateLimit({
   key: (r) => `reset:${r.ip}`,
   message: 'طلبات كثيرة من نفس الجهاز، جرّب بعد ساعة',
 });
-const RESET_ANSWER = 'لو الحساب موجود عندنا، الإدارة هتوصل لك بكلمة مرور مؤقتة على واتساب.';
+const RESET_ANSWER = 'لو الحساب موجود عندنا، الإدارة هتجهّز لك كلمة مرور مؤقتة وتوصّلها لك.';
 
 router.post('/reset-request', resetPerIp, async (req, res) => {
   try {
