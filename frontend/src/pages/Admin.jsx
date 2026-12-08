@@ -161,6 +161,9 @@ function Users() {
   const [idEdit, setIdEdit] = useState(null); // user id whose name/phone is open
   const [nameDraft, setNameDraft] = useState('');
   const [phoneDraft, setPhoneDraft] = useState('');
+  const [histUser, setHistUser] = useState(null);
+  const [hist, setHist] = useState([]);
+  const [histBusy, setHistBusy] = useState(false);
 
   const load = useCallback(() => {
     api('/api/users').then((d) => {
@@ -264,6 +267,22 @@ function Users() {
       load();
     } catch (e) {
       setError(e.message);
+    }
+  }
+
+  // Every attendance mark for one student, newest first.
+  async function openHistory(u) {
+    setHistUser(u);
+    setHist([]);
+    setHistBusy(true);
+    setError('');
+    try {
+      const d = await api(`/api/progress?studentId=${u._id}`);
+      setHist((d.progress || []).filter((e) => e.type === 'attendance'));
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setHistBusy(false);
     }
   }
 
@@ -458,6 +477,9 @@ function Users() {
                       >
                         الاسم والهاتف
                       </button>
+                      {u.role === 'student' && (
+                        <button className="btn small" onClick={() => openHistory(u)}>سجل الحضور</button>
+                      )}
                       <button className="btn small" onClick={() => toggleActive(u)}>{u.active ? 'إيقاف' : 'تفعيل'}</button>
                       <button className="btn small danger" onClick={() => remove(u)}>حذف</button>
                     </div>
@@ -468,6 +490,53 @@ function Users() {
           </>
         );
       })()}
+      {tempPass && (
+        <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && setTempPass(null)}>
+          <div className="modal">
+            <div className="modal-head">
+              <strong>كلمة مرور مؤقتة</strong>
+              <button type="button" className="btn small" onClick={() => setTempPass(null)}>إغلاق</button>
+            </div>
+            <p className="muted">
+              كلمة المرور لـ {tempPass.name}. تظهر مرة واحدة فقط، وصلاحيتها أسبوع، وتتغير أول دخول.
+            </p>
+            <div className="temp-pass" dir="ltr">{tempPass.tempPassword}</div>
+            <div className="btn-row">
+              <button
+                type="button"
+                className="btn small primary"
+                onClick={() => navigator.clipboard && navigator.clipboard.writeText(tempPass.tempPassword)}
+              >
+                نسخ
+              </button>
+              {tempPass.phone && <span className="muted" dir="ltr">{tempPass.phone}</span>}
+            </div>
+          </div>
+        </div>
+      )}
+      {histUser && (
+        <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && setHistUser(null)}>
+          <div className="modal">
+            <div className="modal-head">
+              <strong>سجل حضور {histUser.name}</strong>
+              <button type="button" className="btn small" onClick={() => setHistUser(null)}>إغلاق</button>
+            </div>
+            {histBusy && <p className="muted">جارٍ التحميل...</p>}
+            {!histBusy && !hist.length && <p className="muted">لا يوجد حضور مسجل بعد.</p>}
+            {!histBusy && hist.length > 0 && (
+              <div className="hist-list">
+                <p className="muted">حضر {arDigits(hist.length)} حصة.</p>
+                {hist.slice(0, 40).map((e) => (
+                  <div className="hist-row" key={e._id}>
+                    <span>{fmtDate(e.date)}</span>
+                    <span className="muted">{e.teacher?.name ? `سجّلها ${e.teacher.name}` : ''}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
       {cropUser && (
         <PhotoCrop
           file={cropUser.file}
@@ -482,6 +551,9 @@ function Users() {
 
 function Sessions() {
   const [sessions, setSessions] = useState([]);
+  const [students, setStudents] = useState([]);
+  const [marks, setMarks] = useState({});
+  const [busyKey, setBusyKey] = useState('');
   const [error, setError] = useState('');
   const [edit, setEdit] = useState(null);
 
@@ -489,6 +561,52 @@ function Sessions() {
     api('/api/sessions').then((d) => setSessions(d.sessions)).catch((e) => setError(e.message));
   }, []);
   useEffect(load, [load]);
+
+  useEffect(() => {
+    api('/api/users?role=student').then((d) => setStudents(d.users)).catch(() => {});
+  }, []);
+
+  // One request draws every roster on the screen: the marks for the class dates shown.
+  const loadMarks = useCallback(() => {
+    const dates = [...new Set(sessions.map((s) => s.date).filter(Boolean))].slice(0, 60);
+    const ids = students.map((st) => st._id);
+    if (!dates.length || !ids.length) {
+      setMarks({});
+      return;
+    }
+    api(`/api/progress/attendance?dates=${dates.join(',')}&studentIds=${ids.join(',')}`)
+      .then((d) => {
+        const next = {};
+        for (const m of d.marks || []) next[`${m.student}|${m.date}`] = true;
+        setMarks(next);
+      })
+      .catch(() => {});
+  }, [sessions, students]);
+  useEffect(loadMarks, [loadMarks]);
+
+  async function mark(session, student, present) {
+    const key = `${student._id}|${session.date}`;
+    setBusyKey(key);
+    setError('');
+    try {
+      if (present) {
+        await api('/api/progress', {
+          method: 'POST',
+          body: { studentId: student._id, date: session.date, type: 'attendance', sessionId: session._id },
+        });
+      } else {
+        await api(`/api/progress/attendance?studentId=${student._id}&date=${session.date}`, { method: 'DELETE' });
+      }
+      setMarks((m) => ({ ...m, [key]: present }));
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusyKey('');
+    }
+  }
+
+  // A class with no students listed is for everyone, so its roster is the whole school.
+  const rosterOf = (s) => (s.students && s.students.length ? s.students : students);
 
   async function remove(id) {
     if (!window.confirm('هل تريد حذف الحصة؟')) return;
@@ -514,7 +632,7 @@ function Sessions() {
       <SessionForm isAdmin onCreated={load} />
       {error && <div className="error">{error}</div>}
       <h3>كل الحصص</h3>
-      <SessionList sessions={sessions} actions={(s) => (
+      <SessionList sessions={sessions} attendance={{ rosterOf, marks, onMark: mark, busyKey }} actions={(s) => (
         <>
           <button className="btn small" onClick={() => setEdit(s)}>تعديل</button>
           {s.status === 'scheduled' && <button className="btn small" onClick={() => setStatus(s._id, 'done')}>تمت</button>}
