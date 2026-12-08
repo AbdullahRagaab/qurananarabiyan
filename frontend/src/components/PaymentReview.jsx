@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fetchReceiptUrl } from '../api';
+import { Spinner } from './Loading';
 import { fmtDateTime, fmtMonth, methodAr, subStatusAr } from '../helpers';
 
 // One modal to review a manual transfer: screenshot, sender number, amount, times.
@@ -60,16 +61,26 @@ export default function PaymentReview({ sub, onClose, onReview }) {
 
         <div className="review-grid">
           <div className="review-shot">
-            {shot ? (
-              <img src={shot} alt="لقطة شاشة التحويل" onClick={() => window.open(shot, '_blank')} />
-            ) : sub.hasReceipt ? (
-              <p className="muted">{shotError || 'جارٍ تحميل الصورة...'}</p>
-            ) : (
-              <p className="muted">لا توجد صورة مرفقة.</p>
-            )}
-            {shot && (
-              <button className="btn small" onClick={() => window.open(shot, '_blank')}>فتح الصورة بحجم كامل</button>
-            )}
+            {/* The frame is there before the picture is, so the modal never resizes around it. */}
+            <div className="review-shot-box">
+              {shot ? (
+                <img src={shot} alt="لقطة شاشة التحويل" onClick={() => window.open(shot, '_blank')} />
+              ) : sub.hasReceipt ? (
+                <span className="review-shot-wait" role="status">
+                  {!shotError && <Spinner small />}
+                  <span>{shotError || 'جارٍ تحميل الصورة...'}</span>
+                </span>
+              ) : (
+                <span className="muted">لا توجد صورة مرفقة.</span>
+              )}
+            </div>
+            <button
+              className="btn small"
+              disabled={!shot}
+              onClick={() => shot && window.open(shot, '_blank')}
+            >
+              فتح الصورة بحجم كامل
+            </button>
           </div>
 
           <div className="review-facts">
