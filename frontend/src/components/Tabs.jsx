@@ -23,6 +23,9 @@ export default function Tabs({ tabs }) {
 
   useEffect(() => {
     setActiveTab(labels[active]);
+    // The screen behind these tabs keeps its own history entry; tell it which tab that entry
+    // now belongs to, so a close on the home can never pop back to another screen.
+    window.dispatchEvent(new CustomEvent('qa:tab-settled', { detail: labels[active] }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, key]);
 
