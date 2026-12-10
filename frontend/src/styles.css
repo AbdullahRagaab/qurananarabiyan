@@ -361,8 +361,15 @@ th { color: var(--muted); font-weight: 500; }
 .notify-row b { display: block; font-size: 15px; }
 .notify-card h3 { margin-bottom: 4px; }
 
-.price-row { display: flex; gap: 8px; margin-bottom: 8px; }
-.price-row input { flex: 1; }
+.price-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+/* A bare flex:1 leaves each input at its intrinsic width, and on a phone the price field was
+   pushed clean out of the card and over the text. min-width:0 lets them shrink; below 600 they
+   take a line each instead of squeezing. */
+.price-row input { flex: 1 1 130px; min-width: 0; }
+@media (max-width: 600px) {
+  .price-row { flex-direction: column; }
+  .price-row input { flex: 1 1 auto; width: 100%; }
+}
 .shot-preview { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
 /* Quran reader */
