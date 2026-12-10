@@ -56,7 +56,6 @@ router.post('/register', registerPerIp, async (req, res) => {
     const ageNum = Number(age);
     if (!age || !Number.isInteger(ageNum) || ageNum < 3 || ageNum > 100) return res.status(400).json({ message: 'أدخل العمر بالأرقام، من 3 إلى 100 سنة' });
     if (!['beginner', 'intermediate', 'advanced'].includes(quranLevel)) return res.status(400).json({ message: 'اختر مستوى الطالب في القرآن' });
-    if (!String(heardFrom || '').trim()) return res.status(400).json({ message: 'اذكر كيف عرفت الأكاديمية' });
     if (password.length < 6) return res.status(400).json({ message: 'يجب أن تكون كلمة المرور 6 أحرف على الأقل' });
     const exists = await User.findOne({ email: String(email).toLowerCase().trim() });
     if (exists) return res.status(409).json({ message: 'هذا البريد الإلكتروني مسجل مسبقًا' });
