@@ -2429,25 +2429,22 @@ body.qa-header-tabs .content .tabs { display: none; }
 
 /* ---------- المستخدمون: the cards stay as they are; the filters move into the search field
    and the counts get a column of their own beside them. ---------- */
-.users-page { display: flex; flex-direction: column; gap: 16px; }
-.users-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 10px; }
-.users-stats div { display: flex; flex-direction: column; gap: 1px; }
-.users-stats b { font-size: 22px; font-weight: 700; color: var(--text); line-height: 1.15; }
-.users-stats span { font-size: 12px; color: var(--muted); }
-/* The field is a full-width surface of its own, so it carries an edge instead of a whisper of shadow. */
-.users-tools .dash-search { width: 100%; max-width: none; height: 48px; border: 1px solid var(--border); }
+.users-tools .dash-search { width: 100%; max-width: none; height: 46px; }
+.users-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 22px; align-items: start; }
+.users-main { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .users-list-head { display: flex; align-items: center; gap: 10px; padding: 0 2px; }
 .users-list-head .grow { flex: 1 1 auto; }
-.users-attention-list { display: flex; flex-wrap: wrap; gap: 8px; }
-.users-attention-item {
-  display: inline-flex; align-items: center; gap: 8px; max-width: 100%;
-  padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px;
-}
-.users-attention-item .pay-side-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.users-attention-item .badge { flex: none; }
+.users-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.users-side .pay-side-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.users-side .badge { flex: none; }
 .dash-filter-group { padding: 6px 12px 2px; font-size: 11.5px; font-weight: 700; color: var(--muted); }
 .dash-filter-menu .dash-filter-group:first-child { padding-top: 2px; }
 
+@media (max-width: 1023px) {
+  .users-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .users-side { flex-direction: row; }
+  .users-side > .dash-card { flex: 1 1 0; }
+}
 @media (max-width: 767px) {
-  .users-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .users-side { flex-direction: column; }
 }
