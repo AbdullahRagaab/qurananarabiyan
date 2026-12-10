@@ -2006,7 +2006,10 @@ body.qa-header-tabs .content .tabs { display: none; }
 }
 .dash-grid { display: grid; grid-template-columns: 1fr 348px; gap: 22px; align-items: start; }
 .dash-main { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.dash-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.dash-tiles { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: row dense; gap: 14px; }
+/* The open tile's panel takes the next full row of the same grid, directly under the row that
+   holds the pressed tile (and directly under the card once the grid is one column). */
+.dash-panel-card { grid-column: 1 / -1; }
 .dash-tile {
   display: flex; flex-direction: column; gap: 3px; text-align: start;
   min-height: 132px; padding: 16px 18px 14px; cursor: pointer;
@@ -2021,7 +2024,16 @@ body.qa-header-tabs .content .tabs { display: none; }
   border-color: var(--stat-border);
   box-shadow: inset 0 3px 0 var(--green), 0 1px 2px rgba(20, 83, 45, .06);
 }
-.dash-tile.on { border-color: var(--green-light); }
+.dash-tile.on {
+  border-color: var(--green-light);
+  background: var(--soft-green);
+  box-shadow: inset 0 3px 0 var(--green-light), 0 1px 2px rgba(20, 83, 45, .06);
+}
+[data-theme='dark'] .dash-tile.on {
+  box-shadow: inset 0 3px 0 var(--green-light), 0 1px 2px rgba(0, 0, 0, .3);
+}
+.dash-tile-chev { display: inline-flex; transition: transform .18s ease; }
+.dash-tile.on .dash-tile-chev { transform: rotate(180deg); }
 .dash-tile-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .dash-tile-label { font-size: 15px; font-weight: 700; color: var(--text); line-height: 1.4; }
 .dash-tile-num {

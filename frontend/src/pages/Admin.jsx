@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import Tabs from '../components/Tabs';
 import { sameTab } from '../nav';
@@ -870,7 +870,7 @@ function PersonRow({ u, tag, warn, sub, onOpen }) {
 
 // A card that opens its list underneath, on this same screen. The number is the anchor, the
 // link says what the press will do, and while the list is open the link reads «إغلاق».
-function Tile({ id, label, num, sub, link, open, onToggle, primary }) {
+function Tile({ id, label, num, sub, link, open, onToggle, primary, panelId }) {
   const isOpen = open === id;
   const n = Number(num) || 0;
   return (
@@ -878,6 +878,7 @@ function Tile({ id, label, num, sub, link, open, onToggle, primary }) {
       type="button"
       className={`dash-tile ${primary ? 'primary' : ''} ${isOpen ? 'on' : ''}`}
       aria-expanded={isOpen}
+      aria-controls={panelId}
       onClick={() => onToggle(id)}
     >
       <span className="dash-tile-top">
@@ -888,7 +889,12 @@ function Tile({ id, label, num, sub, link, open, onToggle, primary }) {
       <span className="dash-tile-foot">
         <span className="dash-tile-link">
           {isOpen ? 'إغلاق' : link}
-          {!isOpen && <span aria-hidden="true">←</span>}
+          <span className="dash-tile-chev" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+              strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M15 6l-6 6 6 6" />
+            </svg>
+          </span>
         </span>
       </span>
     </button>
@@ -1018,6 +1024,17 @@ function Dashboard() {
   }, []);
   const { scope, q, open, review, editSession } = ui;
 
+  // Opening a tile brings its panel into view, so on a phone he lands on the content itself.
+  const panelRef = useRef(null);
+  useEffect(() => {
+    const el = panelRef.current;
+    if (!open || !el) return;
+    const head = 88;
+    const r = el.getBoundingClientRect();
+    if (r.top >= head && r.bottom <= window.innerHeight) return;
+    window.scrollTo({ top: Math.max(0, r.top + window.scrollY - head), behavior: 'smooth' });
+  }, [open]);
+
   const load = useCallback(() => {
     api('/api/dashboard').then(setD).catch((e) => setError(e.message));
     api('/api/users').then((r) => setPeople(r.users || [])).catch(() => setPeople([]));
@@ -1094,6 +1111,87 @@ function Dashboard() {
   const shown = found.slice(0, 8);
   const activeScope = SCOPES.find((s) => s.key === scope);
   const anyNoTeacher = scope === 'students' && shown.some((u) => !u.teacher);
+
+  // The four tiles and the panel each one opens. The panel renders as the next row of the same
+  // grid, so it reads as that tile's own content instead of a card detached at the bottom.
+  const TILES = [
+    { id: 'requests', label: 'طلبات تسجيل', num: d.requests.pending, sub: 'بانتظار موافقتك', link: 'راجع الطلبات', primary: true },
+    { id: 'payments', label: 'مدفوعات تحت المراجعة', num: d.money.pendingPayments, sub: 'بانتظار تأكيد التحويل', link: 'افتح المدفوعات' },
+    {
+      id: 'unpaid', label: 'طلاب لم يدفعوا هذا الشهر', num: d.money.unpaidStudents,
+      sub: `من ${fmt(d.people.activeStudents)} ${arWord(d.people.activeStudents, WORD_STUDENT)} نشط`,
+      link: 'اعرض القائمة',
+    },
+    {
+      id: 'classes', label: 'حصص اليوم', num: d.classes.today,
+      sub: `منتهية ${fmt(d.classes.done)} · ملغية ${fmt(d.classes.cancelled)} · القادمة ${fmt(d.classes.scheduled)}`,
+      link: 'افتح الحصص',
+    },
+  ];
+
+  const openPanel = open && (
+    <div className="dash-panel-card" id={`dash-panel-${open}`} ref={panelRef} role="region">
+
+              {open === 'requests' && (
+                <>
+                  {pending.length === 0 && <div className="dash-note">لا توجد طلبات بانتظار الموافقة.</div>}
+                  {pending.slice(0, 8).map((u) => <PersonRow key={u._id} u={u} tag="بانتظار الموافقة" onOpen={openStudent} />)}
+                  {pending.length > 8 && <div className="dash-note">يُعرض أول ٨ من {fmt(pending.length)}.</div>}
+                  <PanelFoot tab="الطلبات" onClose={() => dashBack({ open: '' })} />
+                </>
+              )}
+              {open === 'payments' && (
+                <>
+                  {pendingPays.length === 0 && <div className="dash-note">لا توجد مدفوعات بانتظار المراجعة.</div>}
+                  {pendingPays.map((s) => (
+                    <button type="button" className="dash-person tappable" key={s._id} onClick={() => openPayment(s)}>
+                      <span className="dash-avatar" aria-hidden="true">{(s.student?.name || '؟').trim().charAt(0)}</span>
+                      <span className="dash-person-main">
+                        <b>{s.student?.name || '-'}</b>
+                        <span className="dash-person-sub">شهر {fmtMonth(s.month)} · {fmt(s.amount)} · {s.method === 'instapay' ? 'إنستاباي' : 'فودافون كاش'}</span>
+                      </span>
+                      <Chevron />
+                    </button>
+                  ))}
+                  {d.money.pendingPayments > pendingPays.length && (
+                    <div className="dash-note">يُعرض أول {fmt(pendingPays.length)} من {fmt(d.money.pendingPayments)}.</div>
+                  )}
+                  <PanelFoot tab="المدفوعات" onClose={() => dashBack({ open: '' })} />
+                </>
+              )}
+              {open === 'unpaid' && (
+                <>
+                  {unpaid.length === 0 && <div className="dash-note">الجميع دفعوا هذا الشهر.</div>}
+                  {unpaid.map((u) => (
+                    <PersonRow key={u._id} u={u} onOpen={openStudent}
+                      sub={`شهر ${fmtMonth(d.month)}${d.money.monthlyPrice ? ` · المستحق ${fmt(d.money.monthlyPrice)} جنيه` : ''}`} />
+                  ))}
+                  {d.money.unpaidStudents > unpaid.length && (
+                    <div className="dash-note">يُعرض أول {fmt(unpaid.length)} من {fmt(d.money.unpaidStudents)}.</div>
+                  )}
+                  <PanelFoot tab="المستخدمون" onClose={() => dashBack({ open: '' })} />
+                </>
+              )}
+              {open === 'classes' && (
+                <>
+                  {todaysSessions.length === 0 && <div className="dash-note">لا توجد حصص اليوم.</div>}
+                  {todaysSessions.map((s) => (
+                    <button type="button" className="dash-person tappable" key={s._id} onClick={() => dashPush({ editSession: s })}>
+                      <span className="dash-avatar" aria-hidden="true">ح</span>
+                      <span className="dash-person-main">
+                        <b>{s.title}</b>
+                        <span className="dash-person-sub">{fmtTime(s.time)} · {s.teacher || '-'} · {fmt(s.students || 0)} {arWord(s.students || 0, WORD_STUDENT)}</span>
+                      </span>
+                      {s.status === 'done' && <span className="dash-tag">منتهية</span>}
+                      {s.status === 'cancelled' && <span className="dash-tag warn">ملغية</span>}
+                      <Chevron />
+                    </button>
+                  ))}
+                  <PanelFoot tab="الحصص" onClose={() => dashBack({ open: '' })} />
+                </>
+              )}
+    </div>
+  );
 
   return (
     <div className="dash dash-home">
@@ -1206,80 +1304,13 @@ function Dashboard() {
         <section className="dash-main">
           <h4 className="dash-title">يحتاج إجراءك</h4>
           <div className="dash-tiles">
-            <Tile id="requests" label="طلبات تسجيل" num={d.requests.pending} sub="بانتظار موافقتك"
-              link="راجع الطلبات" open={open} onToggle={toggle} primary />
-            <Tile id="payments" label="مدفوعات تحت المراجعة" num={d.money.pendingPayments} sub="بانتظار تأكيد التحويل"
-              link="افتح المدفوعات" open={open} onToggle={toggle} />
-            <Tile id="unpaid" label="طلاب لم يدفعوا هذا الشهر" num={d.money.unpaidStudents}
-              sub={`من ${fmt(d.people.activeStudents)} ${arWord(d.people.activeStudents, WORD_STUDENT)} نشط`}
-              link="اعرض القائمة" open={open} onToggle={toggle} />
-            <Tile id="classes" label="حصص اليوم" num={d.classes.today}
-              sub={`منتهية ${fmt(d.classes.done)} · ملغية ${fmt(d.classes.cancelled)} · القادمة ${fmt(d.classes.scheduled)}`}
-              link="افتح الحصص" open={open} onToggle={toggle} />
+            {TILES.map((t) => (
+              <Fragment key={t.id}>
+                <Tile {...t} open={open} onToggle={toggle} panelId={`dash-panel-${t.id}`} />
+                {open === t.id && openPanel}
+              </Fragment>
+            ))}
           </div>
-
-          {open && (
-            <div className="dash-panel-card">
-              {open === 'requests' && (
-                <>
-                  {pending.length === 0 && <div className="dash-note">لا توجد طلبات بانتظار الموافقة.</div>}
-                  {pending.slice(0, 8).map((u) => <PersonRow key={u._id} u={u} tag="بانتظار الموافقة" onOpen={openStudent} />)}
-                  {pending.length > 8 && <div className="dash-note">يُعرض أول ٨ من {fmt(pending.length)}.</div>}
-                  <PanelFoot tab="الطلبات" onClose={() => dashBack({ open: '' })} />
-                </>
-              )}
-              {open === 'payments' && (
-                <>
-                  {pendingPays.length === 0 && <div className="dash-note">لا توجد مدفوعات بانتظار المراجعة.</div>}
-                  {pendingPays.map((s) => (
-                    <button type="button" className="dash-person tappable" key={s._id} onClick={() => openPayment(s)}>
-                      <span className="dash-avatar" aria-hidden="true">{(s.student?.name || '؟').trim().charAt(0)}</span>
-                      <span className="dash-person-main">
-                        <b>{s.student?.name || '-'}</b>
-                        <span className="dash-person-sub">شهر {fmtMonth(s.month)} · {fmt(s.amount)} · {s.method === 'instapay' ? 'إنستاباي' : 'فودافون كاش'}</span>
-                      </span>
-                      <Chevron />
-                    </button>
-                  ))}
-                  {d.money.pendingPayments > pendingPays.length && (
-                    <div className="dash-note">يُعرض أول {fmt(pendingPays.length)} من {fmt(d.money.pendingPayments)}.</div>
-                  )}
-                  <PanelFoot tab="المدفوعات" onClose={() => dashBack({ open: '' })} />
-                </>
-              )}
-              {open === 'unpaid' && (
-                <>
-                  {unpaid.length === 0 && <div className="dash-note">الجميع دفعوا هذا الشهر.</div>}
-                  {unpaid.map((u) => (
-                    <PersonRow key={u._id} u={u} onOpen={openStudent}
-                      sub={`شهر ${fmtMonth(d.month)}${d.money.monthlyPrice ? ` · المستحق ${fmt(d.money.monthlyPrice)} جنيه` : ''}`} />
-                  ))}
-                  {d.money.unpaidStudents > unpaid.length && (
-                    <div className="dash-note">يُعرض أول {fmt(unpaid.length)} من {fmt(d.money.unpaidStudents)}.</div>
-                  )}
-                  <PanelFoot tab="المستخدمون" onClose={() => dashBack({ open: '' })} />
-                </>
-              )}
-              {open === 'classes' && (
-                <>
-                  {todaysSessions.length === 0 && <div className="dash-note">لا توجد حصص اليوم.</div>}
-                  {todaysSessions.map((s) => (
-                    <button type="button" className="dash-person tappable" key={s._id} onClick={() => dashPush({ editSession: s })}>
-                      <span className="dash-avatar" aria-hidden="true">ح</span>
-                      <span className="dash-person-main">
-                        <b>{s.title}</b>
-                        <span className="dash-person-sub">{fmtTime(s.time)} · {s.teacher || '-'} · {fmt(s.students || 0)} {arWord(s.students || 0, WORD_STUDENT)}</span>
-                      </span>
-                      {s.status === 'done' && <span className="dash-tag">منتهية</span>}
-                      {s.status === 'cancelled' && <span className="dash-tag warn">ملغية</span>}
-                      <Chevron />
-                    </button>
-                  ))}
-                  <PanelFoot tab="الحصص" onClose={() => dashBack({ open: '' })} />
-                </>
-              )}
-            </div>
-          )}
         </section>
 
         <aside className="dash-side">
