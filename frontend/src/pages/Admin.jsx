@@ -71,6 +71,10 @@ const PAY_FILTERS = [
   ['', 'الكل'],
 ];
 
+const USER_ROLE_FILTERS = [['', 'الكل'], ['student', 'الطلاب'], ['teacher', 'المعلمون'], ['admin', 'الإدارة']];
+const USER_STATUS_FILTERS = [['', 'كل الحالات'], ['active', 'نشط'], ['suspended', 'موقوف'], ['pending', 'بانتظار الموافقة']];
+const USER_STATUS_LABEL = Object.fromEntries(USER_STATUS_FILTERS);
+
 const initialOf = (name) => (name || '').trim().charAt(0) || '؟';
 const money = (n) => Number(n || 0).toLocaleString('ar-EG');
 
@@ -474,6 +478,28 @@ function Users({ onPending }) {
   const [histUser, setHistUser] = useState(null);
   const [hist, setHist] = useState([]);
   const [histBusy, setHistBusy] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  // The funnel closes on a click outside it or on Escape, the same menu as المدفوعات.
+  useEffect(() => {
+    if (!filtersOpen) return undefined;
+    const onDown = (e) => {
+      if (!e.target.closest || !e.target.closest('.dash-filter-wrap')) setFiltersOpen(false);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') setFiltersOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [filtersOpen]);
+
+  // The cards keep the room they have today; the summary column needs the wider shell column.
+  useEffect(() => {
+    document.body.classList.add('qa-wide-users');
+    return () => document.body.classList.remove('qa-wide-users');
+  }, []);
 
   const load = useCallback(() => {
     api('/api/users').then((d) => {
@@ -702,30 +728,85 @@ function Users({ onPending }) {
       )}
 
       <h3>المستخدمون</h3>
-      <div className="filter-bar">
-        <input
-          className="quran-search"
-          placeholder="ابحث بالاسم أو البريد أو الهاتف"
-          value={q}
-          onChange={(e) => {
-            setQ(e.target.value);
-            setFocusId('');
-          }}
-        />
-        <div className="chips">
-          {[['', 'الكل'], ['student', 'الطلاب'], ['teacher', 'المعلمون'], ['admin', 'الإدارة']].map(([v, l]) => (
-            <button key={v} type="button" className={`chip ${roleF === v ? 'on' : ''}`} onClick={() => setRoleF(v)}>
-              {l} ({v ? users.filter((u) => u.role === v).length : users.length})
+      <div className="dash-toolbar users-tools">
+        <div className="dash-search">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+            strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.6-3.6" />
+          </svg>
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setFocusId('');
+            }}
+            placeholder="ابحث بالاسم أو البريد أو الهاتف"
+            aria-label="بحث في المستخدمين بالاسم أو البريد أو الهاتف"
+          />
+          {(roleF || statusF) && (
+            <button
+              type="button"
+              className="dash-filter-chip"
+              title="إلغاء التصفية"
+              onClick={() => { setRoleF(''); setStatusF(''); }}
+            >
+              {[roleF ? roleAr[roleF] : '', statusF ? USER_STATUS_LABEL[statusF] : ''].filter(Boolean).join(' · ')}
+              <span aria-hidden="true">×</span>
             </button>
-          ))}
-        </div>
-        <div className="chips">
-          {[['', 'كل الحالات'], ['active', 'نشط'], ['suspended', 'موقوف'], ['pending', 'بانتظار الموافقة']].map(([v, l]) => (
-            <button key={v} type="button" className={`chip ${statusF === v ? 'on' : ''}`} onClick={() => setStatusF(v)}>{l}</button>
-          ))}
+          )}
+          <div className="dash-filter-wrap">
+            <button
+              type="button"
+              className="dash-filter-btn"
+              aria-expanded={filtersOpen}
+              aria-haspopup="menu"
+              aria-label="تصفية المستخدمين"
+              title="تصفية"
+              onClick={() => setFiltersOpen((v) => !v)}
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 5h18l-7 8v6l-4 2v-8z" />
+              </svg>
+            </button>
+            {filtersOpen && (
+              <div className="dash-filter-menu" role="menu">
+                <div className="dash-filter-group">الدور</div>
+                {USER_ROLE_FILTERS.map(([v, l]) => (
+                  <button
+                    key={v}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={roleF === v}
+                    className={`dash-filter-item ${roleF === v ? 'on' : ''}`}
+                    onClick={() => setRoleF(v)}
+                  >
+                    {l} ({v ? users.filter((u) => u.role === v).length : users.length})
+                  </button>
+                ))}
+                <div className="dash-filter-group">الحالة</div>
+                {USER_STATUS_FILTERS.map(([v, l]) => (
+                  <button
+                    key={v}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={statusF === v}
+                    className={`dash-filter-item ${statusF === v ? 'on' : ''}`}
+                    onClick={() => setStatusF(v)}
+                  >
+                    {l}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
       {(() => {
+        const attention = users.filter((u) => !u.active || u.approval === 'rejected');
+        const suspendedCount = users.filter((u) => !u.active).length;
         const s = q.trim().toLowerCase();
         const shown = users.filter((u) => {
           if (roleF && u.role !== roleF) return false;
@@ -737,9 +818,16 @@ function Users({ onPending }) {
         });
         return (
           <>
-            <p className="muted">{shown.length} من {users.length}</p>
-            {shown.length === 0 && <p className="muted">لا توجد نتائج مطابقة.</p>}
-            <div className="user-cards">
+            <div className="users-grid">
+              <div className="users-main">
+                <div className="users-list-head">
+                  <span className="pay-card-title">الحسابات</span>
+                  <span className="pay-card-count">({users.length})</span>
+                  <span className="grow" />
+                  <span className="pay-card-count">{shown.length} من {users.length}</span>
+                </div>
+                {shown.length === 0 && <p className="muted">لا توجد نتائج مطابقة.</p>}
+                <div className="user-cards">
               {shown.map((u) => (
                 <div className={`card user-card ${focusId && u._id === focusId ? 'focus' : ''}`} key={u._id}>
                   <div className="user-card-body">
@@ -854,6 +942,43 @@ function Users({ onPending }) {
                   )}
                 </div>
               ))}
+                </div>
+              </div>
+
+              <aside className="users-side">
+                <div className="dash-card">
+                  <div className="dash-card-head">نظرة سريعة</div>
+                  <div className="dash-stats">
+                    <div><b>{users.length}</b><span>حسابًا</span></div>
+                    <div><b>{users.filter((u) => u.role === 'student').length}</b><span>طالبًا</span></div>
+                    <div><b>{users.filter((u) => u.role === 'teacher').length}</b><span>معلمين</span></div>
+                    <div><b>{users.filter((u) => u.role === 'admin').length}</b><span>إدارة</span></div>
+                  </div>
+                </div>
+
+                <div className="dash-card">
+                  <div className="dash-card-head">
+                    تحت انتباهك
+                    {attention.length > 0 && <span className="dash-pill">{attention.length}</span>}
+                  </div>
+                  {attention.length === 0 && <p className="pay-empty">لا شيء يحتاج انتباهك.</p>}
+                  {attention.slice(0, 5).map((u) => (
+                    <div className="pay-side-row" key={u._id}>
+                      <div className="pay-side-name">{u.name}</div>
+                      <span className="badge cancelled">{u.approval === 'rejected' ? 'مرفوض' : 'موقوف'}</span>
+                    </div>
+                  ))}
+                  {suspendedCount > 0 && (
+                    <button
+                      type="button"
+                      className="dash-link pay-link-btn"
+                      onClick={() => setStatusF('suspended')}
+                    >
+                      اعرض الموقوفين <span aria-hidden="true">←</span>
+                    </button>
+                  )}
+                </div>
+              </aside>
             </div>
           </>
         );
