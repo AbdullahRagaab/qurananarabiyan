@@ -57,9 +57,11 @@ async function request(path, { method, body, timeout }) {
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    // The session can die under the user (token expired, account closed). Mark it so the
-    // login screen can say so in Arabic instead of dropping them on the landing page.
-    if (res.status === 401 && getToken()) {
+    // The session can die under the user (token expired, account closed, another tab signed
+    // out and took the stored token with it). Mark it so the login screen can say so in Arabic
+    // instead of leaving a dead screen open. A 401 from the login call itself is just a wrong
+    // password, and a visitor who never signed in has nothing to expire.
+    if (res.status === 401 && !path.startsWith('/api/auth/login') && (getToken() || getCachedUser())) {
       markSessionExpired();
       if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('qa:session-expired'));
     }
