@@ -2453,12 +2453,12 @@ body.qa-header-tabs .content .tabs { display: none; }
 @media (max-width: 767px) {
   .users-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .users-grid { display: contents; }
-  .users-side { flex-direction: column; gap: 8px; order: 1; }
-  .users-tools { order: 2; }
+  .users-tools { order: 1; }
+  .users-side { flex-direction: row; gap: 8px; order: 2; align-items: stretch; }
   .users-main { order: 3; }
-  .users-side .dash-card { padding: 10px 12px; gap: 6px; border-radius: 14px; }
+  .users-side > .dash-card { flex: 1 1 0; min-width: 0; padding: 10px 12px; gap: 6px; border-radius: 14px; }
   .users-side .dash-card-head { font-size: 11.5px; }
-  .users-side .dash-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .users-side .dash-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 6px; }
   .users-side .dash-stats b { font-size: 16px; }
   .users-side .dash-stats span { font-size: 10.5px; }
   .users-side .pay-side-row { font-size: 12.5px; }
