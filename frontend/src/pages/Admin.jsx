@@ -682,7 +682,7 @@ function Users({ onPending }) {
   }, [focusId, users]);
 
   return (
-    <div>
+    <div className="users-page">
       {showNew && (
       <form className="card form-card" onSubmit={create}>
         <h3>حساب جديد</h3>
