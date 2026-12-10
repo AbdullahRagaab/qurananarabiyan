@@ -2102,7 +2102,8 @@ body.qa-header-tabs .content .tabs { display: none; }
 
 /* الرئيسية gets its own column width; every other admin tab keeps the shell's 860. */
 @media (min-width: 768px) {
-  body.qa-shell.qa-wide-home .content {
+  body.qa-shell.qa-wide-home .content,
+  body.qa-shell.qa-wide-pay .content {
     padding-inline: max(20px, calc((100% - 1120px) / 2));
   }
 }
@@ -2323,3 +2324,96 @@ body.qa-header-tabs .content .tabs { display: none; }
 
 /* The temporary password, big enough to read off the screen and type. */
 .temp-pass { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 22px; letter-spacing: 1px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; text-align: center; user-select: all; }
+
+/* ---------- المدفوعات: the month report and its ledger ----------
+   One month strip drives the screen; the numbers sit in the home's tiles and cards so the two
+   admin screens read as one product. The ledger keeps the app's own .btn and .badge. */
+.pay-page { display: flex; flex-direction: column; gap: 18px; }
+.pay-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.pay-head-l { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pay-sub { font-size: 12.5px; color: var(--muted); }
+
+.pay-seg {
+  display: inline-flex; gap: 2px; padding: 3px; flex: none;
+  background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(20, 83, 45, .06);
+}
+.pay-seg button {
+  height: 34px; padding: 0 14px; border: 0; border-radius: 9px; background: none;
+  color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.pay-seg button:hover { color: var(--text); }
+.pay-seg button.on { background: var(--green); color: #fff; font-weight: 700; }
+[data-theme='dark'] .pay-seg button.on { background: var(--green-light); color: #06210f; }
+
+.pay-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.pay-tools .dash-search { width: 100%; max-width: none; height: 46px; }
+.pay-prices {
+  height: 46px; padding: 0 18px; border-radius: 12px;
+  border: 1px solid var(--border); background: var(--card); color: var(--text);
+  font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.pay-prices:hover { border-color: var(--choice-border); }
+.pay-prices.on { border-color: var(--green-light); color: var(--green-light); }
+
+.pay-grid {
+  display: grid; grid-template-columns: minmax(0, 1fr) 348px;
+  grid-template-areas: 'tiles money' 'ledger side2' 'unpaid side2';
+  gap: 22px; align-items: start;
+}
+.pay-tiles { grid-area: tiles; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pay-tiles .dash-tile { min-height: 0; padding: 14px 16px 13px; }
+.pay-money { grid-area: money; }
+.pay-bar { direction: rtl; justify-content: flex-start; }
+.pay-bar i.pend, .dash-key.pend { background: var(--gold); }
+.pay-ledger { grid-area: ledger; scroll-margin-top: 88px; }
+.pay-unpaid { grid-area: unpaid; }
+.pay-side2 { grid-area: side2; display: flex; flex-direction: column; gap: 14px; min-width: 0; align-self: start; }
+
+.pay-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+  padding: 4px 18px 6px; box-shadow: 0 1px 2px rgba(20, 83, 45, .06);
+}
+.pay-card-head { display: flex; align-items: center; gap: 10px; padding: 12px 2px 10px; flex-wrap: wrap; }
+.pay-card-title { font-size: 14.5px; font-weight: 700; color: var(--text); }
+.pay-card-count { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.pay-card-head .grow { flex: 1 1 auto; }
+.pay-empty { margin: 4px 2px 10px; font-size: 12.5px; color: var(--muted); }
+
+.pay-row {
+  display: grid; grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 12px; align-items: center; padding: 12px 2px; border-top: 1px solid var(--border);
+}
+.pay-row-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pay-row-title {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  font-size: 14.5px; font-weight: 600; color: var(--text);
+}
+.pay-row-title > span { min-width: 0; overflow-wrap: anywhere; }
+.pay-row-sub { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.pay-amount { font-size: 14px; font-weight: 700; color: var(--text); white-space: nowrap; }
+.pay-row-end { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.pay-side-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pay-side-row + .pay-side-row { border-top: 1px solid var(--border); padding-top: 10px; }
+.pay-side-name { font-size: 13.5px; font-weight: 600; color: var(--text); }
+.pay-side-sub { font-size: 12px; color: var(--muted); }
+.pay-link-btn { align-self: flex-start; border: 0; background: none; padding: 0; cursor: pointer; }
+
+@media (max-width: 1023px) {
+  .pay-grid {
+    grid-template-columns: minmax(0, 1fr); gap: 18px;
+    grid-template-areas: 'tiles' 'money' 'ledger' 'side2' 'unpaid';
+  }
+  .pay-side2 { flex-direction: row; }
+  .pay-side2 > .dash-card { flex: 1 1 0; }
+}
+@media (max-width: 767px) {
+  .pay-tools { grid-template-columns: minmax(0, 1fr); }
+  .pay-prices { height: 44px; }
+  .pay-seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .pay-seg::-webkit-scrollbar { display: none; }
+  .pay-tiles { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .pay-side2 { flex-direction: column; }
+  .pay-row { grid-template-columns: 30px minmax(0, 1fr); row-gap: 8px; }
+  .pay-row-end { grid-column: 1 / -1; justify-content: flex-start; }
+}

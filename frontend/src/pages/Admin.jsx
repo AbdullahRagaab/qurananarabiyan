@@ -10,12 +10,12 @@ import Reminders from '../components/Reminders';
 import Report from '../components/Report';
 import ParentReports from '../components/ParentReports';
 import PaymentReview from '../components/PaymentReview';
-import FeesOverview from '../components/FeesOverview';
+import { monthOptions, useFeesOverview } from '../components/FeesOverview';
 import NotifyCard from '../components/NotifyCard';
 import PhotoCrop from '../components/PhotoCrop';
 import Account from '../components/Account';
 import { TeachersList } from './Teachers';
-import { arDigits, fmtDate, fmtDateTime, fmtMonth, fmtTime, methodAr, subStatusAr } from '../helpers';
+import { arDigits, currentMonth, fmtDate, fmtDateTime, fmtMonth, fmtTime, methodAr, subStatusAr } from '../helpers';
 import { Skeleton } from '../components/Loading';
 
 function PlanPrices({ prices, onSaved }) {
@@ -63,31 +63,50 @@ function PlanPrices({ prices, onSaved }) {
   );
 }
 
-// The months the academy actually collects for, newest first.
-function recentMonths(count = 6) {
-  const now = new Date();
-  return Array.from({ length: count }, (_, i) => {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-  });
+const PAY_FILTERS = [
+  ['pending', 'قيد المراجعة'],
+  ['confirmed', 'مؤكد'],
+  ['rejected', 'مرفوض'],
+  ['void', 'مؤرشف'],
+  ['', 'الكل'],
+];
+
+const initialOf = (name) => (name || '').trim().charAt(0) || '؟';
+const money = (n) => Number(n || 0).toLocaleString('ar-EG');
+
+// The reminder history on one line, whatever the record holds.
+function reminderLine(u) {
+  if (u.lastDeliveredAt) {
+    return `آخر تذكير وصل ${fmtDateTime(u.lastDeliveredAt)}${u.reminders > 1 ? ` · وصل ${arDigits(u.reminders)} مرة` : ''}`;
+  }
+  if (u.reminders) {
+    return `وصل ${arDigits(u.reminders)} تذكير سابقًا · آخر إرسال ${u.lastRemindedAt ? fmtDateTime(u.lastRemindedAt) : 'غير معروف'} · الوصول غير مؤكد`;
+  }
+  if (u.lastAttemptAt) return `آخر محاولة ${fmtDateTime(u.lastAttemptAt)} · لم يتأكد الوصول`;
+  return 'لم يُذكَّر بعد';
 }
 
+// المدفوعات: the month's money picture at the top, then the ledger, then who still owes.
+// The month strip drives both halves; «كل الشهور» widens the ledger only, so the summary keeps
+// a real month and says which one it is.
 function Payments() {
+  const [filter, setFilter] = useState('pending');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [month, setMonth] = useState(currentMonth());
+  const [allMonths, setAllMonths] = useState(false);
+  const [q, setQ] = useState('');
   const [subs, setSubs] = useState([]);
   const [prices, setPrices] = useState({});
-  const [filter, setFilter] = useState('pending');
-  const [month, setMonth] = useState('');
-  const [q, setQ] = useState('');
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const [review, setReview] = useState(null);
   const [showPrices, setShowPrices] = useState(false);
-  const months = recentMonths();
+  const months = monthOptions();
 
   const load = useCallback(() => {
     const p = new URLSearchParams();
     if (filter) p.set('status', filter);
-    if (month) p.set('month', month);
+    if (!allMonths) p.set('month', month);
     if (q.trim()) p.set('q', q.trim());
     const qs = p.toString();
     api(`/api/subscriptions${qs ? `?${qs}` : ''}`)
@@ -96,8 +115,40 @@ function Payments() {
         setPrices(d.planPrices || {});
       })
       .catch((e) => setError(e.message));
-  }, [filter, month, q]);
+  }, [filter, month, allMonths, q]);
   useEffect(load, [load]);
+
+  const fees = useFeesOverview(month, load);
+
+  // The funnel closes on a click outside it or on Escape, the same way it does on الرئيسية.
+  useEffect(() => {
+    if (!filtersOpen) return undefined;
+    const onDown = (e) => {
+      if (!e.target.closest || !e.target.closest('.dash-filter-wrap')) setFiltersOpen(false);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') setFiltersOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [filtersOpen]);
+
+  // المدفوعات takes the same wide column as الرئيسية: the month report needs two columns.
+  useEffect(() => {
+    document.body.classList.add('qa-wide-pay');
+    return () => document.body.classList.remove('qa-wide-pay');
+  }, []);
+
+  function pickMonth(m) {
+    setMonth(m);
+    setAllMonths(false);
+    setMsg('');
+    setError('');
+    fees.setMsg('');
+    fees.setError('');
+  }
 
   // Nothing is destroyed: the row and its receipt stay in the record as مؤرشف.
   async function onArchive(sub) {
@@ -127,52 +178,276 @@ function Payments() {
     }
   }
 
+  const d = fees.data;
+  const totals = d?.totals;
+  const unpaid = d?.unpaid || [];
+  const pending = d?.pending || [];
+  const paid = d?.paid || [];
+  const pendingSum = pending.reduce((a, u) => a + (Number(u.amount) || 0), 0);
+  const lastAttempt = unpaid.reduce((acc, u) => (u.lastAttemptAt && u.lastAttemptAt > acc ? u.lastAttemptAt : acc), '');
+  const people = totals ? totals.paid + totals.pending + totals.unpaid : 0;
+  const share = (n) => (people ? `${Math.round((n / people) * 100)}%` : '0%');
+  const activeLabel = (PAY_FILTERS.find(([v]) => v === filter) || [])[1] || '';
+  const ledgerRef = useRef(null);
+
+  // «تحت المراجعة» in the side column is the same list the ledger shows: take the reader there.
+  function openPendingLedger() {
+    setFilter('pending');
+    const el = ledgerRef.current;
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   return (
-    <div>
-      <FeesOverview onChanged={load} />
-      <div className="chips">
-        {[['pending', 'قيد المراجعة'], ['confirmed', 'مؤكد'], ['rejected', 'مرفوض'], ['void', 'مؤرشف'], ['', 'الكل']].map(([v, l]) => (
-          <button key={v} className={`chip ${filter === v ? 'on' : ''}`} onClick={() => setFilter(v)}>{l}</button>
-        ))}
-        <button className="chip" onClick={() => setShowPrices(!showPrices)}>{showPrices ? 'إخفاء الأسعار' : 'أسعار الباقات'}</button>
-      </div>
-      <div className="pay-filter">
-        <input
-          className="pay-search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="ابحث بالاسم أو الهاتف"
-          aria-label="بحث في الدفعات"
-        />
-        <div className="chips months">
-          <button className={`chip ${month === '' ? 'on' : ''}`} onClick={() => setMonth('')}>كل الشهور</button>
+    <div className="pay-page">
+      <div className="pay-head">
+        <div className="pay-head-l">
+          <h1 className="dash-h1">اشتراكات الشهر</h1>
+          <div className="pay-sub">مراجعة الدفعات ومتابعة من لم يدفع</div>
+        </div>
+        <div className="pay-seg" role="group" aria-label="الشهر">
+          <button
+            type="button"
+            className={allMonths ? 'on' : ''}
+            aria-pressed={allMonths}
+            onClick={() => { setAllMonths(true); setMsg(''); setError(''); }}
+          >
+            كل الشهور
+          </button>
           {months.map((m) => (
-            <button key={m} className={`chip ${month === m ? 'on' : ''}`} onClick={() => setMonth(m)}>{fmtMonth(m)}</button>
+            <button
+              key={m}
+              type="button"
+              className={!allMonths && month === m ? 'on' : ''}
+              aria-pressed={!allMonths && month === m}
+              onClick={() => pickMonth(m)}
+            >
+              {fmtMonth(m)}
+            </button>
           ))}
         </div>
       </div>
+
+      <div className="dash-toolbar pay-tools">
+        <div className="dash-search">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+            strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.6-3.6" />
+          </svg>
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="ابحث بالاسم أو الهاتف"
+            aria-label="بحث في الدفعات بالاسم أو الهاتف"
+          />
+          {filter !== '' && (
+            <button type="button" className="dash-filter-chip" onClick={() => setFilter('')} title="إلغاء التصفية">
+              {activeLabel}
+              <span aria-hidden="true">×</span>
+            </button>
+          )}
+          <div className="dash-filter-wrap">
+            <button
+              type="button"
+              className="dash-filter-btn"
+              aria-expanded={filtersOpen}
+              aria-haspopup="menu"
+              aria-label="تصفية الدفعات"
+              title="تصفية"
+              onClick={() => setFiltersOpen((v) => !v)}
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 5h18l-7 8v6l-4 2v-8z" />
+              </svg>
+            </button>
+            {filtersOpen && (
+              <div className="dash-filter-menu" role="menu">
+                {PAY_FILTERS.map(([v, l]) => (
+                  <button
+                    key={v}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={filter === v}
+                    className={`dash-filter-item ${filter === v ? 'on' : ''}`}
+                    onClick={() => { setFilter(v); setFiltersOpen(false); }}
+                  >
+                    {l}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+        <button
+          type="button"
+          className={`pay-prices ${showPrices ? 'on' : ''}`}
+          aria-expanded={showPrices}
+          onClick={() => setShowPrices((v) => !v)}
+        >
+          {showPrices ? 'إخفاء الأسعار' : 'أسعار الباقات'}
+        </button>
+      </div>
+
       {showPrices && <PlanPrices prices={prices} onSaved={(p) => { setPrices(p); load(); }} />}
       {error && <div className="error">{error}</div>}
       {msg && <div className="success">{msg}</div>}
-      {!subs.length && <p className="muted">لا توجد اشتراكات هنا.</p>}
-      <div className="list">
-        {subs.map((s) => (
-          <div className="card row-card" key={s._id}>
-            <div className="row-main">
-              <strong>{s.student?.name || s.studentName || 'طالب محذوف'} - شهر {fmtMonth(s.month)}</strong>
-              <span className="muted">{s.amount} جنيه - {methodAr[s.method]} - {s.plan}</span>
-              <span className="muted" dir="ltr">{s.student?.phone || s.student?.email}</span>
-              <span className="muted">{s.createdAt ? fmtDateTime(s.createdAt) : ''}</span>
-              {s.amountMatches === false && <span className="badge rejected">المبلغ غير مطابق</span>}
-              <span className={`badge ${s.status}`}>{subStatusAr[s.status]}</span>
+      {fees.error && <div className="error">{fees.error}</div>}
+      {fees.msg && <div className="success">{fees.msg}</div>}
+
+      <div className="pay-grid">
+        <div className="dash-tiles pay-tiles">
+          <article className="dash-tile primary">
+            <div className="dash-tile-top">
+              <div>
+                <div className="dash-tile-label">دفعوا</div>
+                <div className="dash-tile-sub">{totals ? `${money(totals.revenue)} جنيه محصّلة` : '…'}</div>
+              </div>
+              <div className="dash-tile-num">{totals ? arDigits(totals.paid) : '—'}</div>
             </div>
-            <div className="row-side">
-              <button className="btn small primary" onClick={() => setReview(s)}>مراجعة</button>
-              {s.status !== 'void' && <button className="btn small" onClick={() => onArchive(s)}>أرشفة</button>}
+          </article>
+          <article className="dash-tile">
+            <div className="dash-tile-top">
+              <div>
+                <div className="dash-tile-label">تحت المراجعة</div>
+                <div className="dash-tile-sub">
+                  {pendingSum ? `${money(pendingSum)} جنيه بانتظار التأكيد` : 'لا شيء بانتظار التأكيد'}
+                </div>
+              </div>
+              <div className="dash-tile-num">{totals ? arDigits(totals.pending) : '—'}</div>
             </div>
+          </article>
+          <article className="dash-tile">
+            <div className="dash-tile-top">
+              <div>
+                <div className="dash-tile-label">لم يدفعوا</div>
+                <div className="dash-tile-sub">
+                  {lastAttempt ? `آخر محاولة ${fmtDate(lastAttempt)}` : 'لم يُذكَّر أحد بعد'}
+                </div>
+              </div>
+              <div className="dash-tile-num">{totals ? arDigits(totals.unpaid) : '—'}</div>
+            </div>
+          </article>
+        </div>
+
+        <div className="dash-card pay-money">
+          <div className="dash-card-head">المحصّل <span className="dash-pill">{fmtMonth(month)}</span></div>
+          <div className="dash-money-big">
+            <b>{totals ? money(totals.revenue) : '—'}</b><span>جنيه</span>
           </div>
-        ))}
+          <div className="dash-bar pay-bar">
+            <i style={{ width: share(totals?.paid || 0) }} />
+            <i className="pend" style={{ width: share(totals?.pending || 0) }} />
+          </div>
+          <div className="dash-donut-legend">
+            <span><i className="dash-key paid" />دفعوا <b>{totals ? arDigits(totals.paid) : '—'}</b></span>
+            <span><i className="dash-key pend" />تحت المراجعة <b>{totals ? arDigits(totals.pending) : '—'}</b></span>
+            <span><i className="dash-key unpaid" />لم يدفعوا <b>{totals ? arDigits(totals.unpaid) : '—'}</b></span>
+          </div>
+          {totals?.expected != null && (
+            <div className="dash-bar-sub">من {money(totals.expected)} جنيه متوقعة</div>
+          )}
+        </div>
+
+        <section className="pay-card pay-ledger" ref={ledgerRef} aria-label="الدفعات">
+          <div className="pay-card-head">
+            <span className="pay-card-title">الدفعات</span>
+            <span className="pay-card-count">({arDigits(subs.length)})</span>
+            <span className="grow" />
+            <span className="pay-card-count">{allMonths ? 'كل الشهور' : fmtMonth(month)}</span>
+          </div>
+          {!subs.length && <p className="pay-empty">لا توجد اشتراكات هنا.</p>}
+          {subs.map((s) => (
+            <div className="pay-row" key={s._id}>
+              <span className="dash-avatar" aria-hidden="true">{initialOf(s.student?.name || s.studentName)}</span>
+              <div className="pay-row-main">
+                <div className="pay-row-title">
+                  <span>{s.student?.name || s.studentName || 'طالب محذوف'} · شهر {fmtMonth(s.month)}</span>
+                  <b className="pay-amount">{s.amount} جنيه</b>
+                </div>
+                <div className="pay-row-sub">
+                  {methodAr[s.method] || s.method} · {s.plan} · <span dir="ltr">{s.student?.phone || s.student?.email}</span>
+                  {s.createdAt ? ` · ${fmtDateTime(s.createdAt)}` : ''}
+                </div>
+              </div>
+              <div className="pay-row-end">
+                {s.amountMatches === false && <span className="badge rejected">المبلغ غير مطابق</span>}
+                <span className={`badge ${s.status}`}>{subStatusAr[s.status]}</span>
+                <button className="btn small primary" onClick={() => setReview(s)}>مراجعة</button>
+                {s.status !== 'void' && <button className="btn small" onClick={() => onArchive(s)}>أرشفة</button>}
+              </div>
+            </div>
+          ))}
+        </section>
+
+        <section className="pay-card pay-unpaid" aria-label="لم يدفعوا">
+          <div className="pay-card-head">
+            <span className="pay-card-title">لم يدفعوا</span>
+            <span className="pay-card-count">({arDigits(unpaid.length)})</span>
+            <span className="grow" />
+            {unpaid.length > 0 && (
+              <button className="btn small primary" disabled={fees.busy === 'all'} onClick={() => fees.remind(null)}>
+                {fees.busy === 'all' ? 'جارٍ الإرسال...' : 'تذكير كل المتأخرين'}
+              </button>
+            )}
+          </div>
+          {!d && <p className="pay-empty">…</p>}
+          {d && !unpaid.length && <p className="pay-empty">الجميع دفعوا هذا الشهر.</p>}
+          {unpaid.map((u) => (
+            <div className="pay-row" key={u._id} data-student={u.name}>
+              <span className="dash-avatar" aria-hidden="true">{initialOf(u.name)}</span>
+              <div className="pay-row-main">
+                <div className="pay-row-title"><span>{u.name}</span></div>
+                <div className="pay-row-sub">
+                  {u.phone ? <span dir="ltr">{u.phone}</span> : null}
+                  {u.phone ? ' · ' : ''}
+                  {reminderLine(u)}
+                </div>
+              </div>
+              <div className="pay-row-end">
+                {u.rejected && <span className="badge rejected">التحويل مرفوض</span>}
+                <button className="btn small" disabled={fees.busy === u._id} onClick={() => fees.remind(u._id)}>
+                  {fees.busy === u._id ? '...' : 'تذكير'}
+                </button>
+              </div>
+            </div>
+          ))}
+        </section>
+
+        <aside className="pay-side2">
+          <div className="dash-card">
+            <div className="dash-card-head">تحت المراجعة <span className="dash-pill">{arDigits(pending.length)}</span></div>
+            {!pending.length && <p className="pay-empty">لا شيء بانتظار المراجعة.</p>}
+            {pending.map((u) => (
+              <div className="pay-side-row" key={u._id}>
+                <div>
+                  <div className="pay-side-name">{u.name}</div>
+                  <div className="pay-side-sub">{methodAr[u.method] || u.method}</div>
+                </div>
+                <div className="pay-amount">{money(u.amount)} جنيه</div>
+              </div>
+            ))}
+            {pending.length > 0 && (
+              <button type="button" className="dash-link pay-link-btn" onClick={openPendingLedger}>
+                مراجعة الدفعة <span aria-hidden="true">←</span>
+              </button>
+            )}
+          </div>
+
+          <div className="dash-card">
+            <div className="dash-card-head">دفعوا <span className="dash-pill">{arDigits(paid.length)}</span></div>
+            {!paid.length && <p className="pay-empty">لم يدفع أحد بعد.</p>}
+            {paid.map((u) => (
+              <div className="pay-side-row" key={u._id}>
+                <div className="pay-side-name">{u.name}</div>
+                <div className="pay-amount">{money(u.amount)} جنيه</div>
+              </div>
+            ))}
+          </div>
+        </aside>
       </div>
+
       {review && <PaymentReview sub={review} onClose={() => setReview(null)} onReview={onReview} />}
     </div>
   );
