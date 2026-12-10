@@ -2429,6 +2429,9 @@ body.qa-header-tabs .content .tabs { display: none; }
 
 /* ---------- المستخدمون: the cards stay as they are; the filters move into the search field
    and the counts get a column of their own beside them. ---------- */
+/* The head, the field and the grid each get their own band, so the column beside the
+   cards starts below the field instead of sitting on it. */
+.users-page { display: flex; flex-direction: column; gap: 16px; }
 .users-tools .dash-search { width: 100%; max-width: none; height: 46px; }
 .users-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 22px; align-items: start; }
 .users-main { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
