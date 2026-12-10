@@ -2430,11 +2430,13 @@ body.qa-header-tabs .content .tabs { display: none; }
 /* ---------- المستخدمون: the cards stay as they are; the filters move into the search field
    and the counts get a column of their own beside them. ---------- */
 .users-tools .dash-search { width: 100%; max-width: none; height: 46px; }
-.users-grid { display: grid; grid-template-columns: minmax(0, 1fr) 348px; gap: 22px; align-items: start; }
+.users-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 22px; align-items: start; }
 .users-main { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .users-list-head { display: flex; align-items: center; gap: 10px; padding: 0 2px; }
 .users-list-head .grow { flex: 1 1 auto; }
 .users-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.users-side .pay-side-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.users-side .badge { flex: none; }
 .dash-filter-group { padding: 6px 12px 2px; font-size: 11.5px; font-weight: 700; color: var(--muted); }
 .dash-filter-menu .dash-filter-group:first-child { padding-top: 2px; }
 

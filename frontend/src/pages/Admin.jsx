@@ -683,9 +683,6 @@ function Users({ onPending }) {
 
   return (
     <div>
-      {!showNew && (
-        <button type="button" className="btn primary" onClick={() => setShowNew(true)}>+ حساب جديد</button>
-      )}
       {showNew && (
       <form className="card form-card" onSubmit={create}>
         <h3>حساب جديد</h3>
@@ -727,7 +724,15 @@ function Users({ onPending }) {
       </form>
       )}
 
-      <h3>المستخدمون</h3>
+      <div className="pay-head">
+        <div className="pay-head-l">
+          <h1 className="dash-h1">المستخدمون</h1>
+          <div className="pay-sub">حسابات الطلاب والمعلمين والإدارة</div>
+        </div>
+        {!showNew && (
+          <button type="button" className="btn primary" onClick={() => setShowNew(true)}>+ حساب جديد</button>
+        )}
+      </div>
       <div className="dash-toolbar users-tools">
         <div className="dash-search">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
