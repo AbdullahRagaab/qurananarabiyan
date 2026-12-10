@@ -1963,6 +1963,145 @@ body.qa-header-tabs .content .tabs { display: none; }
 .dash-strip b { font-weight: 700; color: var(--text); }
 .dash-dot { width: 3px; height: 3px; border-radius: 50%; background: var(--border); }
 
+/* ---------- admin home: a tile grid, a side rail, one list that opens under the grid ---------- */
+/* The number is what the eye lands on; green is kept for the one tile that needs action and
+   for the links, so colour marks a move instead of filling the page. */
+.dash.dash-home { max-width: none; gap: 18px; }
+.dash-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.dash-h1 { margin: 0; font-size: 21px; font-weight: 700; color: var(--text); }
+.dash-date { font-size: 12.5px; color: var(--muted); }
+.dash-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dash-toolbar .dash-search { width: 100%; max-width: none; height: 46px; }
+/* The active filter stays on the bar; the rest live behind the funnel at its trailing end. */
+.dash-filter-chip {
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  height: 30px; padding: 0 10px; border-radius: 999px;
+  border: 1px solid var(--stat-border); background: var(--soft-green); color: var(--soft-green-text);
+  font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.dash-filter-wrap { position: relative; flex: none; display: flex; }
+.dash-filter-btn {
+  display: grid; place-items: center; width: 34px; height: 34px;
+  border: 1px solid var(--border); border-radius: 10px;
+  background: var(--card); color: var(--muted); cursor: pointer;
+}
+.dash-filter-btn:hover { color: var(--text); }
+.dash-filter-btn[aria-expanded='true'] { border-color: var(--green-light); color: var(--green-light); }
+.dash-filter-menu {
+  position: absolute; top: calc(100% + 8px); inset-inline-end: 0; z-index: var(--z-popover);
+  min-width: 190px; display: flex; flex-direction: column; padding: 6px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+  box-shadow: 0 12px 30px rgba(15, 40, 25, .14);
+}
+.dash-filter-item {
+  display: flex; align-items: center; min-height: 40px; padding: 0 12px;
+  border: 0; border-radius: 10px; background: none; color: var(--text);
+  font: inherit; font-size: 13.5px; text-align: start; cursor: pointer;
+}
+.dash-filter-item:hover { background: var(--soft-bg); }
+.dash-filter-item.on { background: var(--soft-green); color: var(--soft-green-text); font-weight: 700; }
+.dash-list-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+  padding: 12px 16px 6px; box-shadow: 0 1px 2px rgba(20, 83, 45, .06);
+}
+.dash-grid { display: grid; grid-template-columns: 1fr 348px; gap: 22px; align-items: start; }
+.dash-main { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.dash-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.dash-tile {
+  display: flex; flex-direction: column; gap: 3px; text-align: start;
+  min-height: 132px; padding: 16px 18px 14px; cursor: pointer;
+  background: var(--card); color: var(--text); font: inherit;
+  border: 1px solid var(--border); border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(20, 83, 45, .06);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.dash-tile:active { background: var(--soft-bg); }
+.dash-tile:focus-visible { outline: 2px solid var(--green-light); outline-offset: 2px; }
+.dash-tile.primary {
+  border-color: var(--stat-border);
+  box-shadow: inset 0 3px 0 var(--green), 0 1px 2px rgba(20, 83, 45, .06);
+}
+.dash-tile.on { border-color: var(--green-light); }
+.dash-tile-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.dash-tile-label { font-size: 15px; font-weight: 700; color: var(--text); line-height: 1.4; }
+.dash-tile-num {
+  flex: none; font-size: 34px; font-weight: 700; line-height: 1; color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.dash-tile-num.zero { color: var(--muted); opacity: .5; }
+.dash-tile.primary .dash-tile-num { color: var(--heading); }
+.dash-tile-sub { font-size: 12.5px; color: var(--muted); }
+.dash-tile-foot { margin-top: auto; padding-top: 10px; }
+.dash-tile-link {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12.5px; font-weight: 700; color: var(--green-light);
+}
+[data-theme='dark'] .dash-tile-link { color: var(--soft-green-text); }
+[data-theme='dark'] .dash-tile.primary {
+  box-shadow: inset 0 3px 0 var(--green-light), 0 1px 2px rgba(0, 0, 0, .25);
+}
+.dash-panel-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+  padding: 8px 18px 10px; box-shadow: 0 1px 2px rgba(20, 83, 45, .06);
+}
+.dash-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.dash-card {
+  display: flex; flex-direction: column; gap: 10px; padding: 16px 18px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(20, 83, 45, .06);
+}
+.dash-card-head {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12.5px; font-weight: 700; color: var(--muted);
+}
+.dash-pill {
+  font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px;
+  background: var(--soft-green); color: var(--soft-green-text); border: 1px solid var(--stat-border);
+}
+.dash-money-big { display: flex; align-items: baseline; gap: 6px; }
+.dash-money-big b { font-size: 32px; font-weight: 700; color: var(--heading); line-height: 1; }
+.dash-money-big span { font-size: 14px; color: var(--muted); }
+.dash-bar {
+  display: flex; justify-content: flex-start; height: 6px; border-radius: 999px;
+  background: var(--track); overflow: hidden;
+}
+.dash-bar i { height: 100%; border-radius: 999px; background: var(--green-light); }
+.dash-bar-sub { font-size: 12.5px; color: var(--muted); }
+.dash-donut-row { display: flex; align-items: center; gap: 16px; }
+.dash-donut { flex: none; }
+.dash-donut-pct { font-family: inherit; font-size: 17px; font-weight: 700; fill: var(--text); }
+.dash-donut-legend { display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; color: var(--muted); }
+.dash-donut-legend span { display: flex; align-items: center; gap: 6px; }
+.dash-donut-legend b { color: var(--text); font-weight: 700; }
+.dash-key { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.dash-key.paid { background: var(--green-light); }
+.dash-key.unpaid { background: var(--track); }
+.dash-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; }
+.dash-stats div { display: flex; flex-direction: column; gap: 1px; }
+.dash-stats b { font-size: 22px; font-weight: 700; color: var(--text); line-height: 1.15; }
+.dash-stats span { font-size: 12px; color: var(--muted); }
+
+/* الرئيسية gets its own column width; every other admin tab keeps the shell's 860. */
+@media (min-width: 768px) {
+  body.qa-shell.qa-wide-home .content {
+    padding-inline: max(20px, calc((100% - 1120px) / 2));
+  }
+}
+@media (max-width: 1023px) {
+  .dash-grid { grid-template-columns: 1fr; gap: 18px; }
+  .dash-side { flex-direction: row; }
+  .dash-side > .dash-card { flex: 1 1 0; }
+}
+@media (max-width: 767px) {
+  .dash-head { gap: 8px; }
+  .dash-h1 { font-size: 19px; }
+  .dash-tiles { grid-template-columns: 1fr; gap: 10px; }
+  .dash-tile { min-height: 0; padding: 14px 16px 12px; }
+  .dash-tile-num { font-size: 30px; }
+  .dash-toolbar .dash-search { width: 100%; }
+  .dash-side { flex-direction: column; }
+}
+
 /* ---------- visitor header: the same header language as the admin one ---------- */
 /* From the right خروج، الوضع الليلي، الصورة والاسم، وعلى الشمال اسم التطبيق، وروابط
    المصحف في النص. The admin header is the reference: خروج sits on the right edge and the

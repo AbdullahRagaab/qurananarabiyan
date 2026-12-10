@@ -868,23 +868,30 @@ function PersonRow({ u, tag, warn, sub, onOpen }) {
   );
 }
 
-// One row that opens its list underneath, inside this same screen: nothing on the home
-// takes the admin to another tab, so there is always a way back.
-function ActionRow({ id, label, sub, count, open, onToggle, children }) {
+// A card that opens its list underneath, on this same screen. The number is the anchor, the
+// link says what the press will do, and while the list is open the link reads «إغلاق».
+function Tile({ id, label, num, sub, link, open, onToggle, primary }) {
   const isOpen = open === id;
-  const n = Number(count) || 0;
+  const n = Number(num) || 0;
   return (
-    <div className="dash-item">
-      <button type="button" className="dash-row" aria-expanded={isOpen} onClick={() => onToggle(id)}>
-        <span className="dash-row-text">
-          {label}
-          {sub ? <span className="dash-row-sub">{sub}</span> : null}
+    <button
+      type="button"
+      className={`dash-tile ${primary ? 'primary' : ''} ${isOpen ? 'on' : ''}`}
+      aria-expanded={isOpen}
+      onClick={() => onToggle(id)}
+    >
+      <span className="dash-tile-top">
+        <span className="dash-tile-label">{label}</span>
+        <span className={`dash-tile-num ${n ? '' : 'zero'}`}>{n.toLocaleString('ar-EG')}</span>
+      </span>
+      <span className="dash-tile-sub">{sub}</span>
+      <span className="dash-tile-foot">
+        <span className="dash-tile-link">
+          {isOpen ? 'إغلاق' : link}
+          {!isOpen && <span aria-hidden="true">←</span>}
         </span>
-        <span className={`dash-count ${n ? 'on' : 'zero'}`}>{n.toLocaleString('ar-EG')}</span>
-        <Chevron up={isOpen} />
-      </button>
-      {isOpen ? <div className="dash-panel">{children}</div> : null}
-    </div>
+      </span>
+    </button>
   );
 }
 
@@ -979,6 +986,7 @@ function dashHook() {
 function Dashboard() {
   const [d, setD] = useState(null);
   const [people, setPeople] = useState(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [error, setError] = useState('');
   // The dashboard's own screen state comes from the history store above, so it survives a tab
   // switch and a back press can put it back exactly as it was.
@@ -986,6 +994,27 @@ function Dashboard() {
   useEffect(() => {
     dashListeners.add(setUI);
     return () => { dashListeners.delete(setUI); };
+  }, []);
+  // The filter menu closes on a press anywhere else, or on Escape, like any popover.
+  useEffect(() => {
+    if (!filtersOpen) return undefined;
+    const onDown = (e) => {
+      if (!e.target.closest || !e.target.closest('.dash-filter-wrap')) setFiltersOpen(false);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') setFiltersOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [filtersOpen]);
+
+  // الرئيسية takes a wider column than the rest of the admin screens. The shell keeps its own
+  // width for every other tab, so the class lives only as long as this screen is mounted.
+  useEffect(() => {
+    document.body.classList.add('qa-wide-home');
+    return () => document.body.classList.remove('qa-wide-home');
   }, []);
   const { scope, q, open, review, editSession } = ui;
 
@@ -1039,6 +1068,14 @@ function Dashboard() {
   // اليوم's list comes from the same payload as its count, so the card, its subtitle and its
   // rows can never disagree.
   const todaysSessions = d.classes.todayList || [];
+  // The rail's donut, from the two counts the dashboard already sends. Nothing new is fetched:
+  // paid and unpaid are the same numbers the tiles and the list already use.
+  const paidCount = Number(d.money.paidStudents) || 0;
+  const unpaidCount = Number(d.money.unpaidStudents) || 0;
+  const paidTotal = paidCount + unpaidCount;
+  const paidPct = paidTotal ? Math.round((paidCount / paidTotal) * 100) : 0;
+  const DONUT_R = 40;
+  const DONUT_C = 2 * Math.PI * DONUT_R;
 
   const term = q.trim();
   const low = (s) => String(s || '').trim().toLowerCase();
@@ -1059,8 +1096,15 @@ function Dashboard() {
   const anyNoTeacher = scope === 'students' && shown.some((u) => !u.teacher);
 
   return (
-    <div className="dash">
-      <div className="dash-finder">
+    <div className="dash dash-home">
+      <div className="dash-head">
+        <h1 className="dash-h1">الرئيسية</h1>
+        <span className="dash-date">{fmtDate(d.today)}</span>
+      </div>
+
+      {/* One full-width finder. The four filters live behind the funnel at its trailing end,
+          and whichever one is on stays visible on the bar itself. */}
+      <div className="dash-toolbar">
         <div className="dash-search">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
             strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
@@ -1078,124 +1122,198 @@ function Dashboard() {
             placeholder="ابحث باسم الطالب أو رقم هاتفه"
             aria-label="بحث في الطلاب بالاسم أو الهاتف"
           />
-        </div>
-        <div className="dash-chips">
-          {SCOPES.map((s) => (
+          {activeScope && (
             <button
-              key={s.key}
               type="button"
-              className={`dash-chip ${scope === s.key ? 'on' : ''}`}
-              aria-pressed={scope === s.key}
-              onClick={() => (scope === s.key ? dashBack({ scope: '' }) : dashPush({ scope: s.key }))}
+              className="dash-filter-chip"
+              onClick={() => dashBack({ scope: '' })}
+              title="إلغاء التصفية"
             >
-              {s.label}
+              {activeScope.label}
+              <span aria-hidden="true">×</span>
             </button>
-          ))}
-        </div>
-        {scope && (
-          <div className="dash-list">
-            <div className="dash-list-head">
-              <span>{found.length ? `${fmt(found.length)} نتيجة` : term ? 'لا نتائج' : 'القائمة فارغة'}</span>
-              {scope === 'unpaid' && <span>من أصل {fmt(d.money.unpaidStudents)}</span>}
-            </div>
-            {shown.map((u) => (
-              <PersonRow key={u._id} u={u} onOpen={openStudent}
-                tag={scope === 'pending' ? 'بانتظار الموافقة' : ''}
-                warn={scope === 'students' && !u.teacher} />
-            ))}
-            {anyNoTeacher && <div className="dash-note">«بدون معلم» يعني طالبًا لم يُسنَد إلى معلم بعد.</div>}
-            {found.length === 0 && (
-              <div className="dash-note">
-                {term ? 'لا يوجد أحد مطابق لهذا البحث.' : 'لا يوجد أحد في هذه القائمة.'}
+          )}
+          <div className="dash-filter-wrap">
+            <button
+              type="button"
+              className="dash-filter-btn"
+              aria-expanded={filtersOpen}
+              aria-haspopup="menu"
+              aria-label="تصفية القوائم"
+              title="تصفية"
+              onClick={() => setFiltersOpen((v) => !v)}
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4 6h16" />
+                <path d="M7 12h10" />
+                <path d="M10 18h4" />
+              </svg>
+            </button>
+            {filtersOpen && (
+              <div className="dash-filter-menu" role="menu">
+                {SCOPES.map((s) => (
+                  <button
+                    key={s.key}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={scope === s.key}
+                    className={`dash-filter-item ${scope === s.key ? 'on' : ''}`}
+                    onClick={() => {
+                      setFiltersOpen(false);
+                      if (scope === s.key) dashBack({ scope: '' });
+                      else dashPush({ scope: s.key });
+                    }}
+                  >
+                    {s.label}
+                  </button>
+                ))}
               </div>
             )}
-            <div className="dash-panel-foot">
-              <button type="button" className="dash-link" onClick={() => dashBack({ scope: '' })}>إغلاق القائمة</button>
-              {found.length > shown.length && activeScope && (
-                <button type="button" className="dash-link ghost" onClick={() => window.dispatchEvent(new CustomEvent('qa:tab', { detail: activeScope.tab }))}>
-                  بقية القائمة في «{activeScope.tab}»
-                </button>
+          </div>
+        </div>
+      </div>
+
+      {scope && (
+        <div className="dash-list dash-list-card">
+          <div className="dash-list-head">
+            <span>{found.length ? `${fmt(found.length)} نتيجة` : term ? 'لا نتائج' : 'القائمة فارغة'}</span>
+            {scope === 'unpaid' && <span>من أصل {fmt(d.money.unpaidStudents)}</span>}
+          </div>
+          {shown.map((u) => (
+            <PersonRow key={u._id} u={u} onOpen={openStudent}
+              tag={scope === 'pending' ? 'بانتظار الموافقة' : ''}
+              warn={scope === 'students' && !u.teacher} />
+          ))}
+          {anyNoTeacher && <div className="dash-note">«بدون معلم» يعني طالبًا لم يُسنَد إلى معلم بعد.</div>}
+          {found.length === 0 && (
+            <div className="dash-note">
+              {term ? 'لا يوجد أحد مطابق لهذا البحث.' : 'لا يوجد أحد في هذه القائمة.'}
+            </div>
+          )}
+          <div className="dash-panel-foot">
+            <button type="button" className="dash-link" onClick={() => dashBack({ scope: '' })}>إغلاق القائمة</button>
+            {found.length > shown.length && activeScope && (
+              <button type="button" className="dash-link ghost" onClick={() => window.dispatchEvent(new CustomEvent('qa:tab', { detail: activeScope.tab }))}>
+                بقية القائمة في «{activeScope.tab}»
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="dash-grid">
+        <section className="dash-main">
+          <h4 className="dash-title">يحتاج إجراءك</h4>
+          <div className="dash-tiles">
+            <Tile id="requests" label="طلبات تسجيل" num={d.requests.pending} sub="بانتظار موافقتك"
+              link="راجع الطلبات" open={open} onToggle={toggle} primary />
+            <Tile id="payments" label="مدفوعات تحت المراجعة" num={d.money.pendingPayments} sub="بانتظار تأكيد التحويل"
+              link="افتح المدفوعات" open={open} onToggle={toggle} />
+            <Tile id="unpaid" label="طلاب لم يدفعوا هذا الشهر" num={d.money.unpaidStudents}
+              sub={`من ${fmt(d.people.activeStudents)} ${arWord(d.people.activeStudents, WORD_STUDENT)} نشط`}
+              link="اعرض القائمة" open={open} onToggle={toggle} />
+            <Tile id="classes" label="حصص اليوم" num={d.classes.today}
+              sub={`منتهية ${fmt(d.classes.done)} · ملغية ${fmt(d.classes.cancelled)} · القادمة ${fmt(d.classes.scheduled)}`}
+              link="افتح الحصص" open={open} onToggle={toggle} />
+          </div>
+
+          {open && (
+            <div className="dash-panel-card">
+              {open === 'requests' && (
+                <>
+                  {pending.length === 0 && <div className="dash-note">لا توجد طلبات بانتظار الموافقة.</div>}
+                  {pending.slice(0, 8).map((u) => <PersonRow key={u._id} u={u} tag="بانتظار الموافقة" onOpen={openStudent} />)}
+                  {pending.length > 8 && <div className="dash-note">يُعرض أول ٨ من {fmt(pending.length)}.</div>}
+                  <PanelFoot tab="الطلبات" onClose={() => dashBack({ open: '' })} />
+                </>
+              )}
+              {open === 'payments' && (
+                <>
+                  {pendingPays.length === 0 && <div className="dash-note">لا توجد مدفوعات بانتظار المراجعة.</div>}
+                  {pendingPays.map((s) => (
+                    <button type="button" className="dash-person tappable" key={s._id} onClick={() => openPayment(s)}>
+                      <span className="dash-avatar" aria-hidden="true">{(s.student?.name || '؟').trim().charAt(0)}</span>
+                      <span className="dash-person-main">
+                        <b>{s.student?.name || '-'}</b>
+                        <span className="dash-person-sub">شهر {fmtMonth(s.month)} · {fmt(s.amount)} · {s.method === 'instapay' ? 'إنستاباي' : 'فودافون كاش'}</span>
+                      </span>
+                      <Chevron />
+                    </button>
+                  ))}
+                  {d.money.pendingPayments > pendingPays.length && (
+                    <div className="dash-note">يُعرض أول {fmt(pendingPays.length)} من {fmt(d.money.pendingPayments)}.</div>
+                  )}
+                  <PanelFoot tab="المدفوعات" onClose={() => dashBack({ open: '' })} />
+                </>
+              )}
+              {open === 'unpaid' && (
+                <>
+                  {unpaid.length === 0 && <div className="dash-note">الجميع دفعوا هذا الشهر.</div>}
+                  {unpaid.map((u) => (
+                    <PersonRow key={u._id} u={u} onOpen={openStudent}
+                      sub={`شهر ${fmtMonth(d.month)}${d.money.monthlyPrice ? ` · المستحق ${fmt(d.money.monthlyPrice)} جنيه` : ''}`} />
+                  ))}
+                  {d.money.unpaidStudents > unpaid.length && (
+                    <div className="dash-note">يُعرض أول {fmt(unpaid.length)} من {fmt(d.money.unpaidStudents)}.</div>
+                  )}
+                  <PanelFoot tab="المستخدمون" onClose={() => dashBack({ open: '' })} />
+                </>
+              )}
+              {open === 'classes' && (
+                <>
+                  {todaysSessions.length === 0 && <div className="dash-note">لا توجد حصص اليوم.</div>}
+                  {todaysSessions.map((s) => (
+                    <button type="button" className="dash-person tappable" key={s._id} onClick={() => dashPush({ editSession: s })}>
+                      <span className="dash-avatar" aria-hidden="true">ح</span>
+                      <span className="dash-person-main">
+                        <b>{s.title}</b>
+                        <span className="dash-person-sub">{fmtTime(s.time)} · {s.teacher || '-'} · {fmt(s.students || 0)} {arWord(s.students || 0, WORD_STUDENT)}</span>
+                      </span>
+                      {s.status === 'done' && <span className="dash-tag">منتهية</span>}
+                      {s.status === 'cancelled' && <span className="dash-tag warn">ملغية</span>}
+                      <Chevron />
+                    </button>
+                  ))}
+                  <PanelFoot tab="الحصص" onClose={() => dashBack({ open: '' })} />
+                </>
               )}
             </div>
+          )}
+        </section>
+
+        <aside className="dash-side">
+          <div className="dash-card">
+            <div className="dash-card-head">إيراد {fmtMonth(d.month)}<span className="dash-pill">مؤكد</span></div>
+            <div className="dash-money-big"><b>{fmt(d.money.revenueThisMonth)}</b><span>جنيه</span></div>
+            <div className="dash-donut-row">
+              <svg className="dash-donut" viewBox="0 0 96 96" width="96" height="96" role="img"
+                aria-label={`دفعوا ${fmt(paidPct)}٪ هذا الشهر`}>
+                <circle cx="48" cy="48" r={DONUT_R} fill="none" stroke="var(--track)" strokeWidth="10" />
+                <circle cx="48" cy="48" r={DONUT_R} fill="none" stroke="var(--green-light)" strokeWidth="10"
+                  strokeLinecap="round"
+                  strokeDasharray={`${(paidPct / 100) * DONUT_C} ${DONUT_C}`}
+                  transform="rotate(-90 48 48)" />
+                <text className="dash-donut-pct" x="48" y="48" textAnchor="middle" dominantBaseline="central">
+                  {fmt(paidPct)}٪
+                </text>
+              </svg>
+              <div className="dash-donut-legend">
+                <span><i className="dash-key paid" aria-hidden="true" />دفعوا <b>{fmt(paidCount)}</b></span>
+                <span><i className="dash-key unpaid" aria-hidden="true" />لم يدفعوا <b>{fmt(unpaidCount)}</b></span>
+              </div>
+            </div>
           </div>
-        )}
-      </div>
-
-      <section className="dash-group">
-        <h4 className="dash-title">يحتاج إجراءك</h4>
-
-        <ActionRow id="requests" label="طلبات تسجيل" count={d.requests.pending} open={open} onToggle={toggle}>
-          {pending.length === 0 && <div className="dash-note">لا توجد طلبات بانتظار الموافقة.</div>}
-          {pending.slice(0, 8).map((u) => <PersonRow key={u._id} u={u} tag="بانتظار الموافقة" onOpen={openStudent} />)}
-          {pending.length > 8 && <div className="dash-note">يُعرض أول ٨ من {fmt(pending.length)}.</div>}
-          <PanelFoot tab="الطلبات" onClose={() => dashBack({ open: '' })} />
-        </ActionRow>
-
-        <ActionRow id="payments" label="مدفوعات تحت المراجعة" count={d.money.pendingPayments} open={open} onToggle={toggle}>
-          {pendingPays.length === 0 && <div className="dash-note">لا توجد مدفوعات بانتظار المراجعة.</div>}
-          {pendingPays.map((s) => (
-            <button type="button" className="dash-person tappable" key={s._id} onClick={() => openPayment(s)}>
-              <span className="dash-avatar" aria-hidden="true">{(s.student?.name || '؟').trim().charAt(0)}</span>
-              <span className="dash-person-main">
-                <b>{s.student?.name || '-'}</b>
-                <span className="dash-person-sub">شهر {fmtMonth(s.month)} · {fmt(s.amount)} · {s.method === 'instapay' ? 'إنستاباي' : 'فودافون كاش'}</span>
-              </span>
-              <Chevron />
-            </button>
-          ))}
-          {d.money.pendingPayments > pendingPays.length && (
-            <div className="dash-note">يُعرض أول {fmt(pendingPays.length)} من {fmt(d.money.pendingPayments)}.</div>
-          )}
-          <PanelFoot tab="المدفوعات" onClose={() => dashBack({ open: '' })} />
-        </ActionRow>
-
-        <ActionRow id="unpaid" label="طلاب لم يدفعوا هذا الشهر" count={d.money.unpaidStudents} open={open} onToggle={toggle}>
-          {unpaid.length === 0 && <div className="dash-note">الجميع دفعوا هذا الشهر.</div>}
-          {unpaid.map((u) => (
-            <PersonRow key={u._id} u={u} onOpen={openStudent}
-              sub={`شهر ${fmtMonth(d.month)}${d.money.monthlyPrice ? ` · المستحق ${fmt(d.money.monthlyPrice)} جنيه` : ''}`} />
-          ))}
-          {d.money.unpaidStudents > unpaid.length && (
-            <div className="dash-note">يُعرض أول {fmt(unpaid.length)} من {fmt(d.money.unpaidStudents)}.</div>
-          )}
-          <PanelFoot tab="المستخدمون" onClose={() => dashBack({ open: '' })} />
-        </ActionRow>
-
-        <ActionRow id="classes" label="حصص اليوم" count={d.classes.today} open={open} onToggle={toggle}
-          sub={`منتهية ${fmt(d.classes.done)} · ملغية ${fmt(d.classes.cancelled)} · القادمة ${fmt(d.classes.scheduled)}`}>
-          {todaysSessions.length === 0 && <div className="dash-note">لا توجد حصص اليوم.</div>}
-          {todaysSessions.map((s) => (
-            <button type="button" className="dash-person tappable" key={s._id} onClick={() => dashPush({ editSession: s })}>
-              <span className="dash-avatar" aria-hidden="true">ح</span>
-              <span className="dash-person-main">
-                <b>{s.title}</b>
-                <span className="dash-person-sub">{fmtTime(s.time)} · {s.teacher || '-'} · {fmt(s.students || 0)} {arWord(s.students || 0, WORD_STUDENT)}</span>
-              </span>
-              {s.status === 'done' && <span className="dash-tag">منتهية</span>}
-              {s.status === 'cancelled' && <span className="dash-tag warn">ملغية</span>}
-              <Chevron />
-            </button>
-          ))}
-          <PanelFoot tab="الحصص" onClose={() => dashBack({ open: '' })} />
-        </ActionRow>
-      </section>
-
-      <div className="dash-money">
-        <div className="dash-money-row">
-          <b>{fmt(d.money.revenueThisMonth)}<span className="dash-money-cur"> جنيه</span></b>
-          <span className="dash-money-label">إيراد {fmtMonth(d.month)} (مؤكد)</span>
-        </div>
-        <span className="dash-money-sub">دفعوا هذا الشهر: {fmt(d.money.paidStudents)}</span>
-      </div>
-
-      <div className="dash-strip">
-        <span><b>{fmt(d.people.activeStudents)}</b> {arWord(d.people.activeStudents, WORD_STUDENT)}</span>
-        <span className="dash-dot" aria-hidden="true" />
-        <span><b>{fmt(d.people.teachers)}</b> {arWord(d.people.teachers, WORD_TEACHER)}</span>
-        <span className="dash-dot" aria-hidden="true" />
-        <span><b>{fmt(d.people.unassignedStudents)}</b> بدون معلم</span>
-        <span className="dash-dot" aria-hidden="true" />
-        <span><b>{fmt(d.classes.upcomingCount)}</b> {arWord(d.classes.upcomingCount, WORD_CLASS)} في الأيام القادمة</span>
+          <div className="dash-card">
+            <div className="dash-card-head">نظرة سريعة</div>
+            <div className="dash-stats">
+              <div><b>{fmt(d.people.activeStudents)}</b><span>{arWord(d.people.activeStudents, WORD_STUDENT)}</span></div>
+              <div><b>{fmt(d.people.teachers)}</b><span>{arWord(d.people.teachers, WORD_TEACHER)}</span></div>
+              <div><b>{fmt(d.people.unassignedStudents)}</b><span>بدون معلم</span></div>
+              <div><b>{fmt(d.classes.upcomingCount)}</b><span>حصص في الأيام القادمة</span></div>
+            </div>
+          </div>
+        </aside>
       </div>
 
       {review && <PaymentReview sub={review} onClose={() => dashBack({ review: null })} onReview={onReview} />}
