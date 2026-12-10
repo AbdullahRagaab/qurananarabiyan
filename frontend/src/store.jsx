@@ -44,6 +44,20 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('qa:session-expired', onExpired);
   }, []);
 
+  // Signing out in another tab (or a password change there) removes the stored token for the
+  // whole browser. Without this the other tabs keep the account in memory and go on drawing the
+  // old screen while every request leaves without a token and comes back 401.
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key === 'qa_token' && !e.newValue) {
+        setCachedUser(null);
+        setUser(null);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
   useEffect(() => {
     if (!getToken()) {
       setLoading(false);
