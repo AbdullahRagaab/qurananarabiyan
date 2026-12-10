@@ -19,15 +19,22 @@ router.get('/', authRequired, requireRole('admin'), async (req, res) => {
     const month = currentMonthTz();
     const today = ymd(new Date());
     const in7 = ymd(new Date(Date.now() + 7 * 86400000));
-    const [students, teachers, pendingUsers, subsMonth, pendingSubs, upcoming, todaySessions, statusCounts] = await Promise.all([
+    const [students, teachers, pendingUsers, subsMonth, pendingSubs, upcoming, todayScheduled, todayDone, todayCancelled, todayList, upcomingCount] = await Promise.all([
       User.find({ role: 'student', $or: [{ approval: 'approved' }, { approval: { $exists: false } }] }).select('name email phone teacher active'),
       User.countDocuments({ role: 'teacher' }),
       User.find({ role: 'student', approval: 'pending' }).sort({ createdAt: -1 }).limit(5).select('name phone age quranLevel createdAt'),
       Subscription.find({ month }).select('student status amount'),
       Subscription.find({ status: 'pending' }).sort({ createdAt: -1 }).limit(5).populate('student', 'name').select('student month amount method createdAt'),
       Session.find({ status: 'scheduled', date: { $gte: today, $lte: in7 } }).sort({ date: 1, time: 1 }).limit(8).populate('teacher', 'name').select('title date time teacher students meetingLink'),
+      // حصص اليوم: every figure the home card shows is scoped to today's date, so the count,
+      // the breakdown and the rows cannot drift apart.
       Session.countDocuments({ status: 'scheduled', date: today }),
-      Session.aggregate([{ $group: { _id: '$status', n: { $sum: 1 } } }]),
+      Session.countDocuments({ status: 'done', date: today }),
+      Session.countDocuments({ status: 'cancelled', date: today }),
+      Session.find({ date: today }).sort({ time: 1 }).populate('teacher', 'name').select('title date time teacher students status meetingLink'),
+      // «حصص في الأيام القادمة»: what is still scheduled from today on. Counting every
+      // 'scheduled' session whatever its date advertised last week's classes as upcoming.
+      Session.countDocuments({ status: 'scheduled', date: { $gte: today } }),
     ]);
     const pendingUsersTotal = await User.countDocuments({ role: 'student', approval: 'pending' });
     const pendingSubsTotal = await Subscription.countDocuments({ status: 'pending' });
@@ -39,14 +46,30 @@ router.get('/', authRequired, requireRole('admin'), async (req, res) => {
     // each unpaid name instead of leaving the admin to guess.
     const prices = await getPlanPrices();
     const monthlyPrice = expectedForPlan(prices, 'شهري') || Number(prices?.monthly) || null;
-    const sc = Object.fromEntries(statusCounts.map((x) => [x._id, x.n]));
     res.json({
       month,
       today,
       people: { students: students.length, activeStudents: activeStudents.length, teachers, unassignedStudents: activeStudents.filter((s) => !s.teacher).length },
       requests: { pending: pendingUsersTotal, latest: pendingUsers },
       money: { revenueThisMonth: revenue, monthlyPrice, paidStudents: paidIds.size, unpaidStudents: unpaid.length, unpaidList: unpaid.slice(0, 8).map((s) => ({ _id: s._id, name: s.name, phone: s.phone })), pendingPayments: pendingSubsTotal, latestPending: pendingSubs },
-      classes: { today: todaySessions, scheduled: sc.scheduled || 0, done: sc.done || 0, cancelled: sc.cancelled || 0, upcoming: upcoming.map((s) => ({ _id: s._id, title: s.title, date: s.date, time: s.time, teacher: s.teacher?.name || '', students: (s.students || []).length, hasMeet: !!s.meetingLink })) },
+      classes: {
+        today: todayDone + todayCancelled + todayScheduled,
+        done: todayDone,
+        cancelled: todayCancelled,
+        scheduled: todayScheduled,
+        todayList: todayList.map((s) => ({
+          _id: s._id,
+          title: s.title,
+          date: s.date,
+          time: s.time,
+          status: s.status,
+          teacher: s.teacher?.name || '',
+          students: (s.students || []).length,
+          hasMeet: !!s.meetingLink,
+        })),
+        upcomingCount,
+        upcoming: upcoming.map((s) => ({ _id: s._id, title: s.title, date: s.date, time: s.time, teacher: s.teacher?.name || '', students: (s.students || []).length, hasMeet: !!s.meetingLink })),
+      },
     });
   } catch (e) {
     console.error('[dashboard]', e.message);

@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import Tabs from '../components/Tabs';
+import { sameTab } from '../nav';
 import PasswordResets from '../components/PasswordResets';
 import SessionList from '../components/SessionList';
 import SessionForm from '../components/SessionForm';
@@ -177,8 +178,9 @@ function Payments() {
   );
 }
 
-function Users() {
+function Users({ onPending }) {
   const [users, setUsers] = useState([]);
+  const [focusId, setFocusId] = useState('');
   const [teachers, setTeachers] = useState([]);
   const [form, setForm] = useState({ name: '', email: '', password: '', phone: '', role: 'teacher', teacherId: '' });
   const [error, setError] = useState('');
@@ -303,6 +305,22 @@ function Users() {
     }
   }
 
+  // The decision the «الطلبات» tab makes, offered on the card الرئيسية sends the admin to,
+  // so a registration request can be accepted from the screen its row opens.
+  async function decideApproval(u, approval) {
+    if (approval === 'rejected' && !window.confirm(`رفض طلب ${u.name}؟`)) return;
+    setError('');
+    setMsg('');
+    try {
+      await api(`/api/users/${u._id}`, { method: 'PATCH', body: { approval } });
+      setMsg(approval === 'approved' ? 'تم قبول الطلب.' : 'تم رفض الطلب.');
+      load();
+      onPending?.();
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
   // A temporary password without a waiting request: the person called and cannot get in.
   // Shown once here, then only a hash is kept.
   async function issueTempPassword(u) {
@@ -344,11 +362,23 @@ function Users() {
       setShowNew(false);
       setRoleF('');
       setStatusF('');
+      setFocusId(d.id || '');
       setQ(d.name || '');
     };
     window.addEventListener('qa:find-user', onFind);
     return () => window.removeEventListener('qa:find-user', onFind);
   }, []);
+
+  // The hand-off carries the id as well as the name: mark that exact card and bring it into
+  // view, so a repeated name cannot leave the admin guessing which one he clicked.
+  const focusScrolled = useRef('');
+  useEffect(() => {
+    if (!focusId || focusScrolled.current === focusId) return;
+    const el = document.querySelector('.user-card.focus');
+    if (!el) return;
+    el.scrollIntoView({ block: 'center' });
+    focusScrolled.current = focusId;
+  }, [focusId, users]);
 
   return (
     <div>
@@ -398,7 +428,15 @@ function Users() {
 
       <h3>المستخدمون</h3>
       <div className="filter-bar">
-        <input className="quran-search" placeholder="ابحث بالاسم أو البريد أو الهاتف" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input
+          className="quran-search"
+          placeholder="ابحث بالاسم أو البريد أو الهاتف"
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setFocusId('');
+          }}
+        />
         <div className="chips">
           {[['', 'الكل'], ['student', 'الطلاب'], ['teacher', 'المعلمون'], ['admin', 'الإدارة']].map(([v, l]) => (
             <button key={v} type="button" className={`chip ${roleF === v ? 'on' : ''}`} onClick={() => setRoleF(v)}>
@@ -428,7 +466,7 @@ function Users() {
             {shown.length === 0 && <p className="muted">لا توجد نتائج مطابقة.</p>}
             <div className="user-cards">
               {shown.map((u) => (
-                <div className="card user-card" key={u._id}>
+                <div className={`card user-card ${focusId && u._id === focusId ? 'focus' : ''}`} key={u._id}>
                   <div className="user-card-body">
                     <div className="user-head">
                       {u.photoUrl
@@ -502,6 +540,12 @@ function Users() {
                   </div>
                   {u.role !== 'admin' && (
                     <div className="btn-row user-card-actions">
+                      {u.approval === 'pending' && (
+                        <>
+                          <button className="btn small primary" onClick={() => decideApproval(u, 'approved')}>موافقة</button>
+                          <button className="btn small danger" onClick={() => decideApproval(u, 'rejected')}>رفض</button>
+                        </>
+                      )}
                       {u.role === 'teacher' && (
                         <button
                           className="btn small"
@@ -786,7 +830,21 @@ function Chevron({ up }) {
   );
 }
 
-// A person is a row you can open: the chevron and the press state say so before you try.
+// A row that leaves the home for another screen says so with an outward arrow. The chevron
+// stays for what opens right here (a card panel, a modal), so the two never look the same.
+function OpenMark() {
+  return (
+    <svg className="dash-open-mark" viewBox="0 0 24 24" width="15" height="15" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M14 4h6v6" />
+      <path d="M20 4l-8 8" />
+      <path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" />
+    </svg>
+  );
+}
+
+// A person is a row you can open on their card in «المستخدمون»: the outward arrow and the
+// press state say so before you try.
 function PersonRow({ u, tag, warn, sub, onOpen }) {
   const teacher = u.teacher && typeof u.teacher === 'object' ? u.teacher.name : '';
   const label = tag || (warn ? 'بدون معلم' : teacher);
@@ -799,7 +857,7 @@ function PersonRow({ u, tag, warn, sub, onOpen }) {
         {sub ? <span className="dash-person-sub">{sub}</span> : null}
       </span>
       {label ? <span className={`dash-tag ${warn && !tag ? 'warn' : ''}`}>{label}</span> : null}
-      {onOpen ? <Chevron /> : null}
+      {onOpen ? <OpenMark /> : null}
     </>
   );
   if (!onOpen) return <div className="dash-person">{body}</div>;
@@ -885,6 +943,17 @@ function dashBack(patch) {
   else dashReplace(patch);
 }
 
+// A tab switch is a screen change of its own. The entry we are standing on has to say which
+// screen it belongs to, and nothing opened on the old screen survives the switch. Without
+// this the entry keeps saying «المستخدمون» after the admin is back on الرئيسية, and the next
+// close pops it and drops him on المستخدمون.
+function dashTab(tab) {
+  if (dashState.tab === tab) return;
+  Object.assign(dashState, { tab, open: '', review: null, editSession: null, depth: 0 });
+  dashStamp();
+  dashEmit();
+}
+
 let dashHooked = false;
 function dashHook() {
   if (dashHooked) return;
@@ -910,7 +979,6 @@ function dashHook() {
 function Dashboard() {
   const [d, setD] = useState(null);
   const [people, setPeople] = useState(null);
-  const [today, setToday] = useState(null);
   const [error, setError] = useState('');
   // The dashboard's own screen state comes from the history store above, so it survives a tab
   // switch and a back press can put it back exactly as it was.
@@ -924,7 +992,6 @@ function Dashboard() {
   const load = useCallback(() => {
     api('/api/dashboard').then(setD).catch((e) => setError(e.message));
     api('/api/users').then((r) => setPeople(r.users || [])).catch(() => setPeople([]));
-    api('/api/reminders/upcoming').then((r) => setToday(r.sessions || [])).catch(() => setToday([]));
   }, []);
   useEffect(load, [load]);
 
@@ -969,7 +1036,9 @@ function Dashboard() {
   const pending = all.filter((u) => u.approval === 'pending');
   const unpaid = d.money.unpaidList || [];
   const pendingPays = d.money.latestPending || [];
-  const todaysSessions = (today || []).filter((s) => s.date === d.today);
+  // اليوم's list comes from the same payload as its count, so the card, its subtitle and its
+  // rows can never disagree.
+  const todaysSessions = d.classes.todayList || [];
 
   const term = q.trim();
   const low = (s) => String(s || '').trim().toLowerCase();
@@ -1089,7 +1158,7 @@ function Dashboard() {
           {d.money.unpaidStudents > unpaid.length && (
             <div className="dash-note">يُعرض أول {fmt(unpaid.length)} من {fmt(d.money.unpaidStudents)}.</div>
           )}
-          <PanelFoot tab="المدفوعات" onClose={() => dashBack({ open: '' })} />
+          <PanelFoot tab="المستخدمون" onClose={() => dashBack({ open: '' })} />
         </ActionRow>
 
         <ActionRow id="classes" label="حصص اليوم" count={d.classes.today} open={open} onToggle={toggle}
@@ -1100,8 +1169,10 @@ function Dashboard() {
               <span className="dash-avatar" aria-hidden="true">ح</span>
               <span className="dash-person-main">
                 <b>{s.title}</b>
-                <span className="dash-person-sub">{fmtTime(s.time)} · {s.teacher?.name || '-'} · {fmt((s.students || []).length)} {arWord((s.students || []).length, WORD_STUDENT)}</span>
+                <span className="dash-person-sub">{fmtTime(s.time)} · {s.teacher || '-'} · {fmt(s.students || 0)} {arWord(s.students || 0, WORD_STUDENT)}</span>
               </span>
+              {s.status === 'done' && <span className="dash-tag">منتهية</span>}
+              {s.status === 'cancelled' && <span className="dash-tag warn">ملغية</span>}
               <Chevron />
             </button>
           ))}
@@ -1124,7 +1195,7 @@ function Dashboard() {
         <span className="dash-dot" aria-hidden="true" />
         <span><b>{fmt(d.people.unassignedStudents)}</b> بدون معلم</span>
         <span className="dash-dot" aria-hidden="true" />
-        <span><b>{fmt(d.classes.scheduled)}</b> {arWord(d.classes.scheduled, WORD_CLASS)} في الأيام القادمة</span>
+        <span><b>{fmt(d.classes.upcomingCount)}</b> {arWord(d.classes.upcomingCount, WORD_CLASS)} في الأيام القادمة</span>
       </div>
 
       {review && <PaymentReview sub={review} onClose={() => dashBack({ review: null })} onReview={onReview} />}
@@ -1137,9 +1208,19 @@ export default function Admin() {
   const [pendingCount, setPendingCount] = useState(0);
   const [resetCount, setResetCount] = useState(0);
   useEffect(dashHook, []);
-  useEffect(() => {
+  const loadPending = useCallback(() => {
     api('/api/users?approval=pending').then((d) => setPendingCount(d.users.length)).catch(() => {});
+  }, []);
+  useEffect(() => {
+    loadPending();
     api('/api/password-resets').then((d) => setResetCount(d.requests.length)).catch(() => {});
+  }, [loadPending]);
+  // The tab bar owns which screen is open, so it is also what keeps the dashboard's history
+  // entry honest: any tab other than «المستخدمون» means the entry belongs to الرئيسية.
+  useEffect(() => {
+    const settle = (e) => dashTab(sameTab(String(e.detail || ''), 'المستخدمون') ? 'users' : 'home');
+    window.addEventListener('qa:tab-settled', settle);
+    return () => window.removeEventListener('qa:tab-settled', settle);
   }, []);
   return (
     <Tabs tabs={[
@@ -1147,7 +1228,7 @@ export default function Admin() {
       { label: pendingCount ? `الطلبات (${pendingCount})` : 'الطلبات', content: <Registrations onChange={setPendingCount} /> },
       { label: resetCount ? `كلمات السر (${resetCount})` : 'كلمات السر', content: <PasswordResets onChange={setResetCount} /> },
       { label: 'المدفوعات', content: <Payments /> },
-      { label: 'المستخدمون', content: <Users /> },
+      { label: 'المستخدمون', content: <Users onPending={loadPending} /> },
       { label: 'المعلمون', content: <TeachersList /> },
       { label: 'الحصص', content: <Sessions /> },
       { label: 'تذكيرات', content: <Reminders /> },

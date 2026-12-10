@@ -432,6 +432,8 @@ table { display: block; overflow-x: auto; max-width: 100%; }
 /* Every card is a column: whatever the content above is, the button group is a footer that
    sits at the bottom inside the border, so the buttons land at the same height across a row. */
 .user-card { display: flex; flex-direction: column; gap: 8px; margin: 0; min-width: 0; }
+/* The card الرئيسية handed over: ringed, so a repeated name cannot hide which one was clicked. */
+.user-card.focus { outline: 2px solid var(--green-light); outline-offset: 2px; scroll-margin: 96px 0; }
 .user-card-body { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-width: 0; }
 .user-card-actions {
   flex: 0 0 auto;
@@ -1942,6 +1944,8 @@ body.qa-header-tabs .content .tabs { display: none; }
 [data-theme='dark'] .dash-count.zero { background: var(--soft-bg); border-color: var(--border); color: var(--muted); }
 .dash-chev { flex: none; color: var(--muted); transition: transform .15s ease; }
 .dash-chev.up { transform: rotate(90deg); }
+/* A row that opens another screen, not this one: an outward arrow where the chevron sits. */
+.dash-open-mark { flex: none; color: var(--muted); opacity: .8; }
 
 /* A figure, not a control: a band between two rules, no press state and no chevron, so nobody
    taps it looking for a screen. The amount comes first in reading order, its label beside it. */
