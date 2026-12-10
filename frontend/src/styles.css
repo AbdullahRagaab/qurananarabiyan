@@ -2410,8 +2410,9 @@ body.qa-header-tabs .content .tabs { display: none; }
 @media (max-width: 767px) {
   .pay-tools { grid-template-columns: minmax(0, 1fr); }
   .pay-prices { height: 44px; }
-  .pay-seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
-  .pay-seg::-webkit-scrollbar { display: none; }
+  /* On a phone the strip wraps instead of scrolling: a half-hidden month reads as a broken control. */
+  .pay-seg { max-width: 100%; flex-wrap: wrap; justify-content: center; }
+  .pay-seg button { height: 32px; padding: 0 11px; font-size: 12.5px; }
   .pay-tiles { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .pay-side2 { flex-direction: column; }
   .pay-row { grid-template-columns: 30px minmax(0, 1fr); row-gap: 8px; }
