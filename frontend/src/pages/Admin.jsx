@@ -682,7 +682,7 @@ function Users({ onPending }) {
   }, [focusId, users]);
 
   return (
-    <div className="users-page">
+    <div>
       {showNew && (
       <form className="card form-card" onSubmit={create}>
         <h3>حساب جديد</h3>
@@ -733,16 +733,6 @@ function Users({ onPending }) {
           <button type="button" className="btn primary" onClick={() => setShowNew(true)}>+ حساب جديد</button>
         )}
       </div>
-      <div className="dash-card users-quick">
-        <div className="dash-card-head">نظرة سريعة</div>
-        <div className="users-stats">
-          <div><b>{users.length}</b><span>حسابًا</span></div>
-          <div><b>{users.filter((u) => u.role === 'student').length}</b><span>طالبًا</span></div>
-          <div><b>{users.filter((u) => u.role === 'teacher').length}</b><span>معلمين</span></div>
-          <div><b>{users.filter((u) => u.role === 'admin').length}</b><span>إدارة</span></div>
-        </div>
-      </div>
-
       <div className="dash-toolbar users-tools">
         <div className="dash-search">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
@@ -833,30 +823,9 @@ function Users({ onPending }) {
         });
         return (
           <>
-            <div className="dash-card users-attention">
-              <div className="dash-card-head">
-                تحت انتباهك
-                {attention.length > 0 && <span className="dash-pill">{attention.length}</span>}
-              </div>
-              {attention.length === 0 && <p className="pay-empty">لا شيء يحتاج انتباهك.</p>}
-              {attention.length > 0 && (
-                <div className="users-attention-list">
-                  {attention.slice(0, 6).map((u) => (
-                    <div className="users-attention-item" key={u._id}>
-                      <span className="pay-side-name">{u.name}</span>
-                      <span className="badge cancelled">{u.approval === 'rejected' ? 'مرفوض' : 'موقوف'}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {suspendedCount > 0 && (
-                <button type="button" className="dash-link pay-link-btn" onClick={() => setStatusF('suspended')}>
-                  اعرض الموقوفين <span aria-hidden="true">←</span>
-                </button>
-              )}
-            </div>
-
-            <div className="users-list-head">
+            <div className="users-grid">
+              <div className="users-main">
+                <div className="users-list-head">
                   <span className="pay-card-title">الحسابات</span>
                   <span className="pay-card-count">({users.length})</span>
                   <span className="grow" />
@@ -979,6 +948,43 @@ function Users({ onPending }) {
                 </div>
               ))}
                 </div>
+              </div>
+
+              <aside className="users-side">
+                <div className="dash-card">
+                  <div className="dash-card-head">نظرة سريعة</div>
+                  <div className="dash-stats">
+                    <div><b>{users.length}</b><span>حسابًا</span></div>
+                    <div><b>{users.filter((u) => u.role === 'student').length}</b><span>طالبًا</span></div>
+                    <div><b>{users.filter((u) => u.role === 'teacher').length}</b><span>معلمين</span></div>
+                    <div><b>{users.filter((u) => u.role === 'admin').length}</b><span>إدارة</span></div>
+                  </div>
+                </div>
+
+                <div className="dash-card">
+                  <div className="dash-card-head">
+                    تحت انتباهك
+                    {attention.length > 0 && <span className="dash-pill">{attention.length}</span>}
+                  </div>
+                  {attention.length === 0 && <p className="pay-empty">لا شيء يحتاج انتباهك.</p>}
+                  {attention.slice(0, 5).map((u) => (
+                    <div className="pay-side-row" key={u._id}>
+                      <div className="pay-side-name">{u.name}</div>
+                      <span className="badge cancelled">{u.approval === 'rejected' ? 'مرفوض' : 'موقوف'}</span>
+                    </div>
+                  ))}
+                  {suspendedCount > 0 && (
+                    <button
+                      type="button"
+                      className="dash-link pay-link-btn"
+                      onClick={() => setStatusF('suspended')}
+                    >
+                      اعرض الموقوفين <span aria-hidden="true">←</span>
+                    </button>
+                  )}
+                </div>
+              </aside>
+            </div>
           </>
         );
       })()}
