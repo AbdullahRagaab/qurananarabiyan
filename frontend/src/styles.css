@@ -1733,7 +1733,14 @@ body.qa-overlay-open .mushaf-toast {
   font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1;
   white-space: nowrap; cursor: pointer;
 }
-.qa-header-admin .hd-tab:hover { background: rgba(255, 255, 255, .10); color: #fff; }
+/* Hover is an underline, never a filled box: the active tab already owns the filled look with
+   its gold rule, so the hover only brightens the same edge in white and lifts the label. */
+.qa-header-admin .hd-tab:hover {
+  background: none;
+  color: #fff;
+  border-bottom-color: rgba(255, 255, 255, .45);
+}
+.qa-header-admin .hd-tab { transition: border-color .15s ease, color .15s ease; }
 .qa-header-admin .hd-tab.active { color: #fff; font-weight: 700; border-bottom-color: var(--gold); }
 /* the screen's own strip is not drawn: the same tabs already sit in the header */
 body.qa-header-tabs .content .tabs { display: none; }
