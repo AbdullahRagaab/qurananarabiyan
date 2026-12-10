@@ -91,7 +91,7 @@ function Home() {
 
   // The admin's tab row lives in the header, so the strip inside the screen is not drawn.
   useEffect(() => {
-    const on = user?.role === 'admin';
+    const on = !!user && ['admin', 'teacher', 'student'].includes(user.role);
     document.body.classList.toggle('qa-header-tabs', on);
     return () => document.body.classList.remove('qa-header-tabs');
   }, [user?.role]);
@@ -112,6 +112,7 @@ function Home() {
   }
   if (!user) return <Navigate to={sessionExpired() ? '/login?expired=1' : '/'} replace />;
   const roleAr = { student: 'طالب', teacher: 'معلم', admin: 'إدارة' };
+  const roleTabs = ROLE_TABS[user.role] || [];
   const accountButton = (
     <button
       className="who-btn"
@@ -126,92 +127,53 @@ function Home() {
   );
   return (
     <div className="layout">
-      {user.role === 'admin' ? (
-        /* One header block for the admin: from the right خروج، الوضع الليلي، الصورة والاسم،
-           وعلى الشمال شعار التطبيق واسمه، وصف التبويبات جوّه الهيدر نفسه على سطر تاني. */
-        <header className="topbar qa-home-header qa-header-admin">
-          <div className="hd-main">
-            <div className="who">
-              {/* On a phone خروج is the icon alone: the label is hidden, the 44px target and the
-                  accessible name stay. A wide screen keeps the word. */}
-              <button
-                className="btn ghost small hd-exit"
-                aria-label="خروج"
-                title="خروج"
-                onClick={() => { logout(); navigate('/'); }}
-              >
-                <span className="hd-exit-txt">خروج</span>
-                <span className="hd-exit-ic" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4" />
-                    <path d="M20 12H9" />
-                    <path d="M12 8l-4 4 4 4" />
-                  </svg>
-                </span>
-              </button>
-              <ThemeToggle inline />
-              {accountButton}
-            </div>
-            <div className="brand-wrap">
-              <span className="brand-mark"><Logo size={44} /></span>
-              <span className="brand">قرآناً عربياً</span>
-            </div>
+      {/* One header for every signed-in role: from the right خروج، الوضع الليلي، الصورة
+          والاسم، وعلى الشمال شعار التطبيق واسمه، وتبويبات الدور نفسه في النص. The Quran
+          reader keeps its own pages; it is not part of this bar any more. */}
+      <header className="topbar qa-home-header qa-header-admin">
+        <div className="hd-main">
+          <div className="who">
+            {/* On a phone خروج is the icon alone: the label is hidden, the 44px target and the
+                accessible name stay. A wide screen keeps the word. */}
+            <button
+              className="btn ghost small hd-exit"
+              aria-label="خروج"
+              title="خروج"
+              onClick={() => { logout(); navigate('/'); }}
+            >
+              <span className="hd-exit-txt">خروج</span>
+              <span className="hd-exit-ic" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4" />
+                  <path d="M20 12H9" />
+                  <path d="M12 8l-4 4 4 4" />
+                </svg>
+              </span>
+            </button>
+            <ThemeToggle inline />
+            {accountButton}
           </div>
-          <nav className="hd-tabs" aria-label="تبويبات الإدارة">
-            {ROLE_TABS.admin.map((label) => (
-              <button
-                key={label}
-                type="button"
-                className={`hd-tab ${sameTab(tab, label) ? 'active' : ''}`}
-                aria-current={sameTab(tab, label) ? 'page' : undefined}
-                onClick={() => openTab(label)}
-              >
-                {label}
-              </button>
-            ))}
-          </nav>
-        </header>
-      ) : (
-        /* The visitor header is laid out like the admin one: from the right خروج، الوضع
-           الليلي، الصورة والاسم، وعلى الشمال اسم التطبيق، وروابط المصحف في النص. On a
-           phone خروج and the theme control are the two icons alone, with no ring around
-           either. */
-        <header className="topbar qa-home-header">
-          <div className="top-row">
-            <div className="who">
-              <button
-                className="btn ghost small hd-exit"
-                aria-label="خروج"
-                title="خروج"
-                onClick={() => { logout(); navigate('/'); }}
-              >
-                <span className="hd-exit-txt">خروج</span>
-                <span className="hd-exit-ic" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4" />
-                    <path d="M20 12H9" />
-                    <path d="M12 8l-4 4 4 4" />
-                  </svg>
-                </span>
-              </button>
-              <ThemeToggle inline />
-              {accountButton}
-            </div>
-            <div className="brand-wrap">
-              {/* Every signed-in bar carries the app mark: the same icon, in the same place and
-                  at the same size as the admin header and the public pages. */}
-              <span className="brand-mark"><Logo size={44} /></span>
-              <div className="brand">قرآناً عربياً</div>
-            </div>
+          <div className="brand-wrap">
+            <span className="brand-mark"><Logo size={44} /></span>
+            <span className="brand">قرآناً عربياً</span>
           </div>
-          <nav className="top-nav">
-            <Link className="btn ghost" to="/mushaf">المصحف</Link>
-            <Link className="btn ghost" to="/tafsir">المصحف بالتفسير</Link>
-          </nav>
-        </header>
-      )}
+        </div>
+        <nav className="hd-tabs" aria-label={`تبويبات ${roleAr[user.role]}`}>
+          {roleTabs.map((label) => (
+            <button
+              key={label}
+              type="button"
+              className={`hd-tab ${sameTab(tab, label) ? 'active' : ''}`}
+              aria-current={sameTab(tab, label) ? 'page' : undefined}
+              onClick={() => openTab(label)}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+      </header>
       <main className="content">
-        {user.role !== 'admin' && <WirdCard />}
+        {user.role === 'student' && <WirdCard />}
         {user.role === 'admin' ? <Admin /> : user.role === 'teacher' ? <Teacher /> : <Student />}
       </main>
     </div>

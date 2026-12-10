@@ -226,7 +226,7 @@ export default function Teacher() {
     <Tabs tabs={[
       { label: 'حصصي', content: <MySessions /> },
       { label: 'الطلاب', content: <Students /> },
-      { label: 'تذكيرات', content: <Reminders /> },
+      { label: 'تذكراتي', content: <Reminders /> },
       { label: 'التقارير', content: <Report fixedStudentId={null} /> },
       { label: 'الإشعارات', content: <NotifyCard /> },
       { label: 'حسابي', content: <Account /> },
