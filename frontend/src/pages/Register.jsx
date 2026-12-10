@@ -42,7 +42,6 @@ export default function Register() {
     const ageNum = Number(form.age);
     if (!form.age || !Number.isInteger(ageNum) || ageNum < 3 || ageNum > 100) return 'أدخل العمر بالأرقام، من ٣ إلى ١٠٠ سنة';
     if (!form.quranLevel) return 'اختر مستوى الطالب في القرآن';
-    if (!form.heardFrom.trim()) return 'اذكر كيف عرفت الأكاديمية';
     if (form.password.length < 6) return 'كلمة المرور يجب أن تكون ٦ أحرف على الأقل';
     if (form.password !== form.confirm) return 'كلمتا المرور غير متطابقتين';
     return '';
@@ -106,8 +105,17 @@ export default function Register() {
             <option value="advanced">متقدم</option>
           </select>
         </label>
-        <label>كيف عرفت الأكاديمية؟
-          <input value={form.heardFrom} onChange={set('heardFrom')} placeholder="صديق، فيسبوك، واتساب..." />
+        {/* A list instead of a free-text box: the answers come back tidy and countable, and
+            it stays optional, so a student can skip it and still sign up. */}
+        <label>كيف عرفت الأكاديمية؟ (اختياري)
+          <select value={form.heardFrom} onChange={set('heardFrom')}>
+            <option value="">اختر</option>
+            <option value="فيسبوك">فيسبوك</option>
+            <option value="واتساب">واتساب</option>
+            <option value="صديق أو معرفة شخصية">صديق أو معرفة شخصية</option>
+            <option value="جوجل أو بحث">جوجل أو بحث</option>
+            <option value="أخرى">أخرى</option>
+          </select>
         </label>
         <label>ملاحظات (اختياري)
           <textarea value={form.notes} onChange={set('notes')} rows={3} maxLength={1000} />
