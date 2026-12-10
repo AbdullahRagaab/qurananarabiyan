@@ -323,7 +323,7 @@ function Payments() {
               <div>
                 <div className="dash-tile-label">لم يدفعوا</div>
                 <div className="dash-tile-sub">
-                  {lastAttempt ? `آخر محاولة ${fmtDate(lastAttempt)}` : 'لم يُذكَّر أحد بعد'}
+                  {lastAttempt ? `آخر محاولة ${fmtDateTime(lastAttempt)}` : 'لم يُذكَّر أحد بعد'}
                 </div>
               </div>
               <div className="dash-tile-num">{totals ? arDigits(totals.unpaid) : '—'}</div>
