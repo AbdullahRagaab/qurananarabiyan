@@ -2677,3 +2677,16 @@ body.qa-header-tabs .content .tabs { display: none; }
   flex: 1 1 auto; min-width: 0; text-align: center; white-space: nowrap;
   font-weight: 600; font-size: 15px; color: var(--text);
 }
+
+/* Notification log: one row per person with who it went to, what happened, and a delete. */
+.log-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.log-head .muted { margin: 0; }
+.notify-log-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.notify-log-row .row-main { min-width: 0; }
+.notify-log-row > .btn { flex: 0 0 auto; }
+.ok-line { color: #14532d; font-size: 13px; }
+.warn-line { color: #9a3412; font-size: 13px; }
+@media (max-width: 420px) {
+  .notify-log-row { flex-direction: column; }
+  .notify-log-row > .btn { align-self: flex-start; }
+}

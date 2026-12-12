@@ -3,6 +3,46 @@ import { api } from '../api';
 import { useAuth } from '../store';
 import { disablePush, enablePush, getSubscription, isIOS, isStandalone, pushSupported, registerServiceWorker, syncPush } from '../push';
 import { arDigits, fmtDateTime } from '../helpers';
+import { askConfirm } from './Confirm';
+
+const AUDIENCE = {
+  students: 'كل الطلاب',
+  teachers: 'كل المعلمين',
+  all: 'الطلاب والمعلمون',
+};
+const ROLE_AR = { admin: 'إدارة', teacher: 'معلم', student: 'طالب' };
+
+// Who the notification was addressed to, spelled out, so a broadcast row cannot be mistaken
+// for a single message and a named row always shows the name.
+function audienceLine(n) {
+  const who = AUDIENCE[n.audience];
+  if (who) {
+    const total = n.audienceTotal ? ` (${arDigits(n.audienceTotal)})` : '';
+    return `إلى ${who}${total}، ومنهم ${n.name || 'بدون اسم'}`;
+  }
+  return `إلى ${n.name || 'بدون اسم'}${n.role ? ` - ${ROLE_AR[n.role] || n.role}` : ''}`;
+}
+
+// What actually happened on the devices. Four different sentences, because «لم يصل» alone
+// covered both "he has no phone registered" and "his phone is registered but notifications
+// are off", and those need different fixes.
+function reachLine(n) {
+  const delivered = n.delivered || 0;
+  const failed = n.failed || 0;
+  const skipped = n.skipped || 0;
+  if (delivered && failed) return { text: `وصل إلى ${arDigits(delivered)} جهاز، وفشل الإرسال إلى ${arDigits(failed)} جهاز`, tone: 'warn-line' };
+  if (delivered) {
+    return {
+      text: skipped
+        ? `وصل إلى ${arDigits(delivered)} جهاز، وفيه ${arDigits(skipped)} جهاز مسجّل والإشعارات غير مفعّلة عليه`
+        : `وصل إلى ${arDigits(delivered)} جهاز`,
+      tone: 'ok-line',
+    };
+  }
+  if (failed) return { text: `لم يصل: فشل الإرسال إلى ${arDigits(failed)} جهاز`, tone: 'warn-line' };
+  if (skipped) return { text: 'لم يصل: الجهاز مسجّل لكن الإشعارات غير مفعّلة عليه', tone: 'warn-line' };
+  return { text: 'لم يصل: لا يوجد جهاز مسجّل له', tone: 'warn-line' };
+}
 
 // "Enable notifications on your phone" card. Notifications are mobile push only.
 export default function NotifyCard() {
@@ -123,6 +163,48 @@ export default function NotifyCard() {
     }
   }
 
+  async function deleteLogRow(n) {
+    const ok = await askConfirm({
+      message: 'هيتم حذف هذا الإشعار من السجل فقط. الإشعار اللي وصلك للطالب مش هيتأثر ومش هيتشال.',
+      danger: true,
+      confirmLabel: 'حذف',
+    });
+    if (!ok) return;
+    setError('');
+    setMsg('');
+    setBusy(n._id);
+    try {
+      await api(`/api/notifications/log/${n._id}`, { method: 'DELETE' });
+      setLog((prev) => prev.filter((x) => x._id !== n._id));
+      setMsg('تم حذف الإشعار من السجل.');
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function clearLog() {
+    const ok = await askConfirm({
+      message: 'هيتم مسح سجل الإشعارات كله. الإشعارات اللي وصلت الطلاب مش هتتأثر ومش هتتشال من عندهم.',
+      danger: true,
+      confirmLabel: 'مسح الكل',
+    });
+    if (!ok) return;
+    setError('');
+    setMsg('');
+    setBusy('clear');
+    try {
+      const d = await api('/api/notifications/log', { method: 'DELETE' });
+      setLog([]);
+      setMsg(`تم مسح السجل${d && d.deleted ? ` (${arDigits(d.deleted)} إشعار)` : ''}.`);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy('');
+    }
+  }
+
   const iosNeedsInstall = isIOS() && !isStandalone();
 
   return (
@@ -189,26 +271,32 @@ export default function NotifyCard() {
         {logLoaded && log.length === 0 && (
           <p className="muted">لا توجد إشعارات بعد. سيظهر هنا كل إشعار يرسله النظام: لمن، وماذا، وكم جهازًا وصله.</p>
         )}
-        {log.length > 0 && <p className="muted">آخر {arDigits(log.length)} إشعارًا أرسلها النظام، ومن وصل إليه.</p>}
+        {log.length > 0 && (
+          <div className="log-head">
+            <p className="muted">آخر {arDigits(log.length)} إشعارًا أرسلها النظام، لمن، ومن وصل إليه.</p>
+            <button className="btn small" onClick={clearLog} disabled={busy === 'clear'}>
+              {busy === 'clear' ? 'جارٍ المسح...' : 'مسح السجل كله'}
+            </button>
+          </div>
+        )}
         <div className="list">
-            {log.map((n) => (
-              <div className="card row-card" key={n._id}>
-                <div className="row-main">
-                  <strong>{n.title || 'إشعار'}</strong>
-                  <span className="muted">
-                    {n.name || 'بدون اسم'}
-                    {n.role ? ` - ${n.role === 'admin' ? 'إدارة' : n.role === 'teacher' ? 'معلم' : 'طالب'}` : ''}
-                  </span>
-                  {n.body && <span className="muted">{n.body}</span>}
-                  <span className="muted">
-                    {n.delivered > 0
-                      ? `وصل إلى ${arDigits(n.delivered)} جهاز${n.failed ? `، وفشل ${arDigits(n.failed)}` : ''}`
-                      : 'لم يصل إلى أي جهاز (لا يوجد جهاز مشترك)'}
-                  </span>
-                  <span className="muted">{fmtDateTime(n.at)}</span>
+            {log.map((n) => {
+              const reach = reachLine(n);
+              return (
+                <div className="card row-card notify-log-row" key={n._id}>
+                  <div className="row-main">
+                    <strong>{n.title || 'إشعار'}</strong>
+                    <span className="muted">{audienceLine(n)}</span>
+                    {n.body && <span className="muted">{n.body}</span>}
+                    <span className={reach.tone}>{reach.text}</span>
+                    <span className="muted">{fmtDateTime(n.at)}</span>
+                  </div>
+                  <button className="btn small" onClick={() => deleteLogRow(n)} disabled={busy === n._id}>
+                    {busy === n._id ? 'جارٍ الحذف...' : 'حذف'}
+                  </button>
                 </div>
-              </div>
-            ))}
+              );
+            })}
         </div>
       </div>
     </div>

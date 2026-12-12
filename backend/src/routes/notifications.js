@@ -72,7 +72,7 @@ router.post('/broadcast', authRequired, requireRole('admin'), async (req, res) =
     let reached = 0;
     let devices = 0;
     for (const u of users) {
-      const r = await notifyUser(u, { title, body, url: '/', tag: 'broadcast' });
+      const r = await notifyUser(u, { title, body, url: '/', tag: 'broadcast', audience, audienceTotal: users.length });
       if (r.push > 0) {
         reached += 1;
         devices += r.push;
@@ -97,14 +97,43 @@ router.get('/log', authRequired, requireRole('admin'), async (req, res) => {
         role: r.role,
         title: r.title,
         body: r.body,
+        tag: r.tag || '',
         delivered: r.delivered || 0,
         failed: r.failed || 0,
+        skipped: r.skipped || 0,
+        audience: r.audience || '',
+        audienceTotal: r.audienceTotal || 0,
         at: r.createdAt,
       })),
     });
   } catch (e) {
     console.error('[notify] log read failed:', e.message);
     res.status(500).json({ message: 'تعذر تحميل سجل الإشعارات' });
+  }
+});
+
+// Removing a log row only removes the history entry. The push itself was already delivered
+// by the push service and is never read back from here, so a student's notification is not
+// affected by anything deleted here.
+router.delete('/log/:id', authRequired, requireRole('admin'), async (req, res) => {
+  try {
+    const gone = await Notification.findByIdAndDelete(req.params.id);
+    if (!gone) return res.status(404).json({ message: 'الإشعار مش موجود في السجل' });
+    res.json({ ok: true, deleted: String(gone._id) });
+  } catch (e) {
+    console.error('[notify] log delete failed:', e.message);
+    res.status(500).json({ message: 'تعذر حذف الإشعار من السجل' });
+  }
+});
+
+// Clear the whole history.
+router.delete('/log', authRequired, requireRole('admin'), async (req, res) => {
+  try {
+    const r = await Notification.deleteMany({});
+    res.json({ ok: true, deleted: r.deletedCount || 0 });
+  } catch (e) {
+    console.error('[notify] log clear failed:', e.message);
+    res.status(500).json({ message: 'تعذر مسح السجل' });
   }
 });
 
