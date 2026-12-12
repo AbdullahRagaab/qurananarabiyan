@@ -22,8 +22,9 @@ router.get('/monthly', async (req, res) => {
   }
   const student = await User.findOne({ _id: studentId, role: 'student' }).select('name email phone').populate('teacher', 'name photo bio');
   if (!student) return res.status(404).json({ message: 'الطالب غير موجود' });
-  if (req.user.role === 'teacher' && String(student.teacher?._id || '') !== String(req.user._id)) {
-    return res.status(403).json({ message: 'الطالب ده مش من طلابك' });
+  // The same rule the list uses: his students are the rosters of his own classes.
+  if (req.user.role === 'teacher' && !(await teacherOwnsStudent(studentId, req.user))) {
+    return res.status(403).json({ message: 'هذا الطالب ليس من طلابك' });
   }
   // The teacher's photo travels as a cached URL, not as bytes inside the report.
   if (student.teacher) student.teacher.photo = absolutePhotoUrl(req, student.teacher);
