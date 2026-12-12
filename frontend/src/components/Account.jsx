@@ -51,23 +51,23 @@ function PhotoCard() {
   }
 
   return (
-    <div className="card">
+    <div className="card account-card photo-card">
       <h3>صورتي</h3>
-      <div className="avatar-row">
+      <div className="photo-center">
         {user?.photoUrl
-          ? <img className="avatar avatar-img" src={user.photoUrl} alt="" />
-          : <div className="avatar">{(user?.name || '?').charAt(0)}</div>}
-        <div>
+          ? <img className="avatar avatar-xl avatar-img" src={user.photoUrl} alt="" />
+          : <div className="avatar avatar-xl">{(user?.name || '?').charAt(0)}</div>}
+        <div className="photo-actions">
           <label className="btn small primary" style={{ cursor: 'pointer' }}>
             {busy ? 'جارٍ الحفظ...' : user?.photoUrl ? 'تغيير الصورة' : 'إضافة صورة'}
             <input type="file" accept="image/*" onChange={pick} disabled={busy} style={{ display: 'none' }} />
           </label>
           {user?.photoUrl && (
-            <button className="btn small" onClick={remove} disabled={busy} style={{ marginInlineStart: 6 }}>حذف</button>
+            <button className="btn small" onClick={remove} disabled={busy}>حذف</button>
           )}
         </div>
       </div>
-      <p className="muted small-note">تظهر صورتك للطلاب في قائمة المعلمين. اضغط "تغيير الصورة" وظبطها بالكروبر.</p>
+      <p className="muted small-note photo-note">تظهر صورتك للطلاب في قائمة المعلمين. اضغط "تغيير الصورة" وظبطها بالكروبر.</p>
       {user?.bio && (
         <div className="user-bio">
           <strong>نبذتي:</strong> {user.bio}
@@ -121,18 +121,20 @@ export default function Account() {
 
   const canHavePhoto = user?.role === 'teacher' || user?.role === 'admin';
   return (
-    <div>
-      <div className="card">
+    <div className="account-page">
+      <div className="card account-card">
         <h3>حسابي</h3>
-        <p className="muted">الاسم: {user?.name || '-'}</p>
-        <p className="muted" dir="ltr">{user?.email || '-'}</p>
-        {user?.phone && <p className="muted" dir="ltr">{user.phone}</p>}
-        <p className="muted">لتغيير الاسم أو الرقم تواصل مع الإدارة.</p>
+        <div className="account-facts">
+          <div className="fact"><span className="muted">الاسم</span><b>{user?.name || '-'}</b></div>
+          <div className="fact"><span className="muted">البريد</span><b dir="ltr">{user?.email || '-'}</b></div>
+          {user?.phone && <div className="fact"><span className="muted">الهاتف</span><b dir="ltr">{user.phone}</b></div>}
+        </div>
+        <p className="muted small-note">لتغيير الاسم أو الرقم تواصل مع الإدارة.</p>
       </div>
 
       {canHavePhoto && <PhotoCard />}
 
-      <form className="card form-card" onSubmit={submit}>
+      <form className="card account-card form-card" onSubmit={submit}>
         <h3>تغيير كلمة المرور</h3>
         <label>كلمة المرور الحالية
           <input type="password" value={form.currentPassword} onChange={set('currentPassword')} required dir="ltr" autoComplete="current-password" />
