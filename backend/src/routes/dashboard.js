@@ -4,6 +4,7 @@ import Session from '../models/Session.js';
 import Subscription from '../models/Subscription.js';
 import { authRequired, requireRole } from '../middleware/auth.js';
 import { currentMonthTz } from '../services/access.js';
+import { effectiveStatus } from '../services/attendance.js';
 import { getPlanPrices, expectedForPlan } from '../services/settings.js';
 
 const router = Router();
@@ -19,7 +20,7 @@ router.get('/', authRequired, requireRole('admin'), async (req, res) => {
     const month = currentMonthTz();
     const today = ymd(new Date());
     const in7 = ymd(new Date(Date.now() + 7 * 86400000));
-    const [students, teachers, pendingUsers, subsMonth, pendingSubs, upcoming, todayScheduled, todayDone, todayCancelled, todayList, upcomingCount] = await Promise.all([
+    const [students, teachers, pendingUsers, subsMonth, pendingSubs, upcoming, todayList, laterScheduled] = await Promise.all([
       User.find({ role: 'student', $or: [{ approval: 'approved' }, { approval: { $exists: false } }] }).select('name email phone teacher active'),
       User.countDocuments({ role: 'teacher' }),
       User.find({ role: 'student', approval: 'pending' }).sort({ createdAt: -1 }).limit(5).select('name phone age quranLevel createdAt'),
@@ -27,15 +28,17 @@ router.get('/', authRequired, requireRole('admin'), async (req, res) => {
       Subscription.find({ status: 'pending' }).sort({ createdAt: -1 }).limit(5).populate('student', 'name').select('student month amount method createdAt'),
       Session.find({ status: 'scheduled', date: { $gte: today, $lte: in7 } }).sort({ date: 1, time: 1 }).limit(8).populate('teacher', 'name').select('title date time teacher students meetingLink'),
       // حصص اليوم: every figure the home card shows is scoped to today's date, so the count,
-      // the breakdown and the rows cannot drift apart.
-      Session.countDocuments({ status: 'scheduled', date: today }),
-      Session.countDocuments({ status: 'done', date: today }),
-      Session.countDocuments({ status: 'cancelled', date: today }),
-      Session.find({ date: today }).sort({ time: 1 }).populate('teacher', 'name').select('title date time teacher students status meetingLink'),
-      // «حصص في الأيام القادمة»: what is still scheduled from today on. Counting every
-      // 'scheduled' session whatever its date advertised last week's classes as upcoming.
-      Session.countDocuments({ status: 'scheduled', date: { $gte: today } }),
+      // the breakdown and the rows cannot drift apart. A class that has ended counts as done
+      // even if nobody pressed «تمت».
+      Session.find({ date: today }).sort({ time: 1 }).populate('teacher', 'name').select('title date time durationMin teacher students status meetingLink'),
+      // «حصص في الأيام القادمة»: what is still scheduled after today.
+      Session.countDocuments({ status: 'scheduled', date: { $gt: today } }),
     ]);
+    const todayRows = todayList.map((s) => ({ session: s, status: effectiveStatus(s) }));
+    const todayScheduled = todayRows.filter((r) => r.status === 'scheduled').length;
+    const todayDone = todayRows.filter((r) => r.status === 'done').length;
+    const todayCancelled = todayRows.filter((r) => r.status === 'cancelled').length;
+    const upcomingCount = laterScheduled + todayScheduled;
     const pendingUsersTotal = await User.countDocuments({ role: 'student', approval: 'pending' });
     const pendingSubsTotal = await Subscription.countDocuments({ status: 'pending' });
     const paidIds = new Set(subsMonth.filter((s) => s.status === 'confirmed').map((s) => String(s.student)));
@@ -57,18 +60,18 @@ router.get('/', authRequired, requireRole('admin'), async (req, res) => {
         done: todayDone,
         cancelled: todayCancelled,
         scheduled: todayScheduled,
-        todayList: todayList.map((s) => ({
+        todayList: todayRows.map(({ session: s, status }) => ({
           _id: s._id,
           title: s.title,
           date: s.date,
           time: s.time,
-          status: s.status,
+          status,
           teacher: s.teacher?.name || '',
           students: (s.students || []).length,
           hasMeet: !!s.meetingLink,
         })),
         upcomingCount,
-        upcoming: upcoming.map((s) => ({ _id: s._id, title: s.title, date: s.date, time: s.time, teacher: s.teacher?.name || '', students: (s.students || []).length, hasMeet: !!s.meetingLink })),
+        upcoming: upcoming.filter((s) => effectiveStatus(s) !== 'done').map((s) => ({ _id: s._id, title: s.title, date: s.date, time: s.time, teacher: s.teacher?.name || '', students: (s.students || []).length, hasMeet: !!s.meetingLink })),
       },
     });
   } catch (e) {

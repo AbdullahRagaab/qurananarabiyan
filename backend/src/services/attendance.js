@@ -49,6 +49,17 @@ export async function pruneOrphanMarks() {
   return res.deletedCount || 0;
 }
 
+// A class that has finished is done, whether or not somebody pressed «تمت»: a scheduled
+// class whose end is behind us is reported as done, so the reports count classes that
+// actually happened. A cancelled class stays cancelled.
+export function effectiveStatus(session, now = Date.now()) {
+  const stored = (session && session.status) || 'scheduled';
+  if (stored !== 'scheduled') return stored;
+  const w = joinWindow(session);
+  if (!w) return stored;
+  return now > w.closes ? 'done' : stored;
+}
+
 export function withinJoinWindow(session, now = Date.now()) {
   const w = joinWindow(session);
   return !!w && now >= w.opens && now <= w.closes;
