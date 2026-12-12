@@ -118,7 +118,7 @@ router.get('/log', authRequired, requireRole('admin'), async (req, res) => {
 router.delete('/log/:id', authRequired, requireRole('admin'), async (req, res) => {
   try {
     const gone = await Notification.findByIdAndDelete(req.params.id);
-    if (!gone) return res.status(404).json({ message: 'الإشعار غير موجود في السجل' });
+    if (!gone) return res.status(404).json({ message: 'الإشعار مش موجود في السجل' });
     res.json({ ok: true, deleted: String(gone._id) });
   } catch (e) {
     console.error('[notify] log delete failed:', e.message);
