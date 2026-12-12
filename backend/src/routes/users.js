@@ -55,9 +55,11 @@ router.get('/', async (req, res) => {
   if (req.user.role === 'admin' && req.query.approval) filter.approval = req.query.approval;
   if (req.user.role === 'student') filter.role = 'teacher';
   if (req.user.role === 'teacher') {
-    // A teacher works with approved students only, not with pending or rejected sign-ups.
+    // A teacher works with his own approved students only: not with pending or rejected
+    // sign-ups, and not with another teacher's students.
     filter.role = 'student';
     filter.approval = { $nin: ['pending', 'rejected'] };
+    filter.teacher = req.user._id;
   }
   // Each role gets only what its screens need: no e-mails, guardian numbers or notes
   // for students and teachers.
