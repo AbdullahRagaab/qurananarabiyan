@@ -67,7 +67,7 @@ function PhotoCard() {
           )}
         </div>
       </div>
-      <p className="muted small-note photo-note">تظهر صورتك للطلاب في قائمة المعلمين. اضغط "تغيير الصورة" وظبطها بالكروبر.</p>
+      <p className="muted small-note photo-note">تظهر صورتك للطلاب في قائمة المعلمين. اضغط «تغيير الصورة» واضبطها من نافذة الاقتصاص.</p>
       {user?.bio && (
         <div className="user-bio">
           <strong>نبذتي:</strong> {user.bio}
@@ -110,7 +110,7 @@ export default function Account() {
       });
       // Changing the password signs out every other device; this session keeps a fresh token.
       if (res && res.token) setToken(res.token);
-      setMsg('تم تغيير كلمة المرور. الأجهزة التانية خرجت، وده الجهاز لسه داخل.');
+      setMsg('تم تغيير كلمة المرور. تم تسجيل الخروج من الأجهزة الأخرى، وهذا الجهاز ما زال مسجلًا.');
       setForm({ currentPassword: '', newPassword: '', repeat: '' });
     } catch (err) {
       setError(err.message);

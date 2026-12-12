@@ -54,7 +54,7 @@ async function copyText(text) {
 }
 
 const subBadge = (sub) => {
-  if (!sub) return { cls: 'rejected', label: 'الاشتراك مش مسجل' };
+  if (!sub) return { cls: 'rejected', label: 'الاشتراك غير مسجل' };
   if (sub.status === 'confirmed') return { cls: 'confirmed', label: 'مدفوع' };
   if (sub.status === 'pending') return { cls: 'pending', label: 'تحت المراجعة' };
   return { cls: 'rejected', label: 'غير مدفوع' };
@@ -147,7 +147,7 @@ export default function ParentReports() {
     <div className="card" data-testid="parent-reports">
       <h3>تقرير لولي الأمر</h3>
       <p className="muted">
-        اختر الشهر، وبعدين اضغط "واتساب" جنب أي طالب. الرسالة بتفتح جاهزة في واتساب وأنت اللي بتبعت.
+        اختر الشهر، ثم اضغط «واتساب» بجانب أي طالب. تُفتح الرسالة جاهزة في واتساب، وأنت من يرسلها.
       </p>
       <MonthPicker value={month} onChange={setMonth} />
       {error && <div className="error">{error}</div>}
