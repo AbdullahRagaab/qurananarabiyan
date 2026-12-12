@@ -140,8 +140,11 @@ router.patch('/:id', requireRole('admin', 'teacher'), async (req, res) => {
 router.delete('/:id', requireRole('admin'), async (req, res) => {
   const session = await Session.findById(req.params.id);
   if (!session) return res.status(404).json({ message: 'الحصة غير موجودة' });
+  // The marks belong to this class, so they leave with it: a class that no longer exists
+  // must never show up in a student's monthly report.
+  const marks = await Progress.deleteMany({ type: 'attendance', session: session._id });
   await session.deleteOne();
-  res.json({ ok: true });
+  res.json({ ok: true, marksDeleted: marks.deletedCount || 0 });
 });
 
 export default router;

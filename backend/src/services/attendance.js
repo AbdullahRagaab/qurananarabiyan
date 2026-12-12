@@ -3,6 +3,9 @@
 // A class's date and time are entered in the academy's own timezone, so "6:00 PM" means
 // 6:00 PM in Cairo, not UTC. The window below is the only place the app decides whether a
 // student may still record a join.
+import Progress from '../models/Progress.js';
+import Session from '../models/Session.js';
+
 const TZ = process.env.APP_TIMEZONE || 'Africa/Cairo';
 
 // Offset of the academy's timezone at a given instant, in minutes east of UTC.
@@ -35,6 +38,15 @@ export function joinWindow(session) {
   if (Number.isNaN(start)) return null;
   const minutes = Number(session.durationMin) || 60;
   return { opens: start - 15 * 60000, closes: start + minutes * 60000 };
+}
+
+// A mark whose class was deleted is not attendance of anything: the class list is the only
+// place an attendance record can be read from, so an orphan can only inflate a report.
+// Marks written before a class kept its own attendance carry no class at all and stay.
+export async function pruneOrphanMarks() {
+  const ids = (await Session.find({}).select('_id').lean()).map((s) => s._id);
+  const res = await Progress.deleteMany({ type: 'attendance', session: { $ne: null, $nin: ids } });
+  return res.deletedCount || 0;
 }
 
 export function withinJoinWindow(session, now = Date.now()) {
