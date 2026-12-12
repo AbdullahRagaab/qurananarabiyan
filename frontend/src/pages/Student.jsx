@@ -53,7 +53,13 @@ function Sessions() {
       </div>
     );
   }
-  return <SessionList sessions={sessions} />;
+  // Pressing the button is the attendance: the server records the join with its time, and only
+  // inside the class window. A refused join is silent on purpose, the student still gets in.
+  function enter(session) {
+    api(`/api/sessions/${session._id}/join`, { method: 'POST' }).catch(() => {});
+  }
+
+  return <SessionList sessions={sessions} onEnter={enter} />;
 }
 
 function Subscription() {

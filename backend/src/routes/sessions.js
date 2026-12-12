@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import Session from '../models/Session.js';
+import Progress from '../models/Progress.js';
 import { authRequired, requireRole } from '../middleware/auth.js';
 import { isPaidStudent } from '../services/access.js';
+import { withinJoinWindow } from '../services/attendance.js';
 
 const router = Router();
 router.use(authRequired);
@@ -30,6 +32,47 @@ router.get('/', async (req, res) => {
     .populate('students', 'name phone')
     .sort({ date: 1, time: 1 });
   res.json({ sessions });
+});
+
+// A student enters the class: that tap is his attendance. The app can see the tap and its
+// time, not what happens inside the video call, so the mark is recorded as automatic and the
+// teacher can still correct it afterwards.
+router.post('/:id/join', async (req, res) => {
+  if (req.user.role !== 'student') return res.status(403).json({ message: 'ليس لديك صلاحية' });
+  try {
+    const session = await Session.findById(req.params.id);
+    if (!session) return res.status(404).json({ message: 'الحصة غير موجودة' });
+    if (session.status !== 'scheduled') return res.json({ recorded: false, reason: 'status' });
+    const listed = (session.students || []).map(String);
+    if (listed.length && !listed.includes(String(req.user._id))) {
+      return res.status(403).json({ message: 'الحصة دي مش من حصصك' });
+    }
+    // The same rule that shows the class on his screen decides whether he can mark it.
+    if (!(await isPaidStudent(req.user._id))) return res.status(403).json({ message: 'الحصة بتظهر بعد تأكيد اشتراك الشهر' });
+    if (!withinJoinWindow(session)) return res.json({ recorded: false, reason: 'window' });
+    const existing = await Progress.findOne({ student: req.user._id, session: session._id, type: 'attendance' });
+    if (existing) {
+      // A second tap does not move the time of the first one.
+      if (!existing.joinedAt) {
+        existing.joinedAt = new Date();
+        await existing.save();
+      }
+      return res.json({ recorded: false, reason: 'already' });
+    }
+    const entry = await Progress.create({
+      student: req.user._id,
+      teacher: session.teacher,
+      session: session._id,
+      date: session.date,
+      type: 'attendance',
+      status: 'present',
+      source: 'auto',
+      joinedAt: new Date(),
+    });
+    return res.status(201).json({ recorded: true, attendance: { status: entry.status, joinedAt: entry.joinedAt } });
+  } catch (e) {
+    return res.status(500).json({ message: 'حدث خطأ' });
+  }
 });
 
 router.post('/', requireRole('admin', 'teacher'), async (req, res) => {

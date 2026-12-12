@@ -1,0 +1,43 @@
+// Attendance window and the academy's wall clock.
+//
+// A class's date and time are entered in the academy's own timezone, so "6:00 PM" means
+// 6:00 PM in Cairo, not UTC. The window below is the only place the app decides whether a
+// student may still record a join.
+const TZ = process.env.APP_TIMEZONE || 'Africa/Cairo';
+
+// Offset of the academy's timezone at a given instant, in minutes east of UTC.
+function tzOffsetMinutes(at) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: TZ,
+    hour12: false,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).formatToParts(at);
+  const p = Object.fromEntries(parts.map((x) => [x.type, x.value]));
+  const asUTC = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second);
+  return (asUTC - at.getTime()) / 60000;
+}
+
+// The UTC instant of a wall-clock date + time in the academy's timezone.
+export function academyInstant(dateStr, timeStr) {
+  const guess = Date.parse(`${dateStr}T${timeStr}:00Z`);
+  if (Number.isNaN(guess)) return NaN;
+  return guess - tzOffsetMinutes(new Date(guess)) * 60000;
+}
+
+// A class takes attendance from 15 minutes before it starts until it ends.
+export function joinWindow(session) {
+  const start = academyInstant(session.date, session.time);
+  if (Number.isNaN(start)) return null;
+  const minutes = Number(session.durationMin) || 60;
+  return { opens: start - 15 * 60000, closes: start + minutes * 60000 };
+}
+
+export function withinJoinWindow(session, now = Date.now()) {
+  const w = joinWindow(session);
+  return !!w && now >= w.opens && now <= w.closes;
+}
