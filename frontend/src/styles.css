@@ -2502,6 +2502,9 @@ body.qa-header-tabs .content .tabs { display: none; }
 .confirm-actions { display: flex; gap: 10px; }
 .confirm-actions .btn { flex: 1 1 0; min-height: 44px; font-size: 14.5px; }
 .btn.danger-solid { background: var(--danger); border-color: var(--danger); color: #fff; }
+/* The dark theme's danger red is light, so white text on it is unreadable; the filled
+   destructive button keeps a deeper red there. */
+[data-theme='dark'] .btn.danger-solid { background: #dc2626; border-color: #dc2626; color: #fff; }
 .btn.danger-solid:hover { filter: brightness(.94); }
 .btn.danger-solid:active { filter: brightness(.88); transform: scale(.99); }
 
