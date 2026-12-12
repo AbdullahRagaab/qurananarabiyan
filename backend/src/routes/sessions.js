@@ -45,7 +45,7 @@ router.post('/:id/join', async (req, res) => {
     if (session.status !== 'scheduled') return res.json({ recorded: false, reason: 'status' });
     const listed = (session.students || []).map(String);
     if (listed.length && !listed.includes(String(req.user._id))) {
-      return res.status(403).json({ message: 'الحصة دي مش من حصصك' });
+      return res.status(403).json({ message: 'هذه الحصة ليست من حصصك' });
     }
     // The same rule that shows the class on his screen decides whether he can mark it.
     if (!(await isPaidStudent(req.user._id))) return res.status(403).json({ message: 'الحصة بتظهر بعد تأكيد اشتراك الشهر' });
