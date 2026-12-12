@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import Tabs from '../components/Tabs';
 import SessionList from '../components/SessionList';
+import { askConfirm } from '../components/Confirm';
 import useAttendance from '../components/useAttendance';
 import SessionForm from '../components/SessionForm';
 import SessionEdit from '../components/SessionEdit';
@@ -26,6 +27,17 @@ function MySessions() {
   // His own classes only: the server hands a teacher his classes and his students.
   const att = useAttendance(sessions);
 
+  // Cancelling cannot be undone from this screen, so it asks first.
+  async function cancelSession(s) {
+    const ok = await askConfirm({
+      message: 'سيتم إلغاء الحصة. لا يمكن التراجع عن الإلغاء بعد تنفيذه.',
+      danger: true,
+      confirmLabel: 'إلغاء الحصة',
+      cancelLabel: 'تراجع',
+    });
+    if (ok) await setStatus(s._id, 'cancelled');
+  }
+
   async function setStatus(id, status) {
     try {
       await api(`/api/sessions/${id}`, { method: 'PATCH', body: { status } });
@@ -48,7 +60,7 @@ function MySessions() {
           <>
             {s.status === 'scheduled' && <button className="btn small" onClick={() => setEdit(s)}>تعديل</button>}
             {s.status === 'scheduled' && <button className="btn small" onClick={() => setStatus(s._id, 'done')}>تمت</button>}
-            {s.status === 'scheduled' && <button className="btn small danger" onClick={() => setStatus(s._id, 'cancelled')}>إلغاء</button>}
+            {s.status === 'scheduled' && <button className="btn small danger" onClick={() => cancelSession(s)}>إلغاء</button>}
           </>
         )}
       />
