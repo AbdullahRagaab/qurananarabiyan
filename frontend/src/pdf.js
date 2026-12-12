@@ -42,18 +42,18 @@ export async function saveElementAsPdf(el, filename) {
   const A4W = 595.28;
   const A4H = 841.89;
   const margin = 24;
-  const usableW = A4W - margin * 2;
-  const ratio = usableW / canvas.width; // points per pixel
-  const totalH = canvas.height * ratio;
-  // A short report gets a page the size of its content instead of an A4 with a big empty
-  // bottom; anything longer is cut across normal A4 pages.
-  const singlePage = totalH + margin * 2 <= A4H;
+  const shortH = (canvas.height / canvas.width) * (A4W - margin * 2) + margin * 2;
+  // A short report gets a page the size of its own content instead of an A4 sheet with a big
+  // empty bottom; anything longer is cut across normal A4 pages.
+  const singlePage = shortH <= A4H;
   const pdf = singlePage
-    ? new jsPDF({ orientation: 'p', unit: 'pt', format: [A4W, totalH + margin * 2] })
+    ? new jsPDF({ orientation: 'l', unit: 'pt', format: [A4W, shortH] })
     : new jsPDF({ orientation: 'p', unit: 'pt', format: 'a4' });
   const pageW = pdf.internal.pageSize.getWidth();
   const pageH = pdf.internal.pageSize.getHeight();
+  const usableW = pageW - margin * 2;
   const usableH = pageH - margin * 2;
+  const ratio = usableW / canvas.width; // points per pixel
   const sliceH = Math.max(1, Math.floor(usableH / ratio));
 
   let y = 0;
