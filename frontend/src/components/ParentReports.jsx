@@ -3,6 +3,7 @@ import { api } from '../api';
 import { currentMonth, fmtMonth, arDigits } from '../helpers';
 import { Skeleton } from './Loading';
 import { saveElementAsPdf, pdfFileName } from '../pdf';
+import MonthPicker from './MonthPicker';
 
 // Monthly report for parents: one card per student with the ready message, a one-tap
 // WhatsApp link, and a real PDF file. Nothing is sent from here; the admin taps send himself.
@@ -148,9 +149,7 @@ export default function ParentReports() {
       <p className="muted">
         اختر الشهر، وبعدين اضغط "واتساب" جنب أي طالب. الرسالة بتفتح جاهزة في واتساب وأنت اللي بتبعت.
       </p>
-      <label>الشهر
-        <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
-      </label>
+      <MonthPicker value={month} onChange={setMonth} />
       {error && <div className="error">{error}</div>}
       {msg && <div className="success">{msg}</div>}
       {busy && <Skeleton variant="list" rows={4} />}

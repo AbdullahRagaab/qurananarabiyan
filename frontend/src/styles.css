@@ -2658,3 +2658,22 @@ body.qa-header-tabs .content .tabs { display: none; }
 .pdf-export .badge { background: #eef2f0 !important; color: #14532d !important; border: 1px solid #cfe3d6 !important; }
 .pdf-export table th, .pdf-export table td { color: #1f2937 !important; border-color: #e5e7eb !important; }
 .pdf-export .report-head h3 { color: #14532d !important; }
+
+/* Arabic month selector: never clipped, always the whole «ديسمبر ٢٠٢٦». */
+.month-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.month-field-label { font-size: 13px; color: var(--muted); }
+.month-pick {
+  display: flex; align-items: center; gap: 4px; width: 100%; min-width: 0;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--surface); padding: 3px;
+}
+.mp-arrow {
+  flex: 0 0 36px; height: 36px; display: flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 8px; background: transparent; color: var(--text);
+  font-size: 20px; line-height: 1; cursor: pointer;
+}
+.mp-arrow:hover { background: var(--hover, rgba(0,0,0,.06)); }
+.mp-arrow:active { transform: scale(.96); }
+.mp-label {
+  flex: 1 1 auto; min-width: 0; text-align: center; white-space: nowrap;
+  font-weight: 600; font-size: 15px; color: var(--text);
+}

@@ -3,6 +3,7 @@ import { api } from '../api';
 import { currentMonth, fmtDate, fmtMonth, fmtTime, methodAr, progressTypeAr, sessionStatusAr, subStatusAr } from '../helpers';
 import { Spinner } from './Loading';
 import { saveElementAsPdf, pdfFileName } from '../pdf';
+import MonthPicker from './MonthPicker';
 
 // Monthly report. If fixedStudentId is null, shows a student picker (teacher/admin).
 export default function Report({ fixedStudentId }) {
@@ -54,9 +55,7 @@ export default function Report({ fixedStudentId }) {
               </select>
             </label>
           )}
-          <label>الشهر
-            <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} required />
-          </label>
+          <MonthPicker value={month} onChange={setMonth} />
         </div>
         {error && <div className="error">{error}</div>}
         <button className="btn primary" disabled={busy}>{busy ? <><Spinner small /> جارٍ التحميل...</> : 'عرض التقرير'}</button>
