@@ -38,7 +38,7 @@ router.post('/', requireRole('teacher', 'admin'), async (req, res) => {
       // A teacher marks his own class only; the admin marks any class.
       if (req.user.role === 'teacher') {
         if (!(await teacherOwnsStudent(studentId, req.user))) {
-          return res.status(403).json({ message: 'الطالب ده مش من طلابك' });
+          return res.status(403).json({ message: 'هذا الطالب ليس من طلابك' });
         }
         if (session) {
           const owned = await Session.findOne({ _id: session, teacher: req.user._id }).select('_id');
@@ -96,7 +96,7 @@ router.get('/summary', async (req, res) => {
   if (req.user.role === 'student') studentId = String(req.user._id);
   if (!studentId) return res.status(400).json({ message: 'حدّد الطالب' });
   if (!(await teacherOwnsStudent(studentId, req.user))) {
-    return res.status(403).json({ message: 'الطالب ده مش من طلابك' });
+    return res.status(403).json({ message: 'هذا الطالب ليس من طلابك' });
   }
   const entries = await Progress.find({ student: studentId }).populate('teacher', 'name').sort({ date: -1, createdAt: -1 });
   const month = currentMonthTz();
@@ -183,7 +183,7 @@ router.delete('/attendance', async (req, res) => {
   const studentId = String(req.query.studentId || '');
   const date = String(req.query.date || '');
   if (!studentId || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ message: 'الطالب والتاريخ مطلوبين' });
-  if (!(await teacherOwnsStudent(studentId, req.user))) return res.status(403).json({ message: 'الطالب ده مش من طلابك' });
+  if (!(await teacherOwnsStudent(studentId, req.user))) return res.status(403).json({ message: 'هذا الطالب ليس من طلابك' });
   await Progress.deleteMany({ student: studentId, date, type: 'attendance' });
   res.json({ ok: true });
 });
@@ -194,7 +194,7 @@ router.get('/', async (req, res) => {
   if (req.user.role === 'student') studentId = String(req.user._id);
   if (!studentId) return res.status(400).json({ message: 'حدّد الطالب' });
   if (!(await teacherOwnsStudent(studentId, req.user))) {
-    return res.status(403).json({ message: 'الطالب ده مش من طلابك' });
+    return res.status(403).json({ message: 'هذا الطالب ليس من طلابك' });
   }
   const filter = { student: studentId };
   if (req.query.month) filter.date = { $regex: `^${req.query.month}` };
