@@ -50,8 +50,15 @@ function unregisterOverlay(close) {
 }
 
 if (typeof window !== 'undefined') {
-  window.addEventListener('popstate', () => {
-    if (pendingSkip > 0) { pendingSkip -= 1; return; }
+  window.addEventListener('popstate', (e) => {
+    // Closing an overlay from the UI drops the entry it pushed, and that back() fires a
+    // popstate the page would otherwise read as a real navigation. Mark it so every other
+    // listener (the admin dashboard's history store, for one) knows to ignore it.
+    if (pendingSkip > 0) {
+      pendingSkip -= 1;
+      if (e) e.qaOverlayPop = true;
+      return;
+    }
     const close = closers.pop();
     if (close) { consumed.add(close); close(); }
   });

@@ -1399,6 +1399,9 @@ function dashHook() {
   dashHooked = true;
   dashStamp();
   window.addEventListener('popstate', (e) => {
+    // A sheet closing from the UI pops its own history entry; that pop is not a navigation
+    // and must not put the dashboard back on «الرئيسية».
+    if (e && e.qaOverlayPop) return;
     const s = e.state && e.state[DASH_KEY];
     if (!s) return;
     Object.assign(dashState, {
