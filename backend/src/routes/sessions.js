@@ -107,6 +107,18 @@ router.post('/', requireRole('admin', 'teacher'), async (req, res) => {
       }
       const all = [...dates].sort();
       if (all.length > 60) return res.status(400).json({ message: 'عدد الحصص أكبر من الحد (٦٠)' });
+      // One teacher cannot be in two classes at once: refuse the whole series and name the
+      // days that clash, so nothing half-created is left behind.
+      const clash = await Session.find({ teacher: teacherId, time, date: { $in: all }, status: { $ne: 'cancelled' } })
+        .select('date')
+        .lean();
+      if (clash.length) {
+        const clashDates = [...new Set(clash.map((c) => c.date))].sort();
+        return res.status(409).json({
+          message: `المعلم عنده حصة تانية في نفس الوقت يوم: ${clashDates.join('، ')}`,
+          conflicts: clashDates,
+        });
+      }
       const made = [];
       const skipped = [];
       for (const d of all) {

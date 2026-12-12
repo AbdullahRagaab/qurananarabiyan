@@ -1,18 +1,43 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
-import { currentMonth, fmtMonth } from '../helpers';
+import { currentMonth, fmtMonth, arDigits } from '../helpers';
 import { Skeleton } from './Loading';
+import { saveElementAsPdf, pdfFileName } from '../pdf';
 
-// Monthly report for parents: one ready message per student and a one-tap
-// WhatsApp link. Nothing is sent from here; the admin taps send himself.
+// Monthly report for parents: one card per student with the ready message, a one-tap
+// WhatsApp link, and a real PDF file. Nothing is sent from here; the admin taps send himself.
+const iconCopy = (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" />
+  </svg>
+);
+const iconPdf = (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 3v12" /><path d="m7 11 5 5 5-5" /><path d="M5 21h14" />
+  </svg>
+);
+const iconWa = (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1-.2.3-.6.8-.8 1-.1.2-.3.2-.5.1-.3-.1-1.2-.4-2.2-1.3-.8-.7-1.3-1.6-1.5-1.9-.1-.3 0-.4.1-.5l.4-.5c.1-.1.2-.3.3-.5.1-.1 0-.3 0-.4 0-.1-.6-1.4-.8-1.9-.2-.5-.4-.4-.5-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.7 2.6 4.1 3.6 2 .8 2.4.7 2.9.6.5-.1 1.4-.6 1.6-1.1.2-.6.2-1 .2-1.1-.1-.2-.2-.2-.4-.3z" />
+  </svg>
+);
+
+const subBadge = (sub) => {
+  if (!sub) return { cls: 'rejected', label: 'الاشتراك مش مسجل' };
+  if (sub.status === 'confirmed') return { cls: 'confirmed', label: 'مدفوع' };
+  if (sub.status === 'pending') return { cls: 'pending', label: 'تحت المراجعة' };
+  return { cls: 'rejected', label: 'غير مدفوع' };
+};
+
 export default function ParentReports() {
   const [month, setMonth] = useState(currentMonth());
   const [rows, setRows] = useState([]);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
-  const [editing, setEditing] = useState(null); // student id whose phone is being edited
+  const [editing, setEditing] = useState(null);
   const [draft, setDraft] = useState('');
+  const [pdfBusy, setPdfBusy] = useState('');
 
   const load = useCallback(async () => {
     setBusy(true);
@@ -36,11 +61,26 @@ export default function ParentReports() {
 
   async function copy(row) {
     setMsg('');
+    setError('');
     try {
       await navigator.clipboard.writeText(row.text);
       setMsg(`تم نسخ تقرير ${row.name}`);
     } catch (e) {
       setError('المتصفح منع النسخ، افتح واتساب وانسخ النص من هناك');
+    }
+  }
+
+  async function savePdf(row) {
+    setError('');
+    setMsg('');
+    setPdfBusy(row._id);
+    try {
+      await saveElementAsPdf(document.getElementById(`report-card-${row._id}`), pdfFileName(row.name, month));
+      setMsg(`تم حفظ تقرير ${row.name} كملف PDF`);
+    } catch (e) {
+      setError(e.message || 'تعذر حفظ الملف، جرّب تاني');
+    } finally {
+      setPdfBusy('');
     }
   }
 
@@ -56,9 +96,6 @@ export default function ParentReports() {
       setError(e.message);
     }
   }
-
-  // Preview the first student who has a guardian number, else the first row.
-  const previewRow = rows.find((r) => r.waPhone) || rows[0];
 
   return (
     <div className="card" data-testid="parent-reports">
@@ -76,70 +113,75 @@ export default function ParentReports() {
       {!busy && rows.length === 0 && <p className="muted">لا يوجد طلاب.</p>}
 
       <div className="list">
-        {rows.map((r) => (
-          <div className="card row-card" key={r._id} data-student={r.name}>
-            <div className="row-main">
-              <strong>{r.name}</strong>
-              <span className="muted">
-                حضر {r.stats.attended} من {r.stats.sessionsTotal} حصة
-                {r.stats.absences ? ` - غاب عن ${r.stats.absences}` : ''}
-                {r.stats.averageGrade != null ? ` - تقييم ${r.stats.averageGrade}/10` : ''}
-                {r.subscription
-                  ? ` - ${r.subscription.status === 'confirmed' ? 'مدفوع' : r.subscription.status === 'pending' ? 'تحت المراجعة' : 'غير مدفوع'}`
-                  : ' - الاشتراك مش مسجل'}
-              </span>
-              {editing === r._id ? (
-                <div className="row-edit">
-                  <input dir="ltr" placeholder="01xxxxxxxxx" value={draft} onChange={(e) => setDraft(e.target.value)} />
-                  <button className="btn small primary" onClick={() => savePhone(r)}>حفظ</button>
-                  <button className="btn small" onClick={() => setEditing(null)}>إلغاء</button>
+        {rows.map((r) => {
+          const badge = subBadge(r.subscription);
+          const editingThis = editing === r._id;
+          return (
+            <div className="card report-card" key={r._id} id={`report-card-${r._id}`} data-student={r.name}>
+              <div className="rc-body">
+                <div className="rc-head">
+                  <div>
+                    <h3>{r.name}</h3>
+                    <span className="muted rc-stats">
+                      حضر {arDigits(r.stats.attended)} من {arDigits(r.stats.sessionsTotal)} حصة
+                      {r.stats.absences ? ` · غاب عن ${arDigits(r.stats.absences)}` : ''}
+                      {r.stats.averageGrade != null ? ` · تقييم ${arDigits(r.stats.averageGrade)}/١٠` : ''}
+                    </span>
+                  </div>
+                  <span className={`badge ${badge.cls}`}>{badge.label}</span>
                 </div>
-              ) : r.waPhone ? (
-                <span className="muted" dir="ltr">
-                  ولي الأمر: +{r.waPhone}
-                  <button
-                    className="btn small linkish"
-                    onClick={() => { setEditing(r._id); setDraft(r.guardianPhone || ''); }}
-                  >
-                    تعديل
-                  </button>
-                </span>
-              ) : (
-                <span className="muted warn-line">
-                  مفيش رقم ولي أمر محفوظ - ضيفه الأول عشان تقدر تبعت
-                  <button
-                    className="btn small linkish"
-                    onClick={() => { setEditing(r._id); setDraft(r.guardianPhone || ''); }}
-                  >
-                    ضيف رقم
-                  </button>
-                </span>
-              )}
-            </div>
-            <div className="row-side">
-              {r.waPhone ? (
-                <>
-                  <span className="muted small" dir="ltr">هيتبعت على +{r.waPhone}</span>
-                  <a className="btn small primary" href={waLink(r)} target="_blank" rel="noreferrer">واتساب</a>
-                </>
-              ) : (
-                <span className="btn small disabled" aria-disabled="true" data-testid="wa-disabled">واتساب</span>
-              )}
-              <button className="btn small" onClick={() => copy(r)}>نسخ النص</button>
-            </div>
-          </div>
-        ))}
-      </div>
 
-      {previewRow && (
-        <details className="parent-preview">
-          <summary>
-            معاينة رسالة {previewRow.name}
-            {previewRow.waPhone ? ` - هتتبعت على +${previewRow.waPhone}` : ' - مفيش رقم ولي أمر، مش هتتبعت'}
-          </summary>
-          <pre>{previewRow.text}</pre>
-        </details>
-      )}
+                <div className="rc-phone">
+                  {editingThis ? (
+                    <div className="rc-phone-edit">
+                      <input dir="ltr" placeholder="01xxxxxxxxx" value={draft} onChange={(e) => setDraft(e.target.value)} />
+                      <button className="btn small primary" onClick={() => savePhone(r)}>حفظ</button>
+                      <button className="btn small" onClick={() => setEditing(null)}>إلغاء</button>
+                    </div>
+                  ) : r.waPhone ? (
+                    <>
+                      <span className="muted">ولي الأمر</span>
+                      <span className="rc-num" dir="ltr">
+                        +{r.waPhone}
+                        <button
+                          className="btn small linkish"
+                          onClick={() => { setEditing(r._id); setDraft(r.guardianPhone || ''); }}
+                        >
+                          تعديل
+                        </button>
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="muted">مفيش رقم ولي أمر محفوظ</span>
+                      <button
+                        className="btn small"
+                        onClick={() => { setEditing(r._id); setDraft(r.guardianPhone || ''); }}
+                      >
+                        ضيف رقم
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                <div className="rc-text">{r.text}</div>
+              </div>
+
+              <div className="rc-actions no-pdf">
+                <button className="btn small" onClick={() => copy(r)}>{iconCopy} نسخ النص</button>
+                {r.waPhone ? (
+                  <a className="btn small primary" href={waLink(r)} target="_blank" rel="noreferrer">{iconWa} واتساب</a>
+                ) : (
+                  <span className="btn small disabled" aria-disabled="true" data-testid="wa-disabled">{iconWa} واتساب</span>
+                )}
+                <button className="btn small" onClick={() => savePdf(r)} disabled={pdfBusy === r._id}>
+                  {iconPdf} {pdfBusy === r._id ? 'جارٍ الحفظ...' : 'حفظ PDF'}
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
       <p className="muted small">شهر {fmtMonth(month)}</p>
     </div>
   );

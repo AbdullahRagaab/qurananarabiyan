@@ -9,6 +9,10 @@ const WEEKDAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأر�
 // Arabic counts read wrong as «٦ حصة»: one, two, then the plural the number asks for.
 const countLabel = (n) => (n === 1 ? 'حصة واحدة' : n === 2 ? 'حصتان' : `${arDigits(n)} ${n <= 10 ? 'حصص' : 'حصة'}`);
 
+// The server refuses more than 60 classes in one go, so the form stops him here instead
+// of letting him fill everything and get an error at the end.
+const REPEAT_LIMIT = 60;
+
 const dowOf = (date) => {
   const t = Date.parse(`${date}T00:00:00Z`);
   return Number.isNaN(t) ? null : new Date(t).getUTCDay();
@@ -62,6 +66,9 @@ export default function SessionForm({ isAdmin, onCreated }) {
   const startDow = form.date ? dowOf(form.date) : null;
   const chosenDays = days.length ? days : (startDow == null ? [] : [startDow]);
   const dates = repeatOn ? repeatDates(form.date, chosenDays, weeks) : [];
+  const tooMany = repeatOn && dates.length > REPEAT_LIMIT;
+  // The chosen start date is not one of the repeating weekdays: the first class lands later.
+  const startNotChosen = repeatOn && !!form.date && chosenDays.length > 0 && startDow != null && !chosenDays.includes(startDow);
 
   function toggleDay(d) {
     setDays((prev) => {
@@ -76,6 +83,7 @@ export default function SessionForm({ isAdmin, onCreated }) {
     if (!form.date) return setError('اختر يوم الحصة');
     if (!form.time) return setError('اختر وقت الحصة');
     if (repeatOn && !chosenDays.length) return setError('اختر أيام التكرار');
+    if (tooMany) return setError(`الحد الأقصى ${arDigits(REPEAT_LIMIT)} حصة في المرة، قلّل عدد الأسابيع أو الأيام`);
     setBusy(true);
     try {
       const body = { ...form, durationMin: Number(form.durationMin) || 60, studentIds: selected, teacherId: form.teacherId || undefined };
@@ -86,7 +94,10 @@ export default function SessionForm({ isAdmin, onCreated }) {
       }
       setForm({ title: '', date: '', time: '', durationMin: 60, meetingLink: '', notes: '', teacherId: '' });
       setSelected([]);
+      // Nothing of the repeat carries over to the next class.
+      setRepeatOn(false);
       setDays([]);
+      setWeeks(4);
       onCreated && onCreated();
     } catch (err) {
       setError(err.message);
@@ -136,32 +147,51 @@ export default function SessionForm({ isAdmin, onCreated }) {
           ))}
         </div>
       </div>
-      <div className="repeat-block">
+      <div className={`repeat-block${repeatOn ? ' on' : ''}`}>
         <label className="repeat-toggle">
           <input type="checkbox" checked={repeatOn} onChange={(e) => { setRepeatOn(e.target.checked); setDays([]); }} />
           <span>حصص متكررة (نفس الحصة على أكثر من أسبوع)</span>
         </label>
         {repeatOn && (
           <>
-            <span className="muted">أيام الحصة:</span>
-            <div className="chips">
-              {WEEKDAYS.map((label, d) => (
-                <button type="button" key={d} className={`chip ${chosenDays.includes(d) ? 'on' : ''}`} onClick={() => toggleDay(d)}>
-                  {label}
-                </button>
-              ))}
+            <div className="repeat-row">
+              <div className="repeat-days">
+                <span className="muted">أيام الحصة</span>
+                <div className="chips">
+                  {WEEKDAYS.map((label, d) => (
+                    <button type="button" key={d} className={`chip ${chosenDays.includes(d) ? 'on' : ''}`} onClick={() => toggleDay(d)}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <label className="repeat-weeks">عدد الأسابيع
+                <input type="number" min="1" max="26" value={weeks} onChange={(e) => setWeeks(e.target.value)} />
+              </label>
             </div>
-            <label className="repeat-weeks">عدد الأسابيع
-              <input type="number" min="1" max="26" value={weeks} onChange={(e) => setWeeks(e.target.value)} />
-            </label>
-            <p className="muted repeat-summary">
-              {dates.length ? `سيتم إنشاء ${countLabel(dates.length)}، من ${fmtDate(dates[0])} إلى ${fmtDate(dates[dates.length - 1])}.` : 'اختر يوم الحصة وأيام التكرار.'}
-            </p>
+            {!form.time && <p className="muted repeat-summary">اختر وقت الحصة عشان يظهر عدد الحصص.</p>}
+            {form.time && dates.length > 0 && !tooMany && (
+              <p className="muted repeat-summary">
+                سيتم إنشاء {countLabel(dates.length)}، من {fmtDate(dates[0])} إلى {fmtDate(dates[dates.length - 1])}.
+              </p>
+            )}
+            {tooMany && (
+              <p className="warn-line repeat-warn">
+                الحد الأقصى {arDigits(REPEAT_LIMIT)} حصة في المرة، والاختيار ده هيعمل {countLabel(dates.length)}. قلّل عدد الأسابيع أو الأيام.
+              </p>
+            )}
+            {startNotChosen && dates.length > 0 && (
+              <p className="warn-line repeat-warn">
+                يوم الحصة {fmtDate(form.date)} مش من أيام التكرار، فأول حصة هتكون {fmtDate(dates[0])}.
+              </p>
+            )}
           </>
         )}
       </div>
       {error && <div className="error">{error}</div>}
-      <button className="btn primary" disabled={busy}>{busy ? 'جارٍ الحفظ...' : (repeatOn && dates.length > 1 ? `إضافة ${countLabel(dates.length)}` : 'إضافة الحصة')}</button>
+      <button className="btn primary" disabled={busy || tooMany}>
+        {busy ? 'جارٍ الحفظ...' : (repeatOn && form.time && dates.length > 1 && !tooMany ? `إضافة ${countLabel(dates.length)}` : 'إضافة الحصة')}
+      </button>
     </form>
   );
 }
