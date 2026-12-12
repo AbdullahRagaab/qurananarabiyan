@@ -2360,6 +2360,9 @@ body.qa-header-tabs .content .tabs { display: none; }
   min-height: 42px; padding: 6px 4px; font-size: 12.5px; white-space: nowrap;
 }
 .rc-actions > .primary { flex: 1.15; }
+.rc-actions > .copied { border-color: #16a34a; color: #16a34a; font-weight: 600; }
+[data-theme='dark'] .rc-actions > .copied { border-color: #4ade80; color: #4ade80; }
+.rc-text.selected { outline: 2px solid var(--green); outline-offset: 2px; }
 .repeat-toggle { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .repeat-toggle input { width: 20px; height: 20px; min-height: 0; }
 .repeat-weeks { max-width: 180px; }
