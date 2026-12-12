@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
+import { myTeacherId, studentTeacherId } from './useAttendance';
 import { DateFields, TimeFields } from './DateTimeFields';
 
 export default function SessionForm({ isAdmin, onCreated }) {
@@ -13,7 +14,10 @@ export default function SessionForm({ isAdmin, onCreated }) {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    api('/api/users?role=student').then((d) => setStudents(d.users)).catch(() => {});
+    const mine = myTeacherId();
+    api('/api/users?role=student')
+      .then((d) => setStudents((d.users || []).filter((u) => !mine || studentTeacherId(u) === mine)))
+      .catch(() => {});
     if (isAdmin) api('/api/users?role=teacher').then((d) => setTeachers(d.users)).catch(() => {});
   }, [isAdmin]);
 
