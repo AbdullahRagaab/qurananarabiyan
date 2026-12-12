@@ -115,7 +115,7 @@ router.post('/', requireRole('admin', 'teacher'), async (req, res) => {
       if (clash.length) {
         const clashDates = [...new Set(clash.map((c) => c.date))].sort();
         return res.status(409).json({
-          message: `المعلم عنده حصة تانية في نفس الوقت يوم: ${clashDates.join('، ')}`,
+          message: `لدى المعلم حصة أخرى في نفس الوقت يوم: ${clashDates.join('، ')}`,
           conflicts: clashDates,
         });
       }

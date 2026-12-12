@@ -108,7 +108,7 @@ export default function ParentReports() {
         sel.addRange(range);
       }
       setCopied({ id: row._id, state: 'manual' });
-      setError('المتصفح منع النسخ، اتحددلك نص الرسالة، اضغط عليه مطولًا واختار «نسخ».');
+      setError('منع المتصفح النسخ. تم تحديد نص الرسالة، اضغط عليه مطولًا ثم اختر «نسخ».');
     } else {
       setCopied({ id: row._id, state: 'done' });
       setMsg(`تم نسخ تقرير ${row.name}`);
@@ -124,7 +124,7 @@ export default function ParentReports() {
       await saveElementAsPdf(document.getElementById(`report-card-${row._id}`), pdfFileName(row.name, month));
       setMsg(`تم حفظ تقرير ${row.name} كملف PDF`);
     } catch (e) {
-      setError(e.message || 'تعذر حفظ الملف، جرّب تاني');
+      setError(e.message || 'تعذر حفظ الملف، حاول مرة أخرى');
     } finally {
       setPdfBusy('');
     }
@@ -197,12 +197,12 @@ export default function ParentReports() {
                     </>
                   ) : (
                     <>
-                      <span className="muted">مفيش رقم ولي أمر محفوظ</span>
+                      <span className="muted">لا يوجد رقم ولي أمر محفوظ</span>
                       <button
                         className="btn small"
                         onClick={() => { setEditing(r._id); setDraft(r.guardianPhone || ''); }}
                       >
-                        ضيف رقم
+                        إضافة رقم
                       </button>
                     </>
                   )}
