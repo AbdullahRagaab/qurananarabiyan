@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, fetchReceiptUrl } from '../api';
 import { useAuth } from '../store';
 import Tabs from '../components/Tabs';
+import { askAlert } from '../components/Confirm';
 import Memorization from '../components/Memorization';
 import SessionList from '../components/SessionList';
 import Report from '../components/Report';
@@ -244,7 +245,7 @@ function Subscription() {
                         const url = await fetchReceiptUrl(s._id);
                         window.open(url, '_blank');
                       } catch (e) {
-                        alert(e.message);
+                        askAlert(e.message);
                       }
                     }}
                   >الصورة</button>

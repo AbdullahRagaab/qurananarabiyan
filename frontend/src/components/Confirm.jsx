@@ -11,6 +11,12 @@ export function askConfirm(opts) {
   return new Promise((resolve) => ask(o, resolve));
 }
 
+// One button, no question: what the browser's alert() was used for.
+export function askAlert(message) {
+  if (!ask) { window.alert(message); return Promise.resolve(true); }
+  return new Promise((resolve) => ask({ message, notice: true }, resolve));
+}
+
 export default function ConfirmHost() {
   const [dialog, setDialog] = useState(null);
   const okRef = useRef(null);
@@ -48,11 +54,13 @@ export default function ConfirmHost() {
             className={`btn ${dialog.danger ? 'danger-solid' : 'primary'}`}
             onClick={() => close(true)}
           >
-            {dialog.confirmLabel || 'تأكيد'}
+            {dialog.confirmLabel || (dialog.notice ? 'حسناً' : 'تأكيد')}
           </button>
-          <button type="button" className="btn" onClick={() => close(false)}>
-            {dialog.cancelLabel || 'إلغاء'}
-          </button>
+          {!dialog.notice && (
+            <button type="button" className="btn" onClick={() => close(false)}>
+              {dialog.cancelLabel || 'إلغاء'}
+            </button>
+          )}
         </div>
       </div>
     </div>
