@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { currentMonth, fmtDate, fmtMonth, fmtTime, methodAr, progressTypeAr, sessionStatusAr, subStatusAr } from '../helpers';
 import { Spinner } from './Loading';
+import { saveElementAsPdf, pdfFileName } from '../pdf';
 
 // Monthly report. If fixedStudentId is null, shows a student picker (teacher/admin).
 export default function Report({ fixedStudentId }) {
@@ -11,6 +12,8 @@ export default function Report({ fixedStudentId }) {
   const [report, setReport] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const reportRef = useRef(null);
 
   useEffect(() => {
     if (!fixedStudentId) {
@@ -60,10 +63,27 @@ export default function Report({ fixedStudentId }) {
       </form>
 
       {report && (
-        <div className="card report">
+        <div className="card report" ref={reportRef}>
           <div className="report-head">
             <h3>تقرير {report.student.name} - شهر {fmtMonth(report.month)}</h3>
-            <button type="button" className="btn small no-print" onClick={() => window.print()}>طباعة / حفظ PDF</button>
+            <button
+              type="button"
+              className="btn small no-pdf"
+              disabled={pdfBusy}
+              onClick={async () => {
+                setPdfBusy(true);
+                setError('');
+                try {
+                  await saveElementAsPdf(reportRef.current, pdfFileName(report.student.name, report.month));
+                } catch (e) {
+                  setError(e.message || 'تعذر حفظ الملف، جرّب تاني');
+                } finally {
+                  setPdfBusy(false);
+                }
+              }}
+            >
+              {pdfBusy ? 'جارٍ الحفظ...' : 'حفظ PDF'}
+            </button>
           </div>
           {report.student.teacher && (
             <div className="avatar-row">

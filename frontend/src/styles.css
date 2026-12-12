@@ -2321,7 +2321,42 @@ body.qa-header-tabs .content .tabs { display: none; }
 }
 
 .attendance-empty { margin: 8px 0 2px; font-size: 13px; }
-.repeat-block { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 4px; }
+.repeat-block {
+  display: flex; flex-direction: column; gap: 10px; margin: 12px 0 4px;
+  padding: 12px; border: 1px solid var(--border); border-radius: 12px;
+  background: rgba(127, 127, 127, .05);
+}
+.repeat-block.on { border-color: var(--green); background: rgba(22, 101, 52, .07); }
+.repeat-toggle { flex-direction: row; align-items: center; gap: 8px; margin: 0; font-weight: 600; }
+.repeat-toggle input { width: 18px; height: 18px; min-height: 0; margin: 0; }
+.repeat-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.repeat-days { flex: 1 1 220px; min-width: 0; }
+.repeat-days .chips { justify-content: flex-start; margin: 6px 0 0; }
+.repeat-weeks { margin: 0; flex: 0 0 auto; }
+.repeat-weeks input { width: 92px; text-align: center; }
+.repeat-summary { margin: 0; font-size: 13px; }
+.repeat-warn { margin: 0; font-size: 13px; }
+
+/* One card per student in تقرير لولي الأمر: the message inside, actions at the card foot. */
+.report-card { padding: 0; display: block; margin: 0 0 12px; }
+.rc-body { padding: 16px 16px 0; }
+.rc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.rc-head h3 { margin: 0 0 4px; }
+.rc-stats { font-size: 13px; display: block; }
+.rc-phone {
+  margin-top: 12px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+}
+.rc-num { display: flex; align-items: center; gap: 8px; font-size: 13px; letter-spacing: .3px; }
+.rc-phone-edit { display: flex; align-items: center; gap: 6px; width: 100%; }
+.rc-phone-edit input { flex: 1; min-width: 0; }
+.rc-text {
+  margin-top: 12px; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+  background: var(--surface); white-space: pre-line; font-size: 13.5px; line-height: 1.85;
+}
+.rc-actions { display: flex; gap: 8px; padding: 12px 16px 14px; margin-top: 14px; border-top: 1px solid var(--border); }
+.rc-actions > * { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; }
+.rc-actions > .primary { flex: 1.2; }
 .repeat-toggle { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .repeat-toggle input { width: 20px; height: 20px; min-height: 0; }
 .repeat-weeks { max-width: 180px; }
