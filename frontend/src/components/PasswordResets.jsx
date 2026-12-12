@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { Skeleton } from './Loading';
+import { askConfirm } from './Confirm';
 import { fmtDateTime } from '../helpers';
 
 const roleAr = { student: 'طالب', teacher: 'معلم', admin: 'إدارة' };
@@ -52,7 +53,7 @@ export default function PasswordResets({ onChange }) {
   }
 
   async function dismiss(row) {
-    if (!window.confirm(`تجاهل طلب ${row.user.name}؟`)) return;
+    if (!(await askConfirm({ message: `تجاهل طلب ${row.user.name}؟`, danger: true }))) return;
     setBusy(row._id);
     try {
       await api(`/api/password-resets/${row._id}/dismiss`, { method: 'POST' });

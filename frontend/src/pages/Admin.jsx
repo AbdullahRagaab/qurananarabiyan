@@ -3,6 +3,7 @@ import { api } from '../api';
 import Tabs from '../components/Tabs';
 import { sameTab } from '../nav';
 import PasswordResets from '../components/PasswordResets';
+import ConfirmHost, { askConfirm } from '../components/Confirm';
 import SessionList from '../components/SessionList';
 import SessionForm from '../components/SessionForm';
 import SessionEdit from '../components/SessionEdit';
@@ -157,7 +158,7 @@ function Payments() {
   // Nothing is destroyed: the row and its receipt stay in the record as مؤرشف.
   async function onArchive(sub) {
     const who = sub.student?.name || sub.studentName || 'طالب محذوف';
-    if (!window.confirm(`أرشفة دفعة ${who} لشهر ${fmtMonth(sub.month)}؟ تفضل في السجل مع صورة الإيصال، وتختفي من القوائم النشطة.`)) return;
+    if (!(await askConfirm({ message: `أرشفة دفعة ${who} لشهر ${fmtMonth(sub.month)}؟ تفضل في السجل مع صورة الإيصال، وتختفي من القوائم النشطة.`, danger: true }))) return;
     setError('');
     setMsg('');
     try {
@@ -566,7 +567,7 @@ function Users({ onPending }) {
   }
 
   async function remove(u) {
-    if (!window.confirm(`هل تريد حذف ${u.name}؟`)) return;
+    if (!(await askConfirm({ message: `هل تريد حذف ${u.name}؟`, danger: true }))) return;
     try {
       await api(`/api/users/${u._id}`, { method: 'DELETE' });
       load();
@@ -638,7 +639,7 @@ function Users({ onPending }) {
   // The decision the «الطلبات» tab makes, offered on the card الرئيسية sends the admin to,
   // so a registration request can be accepted from the screen its row opens.
   async function decideApproval(u, approval) {
-    if (approval === 'rejected' && !window.confirm(`رفض طلب ${u.name}؟`)) return;
+    if (approval === 'rejected' && !(await askConfirm({ message: `رفض طلب ${u.name}؟`, danger: true }))) return;
     setError('');
     setMsg('');
     try {
@@ -654,7 +655,7 @@ function Users({ onPending }) {
   // A temporary password without a waiting request: the person called and cannot get in.
   // Shown once here, then only a hash is kept.
   async function issueTempPassword(u) {
-    if (!window.confirm(`إصدار كلمة مرور مؤقتة لـ ${u.name}؟ كل جلساته الحالية هتتوقف، وهيتطلب تغييرها أول دخول.`)) return;
+    if (!(await askConfirm({ message: `إصدار كلمة مرور مؤقتة لـ ${u.name}؟ كل جلساته الحالية هتتوقف، وهيتطلب تغييرها أول دخول.` }))) return;
     setError('');
     setMsg('');
     try {
@@ -1136,7 +1137,7 @@ function Sessions() {
   const rosterOf = (s) => (s.students && s.students.length ? s.students : students);
 
   async function remove(id) {
-    if (!window.confirm('هل تريد حذف الحصة؟')) return;
+    if (!(await askConfirm({ message: 'هل تريد حذف الحصة؟', danger: true }))) return;
     try {
       await api(`/api/sessions/${id}`, { method: 'DELETE' });
       load();
@@ -1189,7 +1190,7 @@ function Registrations({ onChange }) {
   useEffect(load, [load]);
 
   async function decide(u, approval) {
-    if (approval === 'rejected' && !window.confirm(`رفض طلب ${u.name}؟`)) return;
+    if (approval === 'rejected' && !(await askConfirm({ message: `رفض طلب ${u.name}؟`, danger: true }))) return;
     try {
       await api(`/api/users/${u._id}`, { method: 'PATCH', body: { approval } });
       load();
@@ -1806,7 +1807,8 @@ export default function Admin() {
     return () => window.removeEventListener('qa:tab-settled', settle);
   }, []);
   return (
-    <Tabs tabs={[
+    <>
+      <Tabs tabs={[
       { label: 'الرئيسية', content: <Dashboard /> },
       { label: pendingCount ? `الطلبات (${pendingCount})` : 'الطلبات', content: <Registrations onChange={setPendingCount} /> },
       { label: resetCount ? `كلمات السر (${resetCount})` : 'كلمات السر', content: <PasswordResets onChange={setResetCount} /> },
@@ -1818,6 +1820,8 @@ export default function Admin() {
       { label: 'التقارير', content: <><ParentReports /><Report fixedStudentId={null} /></> },
       { label: 'الإشعارات', content: <NotifyCard /> },
       { label: 'حسابي', content: <Account /> },
-    ]} />
+      ]} />
+      <ConfirmHost />
+    </>
   );
 }
