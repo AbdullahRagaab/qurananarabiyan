@@ -34,14 +34,14 @@ function reachLine(n) {
   if (delivered) {
     return {
       text: skipped
-        ? `وصل إلى ${arDigits(delivered)} جهاز، وفيه ${arDigits(skipped)} جهاز مسجّل والإشعارات غير مفعّلة عليه`
+        ? `وصل إلى ${arDigits(delivered)} جهاز، ويوجد ${arDigits(skipped)} جهاز مسجل والإشعارات غير مفعّلة عليه`
         : `وصل إلى ${arDigits(delivered)} جهاز`,
       tone: 'ok-line',
     };
   }
   if (failed) return { text: `لم يصل: فشل الإرسال إلى ${arDigits(failed)} جهاز`, tone: 'warn-line' };
-  if (skipped) return { text: 'لم يصل: الجهاز مسجّل لكن الإشعارات غير مفعّلة عليه', tone: 'warn-line' };
-  return { text: 'لم يصل: لا يوجد جهاز مسجّل له', tone: 'warn-line' };
+  if (skipped) return { text: 'لم يصل: الجهاز مسجل لكن الإشعارات غير مفعّلة عليه', tone: 'warn-line' };
+  return { text: 'لم يصل: لا يوجد جهاز مسجل له', tone: 'warn-line' };
 }
 
 // "Enable notifications on your phone" card. Notifications are mobile push only.
@@ -186,7 +186,7 @@ export default function NotifyCard() {
 
   async function clearLog() {
     const ok = await askConfirm({
-      message: 'هيتم مسح سجل الإشعارات كله. الإشعارات اللي وصلت الطلاب مش هتتأثر ومش هتتشال من عندهم.',
+      message: 'سيتم مسح سجل الإشعارات بالكامل. الإشعارات التي وصلت الطلاب لن تتأثر ولن تُحذف من أجهزتهم.',
       danger: true,
       confirmLabel: 'مسح الكل',
     });
@@ -275,7 +275,7 @@ export default function NotifyCard() {
           <div className="log-head">
             <p className="muted">آخر {arDigits(log.length)} إشعارًا أرسلها النظام، لمن، ومن وصل إليه.</p>
             <button className="btn small" onClick={clearLog} disabled={busy === 'clear'}>
-              {busy === 'clear' ? 'جارٍ المسح...' : 'مسح السجل كله'}
+              {busy === 'clear' ? 'جارٍ المسح...' : 'مسح السجل بالكامل'}
             </button>
           </div>
         )}
