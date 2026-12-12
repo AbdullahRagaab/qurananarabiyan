@@ -1,5 +1,9 @@
 # One command brings up the whole app locally: MongoDB, the API, and the built frontend.
 # Nothing here is used by the live deployment (Vercel serves frontend/, Render runs backend/).
+#
+# LOCAL TESTING ONLY. Both published ports are bound to 127.0.0.1, so nothing here is reachable
+# from the network, and the defaults below are development placeholders. To run this anywhere
+# reachable, change the port bindings and set your own ADMIN_PASSWORD and JWT_SECRET first.
 name: quran-academy
 
 services:
@@ -31,7 +35,9 @@ services:
       PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:8080}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
     ports:
-      - "5000:5000"
+      # The browser on this machine calls the API directly, so the port is published, but only
+      # on loopback: another machine on the same network cannot reach it.
+      - "127.0.0.1:5000:5000"
     depends_on:
       mongo:
         condition: service_healthy
@@ -43,7 +49,7 @@ services:
         VITE_API_URL: ${VITE_API_URL:-http://localhost:5000}
     restart: unless-stopped
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:80"
     depends_on:
       backend:
         condition: service_healthy
