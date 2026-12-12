@@ -2647,3 +2647,14 @@ body.qa-header-tabs .content .tabs { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .toast { animation: none; }
 }
+
+/* The PDF is always light, whatever theme the app is in: the export copy is marked with
+   .pdf-export so the dark rules above cannot reach it. */
+.pdf-export, .pdf-export * { color: #1f2937 !important; }
+.pdf-export h3, .pdf-export h4 { color: #14532d !important; }
+.pdf-export .muted, .pdf-export .rc-stats { color: #5f6772 !important; }
+.pdf-export .card, .pdf-export .rc-text { background: #ffffff !important; border-color: #e5e7eb !important; }
+.pdf-export .rc-phone { border-color: #e5e7eb !important; }
+.pdf-export .badge { background: #eef2f0 !important; color: #14532d !important; border: 1px solid #cfe3d6 !important; }
+.pdf-export table th, .pdf-export table td { color: #1f2937 !important; border-color: #e5e7eb !important; }
+.pdf-export .report-head h3 { color: #14532d !important; }
