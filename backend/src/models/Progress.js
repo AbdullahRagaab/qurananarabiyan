@@ -13,6 +13,9 @@ const progressSchema = new mongoose.Schema(
     fromAyah: { type: Number, default: null },
     toAyah: { type: Number, default: null },
     grade: { type: Number, min: 1, max: 10, default: null },
+    // Attendance only: a class mark is present or absent. Rows written before absence was
+    // recorded carry no status, and they all meant present.
+    status: { type: String, enum: ['present', 'absent'], default: 'present' },
     notes: { type: String, default: '' },
   },
   { timestamps: true }

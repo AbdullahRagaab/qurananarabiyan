@@ -82,6 +82,7 @@ export default function ParentReports() {
               <strong>{r.name}</strong>
               <span className="muted">
                 حضر {r.stats.attended} من {r.stats.sessionsTotal} حصة
+                {r.stats.absences ? ` - غاب عن ${r.stats.absences}` : ''}
                 {r.stats.averageGrade != null ? ` - تقييم ${r.stats.averageGrade}/10` : ''}
                 {r.subscription
                   ? ` - ${r.subscription.status === 'confirmed' ? 'مدفوع' : r.subscription.status === 'pending' ? 'تحت المراجعة' : 'غير مدفوع'}`

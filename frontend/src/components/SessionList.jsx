@@ -7,7 +7,9 @@ export default function SessionList({ sessions, actions, attendance }) {
     <div className="list">
       {sessions.map((s) => {
         const roster = attendance ? attendance.rosterOf(s) : [];
-        const present = attendance ? roster.filter((st) => attendance.marks[`${st._id}|${s.date}`]).length : 0;
+        const present = attendance
+          ? roster.filter((st) => (attendance.marks[`${st._id}|${s._id}`] || {}).status === 'present').length
+          : 0;
         return (
         <div className="card row-card" key={s._id}>
           <div className="row-main">

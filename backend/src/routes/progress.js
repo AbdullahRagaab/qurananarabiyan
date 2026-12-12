@@ -29,17 +29,29 @@ router.post('/', requireRole('teacher', 'admin'), async (req, res) => {
     if (surahNum != null && (!Number.isInteger(surahNum) || surahNum < 1 || surahNum > 114)) {
       return res.status(400).json({ message: 'رقم السورة غير صحيح' });
     }
-    // Attendance is a yes/no for the day: a second click updates the same mark instead of
-    // stacking duplicates, so the roster stays a clean list.
+    // Attendance belongs to the class, not to the day: two classes on one date keep two
+    // marks, and an absence is a real record instead of a deleted one.
     if (type === 'attendance') {
-      const existing = await Progress.findOne({ student: studentId, date, type: 'attendance' });
+      const status = req.body.status === 'absent' ? 'absent' : 'present';
+      const session = sessionId || null;
+      let existing = await Progress.findOne({ student: studentId, date, type: 'attendance', session });
+      if (!existing && session) {
+        // A mark written before a class kept its own attendance carries no class: adopt it
+        // into this class rather than leave two marks for one day.
+        existing = await Progress.findOne({ student: studentId, date, type: 'attendance', session: null });
+        if (existing) existing.session = session;
+      }
       if (existing) {
         existing.teacher = req.user._id;
-        if (sessionId) existing.session = sessionId;
+        existing.status = status;
         if (notes) existing.notes = notes;
         await existing.save();
         return res.json({ progress: existing, existing: true });
       }
+      const entry = await Progress.create({
+        student: studentId, teacher: req.user._id, session, date, type: 'attendance', status, notes: notes || '',
+      });
+      return res.status(201).json({ progress: entry });
     }
     const entry = await Progress.create({
       student: studentId, teacher: req.user._id, session: sessionId || null,
@@ -92,21 +104,34 @@ router.get('/summary', async (req, res) => {
   });
 });
 
-// The attendance marks for a set of class dates and students, so the sessions screen can
-// draw its roster without one request per class.
+// The attendance marks for the classes on screen, so the roster draws itself without one
+// request per class. Marks are read per class: same-day classes never share one.
 router.get('/attendance', async (req, res) => {
   if (req.user.role === 'student') return res.status(403).json({ message: 'ليس لديك صلاحية' });
+  const sessionIds = String(req.query.sessionIds || '').split(',').map((x) => x.trim()).filter(Boolean);
   const dates = String(req.query.dates || '').split(',').map((d) => d.trim()).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
   const ids = String(req.query.studentIds || '').split(',').map((x) => x.trim()).filter(Boolean);
-  if (!dates.length || !ids.length) return res.json({ marks: [] });
-  const students = await User.find({ _id: { $in: ids }, role: 'student' }).select('_id');
+  const filter = { type: 'attendance' };
+  if (sessionIds.length) filter.session = { $in: sessionIds };
+  else if (dates.length) filter.date = { $in: dates };
+  else return res.json({ marks: [] });
+  if (ids.length) filter.student = { $in: ids };
+  const rows = await Progress.find(filter).select('student date session status notes');
   const allowed = [];
-  for (const st of students) if (await teacherOwnsStudent(st._id, req.user)) allowed.push(st._id);
-  if (!allowed.length) return res.json({ marks: [] });
-  const marks = await Progress.find({ type: 'attendance', date: { $in: dates }, student: { $in: allowed } })
-    .select('student date session notes');
+  for (const m of rows) {
+    const key = String(m.student);
+    if (allowed.includes(key)) continue;
+    if (await teacherOwnsStudent(key, req.user)) allowed.push(key);
+  }
   res.json({
-    marks: marks.map((m) => ({ student: String(m.student), date: m.date, session: m.session ? String(m.session) : '' })),
+    marks: rows
+      .filter((m) => allowed.includes(String(m.student)))
+      .map((m) => ({
+        student: String(m.student),
+        date: m.date,
+        session: m.session ? String(m.session) : '',
+        status: m.status === 'absent' ? 'absent' : 'present',
+      })),
   });
 });
 

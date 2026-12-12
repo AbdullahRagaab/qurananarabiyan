@@ -35,7 +35,10 @@ router.get('/monthly', async (req, res) => {
   ]);
 
   const done = sessions.filter((s) => s.status === 'done');
-  const attendance = progress.filter((p) => p.type === 'attendance').length;
+  // A mark belongs to one class: an absence is its own record, so only real attendances
+  // are counted as attendance.
+  const absences = progress.filter((p) => p.type === 'attendance' && p.status === 'absent').length;
+  const attendance = progress.filter((p) => p.type === 'attendance' && p.status !== 'absent').length;
   const grades = progress.filter((p) => p.grade != null).map((p) => p.grade);
   const avgGrade = grades.length ? Math.round((grades.reduce((a, b) => a + b, 0) / grades.length) * 10) / 10 : null;
 
@@ -46,6 +49,7 @@ router.get('/monthly', async (req, res) => {
       sessionsTotal: sessions.length,
       sessionsDone: done.length,
       attendanceMarks: attendance,
+      absences,
       averageGrade: avgGrade,
       subscription: subscription ? { status: subscription.status, amount: subscription.amount, method: subscription.method } : null,
       sessions,
@@ -72,8 +76,10 @@ function waDigits(raw) {
 
 function parentMessage({ studentName, month, stats, sub, teacherName }) {
   const lines = [`السلام عليكم ورحمة الله،`, `تقرير ${studentName} عن شهر ${monthAr(month)} في أكاديمية القرآن:`, ''];
-  if (stats.sessionsTotal) lines.push(`• الحصص: حضر ${stats.attended} من ${stats.sessionsTotal} حصة`);
-  else lines.push('• الحصص: مفيش حصص متسجّلة الشهر ده');
+  if (stats.sessionsTotal) {
+    const abs = stats.absences ? `، وغاب عن ${stats.absences}` : '';
+    lines.push(`• الحصص: حضر ${stats.attended} من ${stats.sessionsTotal} حصة${abs}`);
+  } else lines.push('• الحصص: مفيش حصص متسجّلة الشهر ده');
   if (stats.surahs.length) lines.push(`• الحفظ الجديد: ${stats.surahs.map((x) => `سورة ${x}`).join('، ')}`);
   else if (stats.hifzClasses) lines.push(`• الحفظ الجديد: ${stats.hifzClasses} حصة حفظ`);
   lines.push(`• المراجعة: ${stats.revisions} مرة`);
@@ -108,21 +114,28 @@ router.get('/parent-overview', requireRole('admin'), async (req, res) => {
       Session.find({ date: { $regex: `^${month}` }, $or: [{ students: { $in: ids } }, { students: { $size: 0 } }] })
         .select('students status').lean(),
       Progress.find({ student: { $in: ids }, date: { $regex: `^${month}` } })
-        .select('student type surah grade notes').lean(),
+        .select('student type surah grade notes session status').lean(),
       Subscription.find({ student: { $in: ids }, month }).select('student status amount').lean(),
     ]);
 
     const rows = students.map((s) => {
       const sid = String(s._id);
-      const mine = sessions.filter((x) => x.students.some((id) => String(id) === sid));
+      const mine = sessions.filter((x) => x.students.length === 0 || x.students.some((id) => String(id) === sid));
+      const mineIds = new Set(mine.map((x) => String(x._id)));
       const pr = progress.filter((p) => String(p.student) === sid);
       const hifz = pr.filter((p) => p.type === 'hifz');
       const surahs = [...new Set(hifz.map((p) => p.surah).filter(Boolean))];
       const grades = pr.filter((p) => p.grade != null).map((p) => p.grade);
+      // One mark is one class: a student can be present in one class and absent in another on
+      // the same day, so both are counted per class, not per day.
+      const att = pr.filter((p) => p.type === 'attendance' && p.session && mineIds.has(String(p.session)));
+      const attended = new Set(att.filter((p) => p.status !== 'absent').map((p) => String(p.session))).size;
+      const absences = new Set(att.filter((p) => p.status === 'absent').map((p) => String(p.session))).size;
       const stats = {
         sessionsTotal: mine.length,
         sessionsDone: mine.filter((x) => x.status === 'done').length,
-        attended: pr.filter((p) => p.type === 'attendance').length,
+        attended,
+        absences,
         hifzClasses: hifz.length,
         surahs,
         revisions: pr.filter((p) => p.type === 'revision').length,
