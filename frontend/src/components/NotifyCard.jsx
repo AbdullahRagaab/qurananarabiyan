@@ -8,6 +8,9 @@ import { arDigits, fmtDateTime } from '../helpers';
 export default function NotifyCard() {
   const [state, setState] = useState({ devices: 0, pushConfigured: false });
   const [subscribed, setSubscribed] = useState(false);
+  // Nothing about this device's state is known until both calls come back, so the row shows a
+  // neutral waiting state. Rendering the green «تفعيل» button first made it flash on every open.
+  const [ready, setReady] = useState(false);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
@@ -28,7 +31,7 @@ export default function NotifyCard() {
 
   useEffect(() => {
     registerServiceWorker();
-    api('/api/notifications/me')
+    const meReq = api('/api/notifications/me')
       .then(async (d) => {
         let cur = d;
         // The push keys changed on the server, or this phone's registration was dropped:
@@ -45,7 +48,8 @@ export default function NotifyCard() {
         if (cur.devices > 0) setSubscribed(true);
       })
       .catch(() => {});
-    getSubscription().then((s) => setSubscribed(!!s)).catch(() => {});
+    const subReq = getSubscription().then((s) => setSubscribed(!!s)).catch(() => {});
+    Promise.allSettled([meReq, subReq]).then(() => setReady(true));
     loadLog();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -137,11 +141,15 @@ export default function NotifyCard() {
         <div className="notify-row">
           <div>
             <b>إشعارات الهاتف</b>
-            <span className="muted">{subscribed ? 'مفعّلة على هذا الجهاز' : state.devices ? `مفعّلة على ${state.devices} جهاز` : 'متوقفة'}</span>
+            <span className="muted">{!ready ? 'جارٍ التحقق...' : subscribed ? 'مفعّلة على هذا الجهاز' : state.devices ? `مفعّلة على ${state.devices} جهاز` : 'متوقفة'}</span>
           </div>
-          <button className={`btn small ${subscribed ? '' : 'primary'}`} onClick={togglePush} disabled={!pushSupported() || busy === 'push'}>
-            {busy === 'push' ? 'لحظة من فضلك...' : subscribed ? 'إيقاف على هذا الجهاز' : 'تفعيل الإشعارات'}
-          </button>
+          {!ready ? (
+            <button className="btn small" disabled>لحظة من فضلك...</button>
+          ) : (
+            <button className={`btn small ${subscribed ? '' : 'primary'}`} onClick={togglePush} disabled={!pushSupported() || busy === 'push'}>
+              {busy === 'push' ? 'لحظة من فضلك...' : subscribed ? 'إيقاف على هذا الجهاز' : 'تفعيل الإشعارات'}
+            </button>
+          )}
         </div>
       </div>
 
