@@ -2531,3 +2531,40 @@ body.qa-header-tabs .content .tabs { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .confirm-modal { animation: none; }
 }
+
+/* A short line after an action lands: dark surface, green accent for success, red for an
+   error. Stacked, tapped to close, and on a phone it sits above the bottom bar. */
+.toast-stack {
+  position: fixed; inset-inline: 0; bottom: 18px; z-index: var(--z-toast);
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 0 14px; pointer-events: none;
+}
+.toast {
+  pointer-events: auto; display: inline-flex; align-items: center; gap: 10px;
+  max-width: min(440px, 100%); padding: 11px 16px; border: 0; border-radius: 14px;
+  background: #0f2318; color: #f2fbf5; font: inherit; font-size: 13.5px; font-weight: 600;
+  text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 14px 34px rgba(6, 22, 14, .32);
+  border-inline-start: 3px solid var(--green-light);
+  animation: toast-in .2s ease;
+}
+.toast-error { border-inline-start-color: #f87171; }
+.toast-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--green-light); }
+.toast-error .toast-dot { background: #f87171; }
+.toast-text { min-width: 0; }
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(14px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 767px) {
+  body.qa-has-bottom-nav .toast-stack {
+    bottom: calc(var(--nav-h, 64px) + var(--more-h, 0px) + env(safe-area-inset-bottom, 0px) + 12px);
+  }
+  .toast { width: 100%; justify-content: flex-start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast { animation: none; }
+}

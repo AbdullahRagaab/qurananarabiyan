@@ -4,6 +4,7 @@ import Tabs from '../components/Tabs';
 import { sameTab } from '../nav';
 import PasswordResets from '../components/PasswordResets';
 import { askConfirm } from '../components/Confirm';
+import { toast } from '../components/Toast';
 import SessionList from '../components/SessionList';
 import SessionForm from '../components/SessionForm';
 import SessionEdit from '../components/SessionEdit';
@@ -38,9 +39,11 @@ function PlanPrices({ prices, onSaved }) {
     try {
       const d = await api('/api/settings/plans', { method: 'PUT', body: { planPrices } });
       setMsg('تم حفظ الأسعار.');
+      toast('تم حفظ الأسعار.');
       onSaved && onSaved(d.planPrices);
     } catch (e) {
       setError(e.message);
+      toast(e.message, { type: 'error' });
     }
   }
 
@@ -164,9 +167,11 @@ function Payments() {
     try {
       await api(`/api/subscriptions/${sub._id}`, { method: 'DELETE' });
       setMsg('تم أرشفة الدفعة.');
+      toast('تم أرشفة الدفعة.');
       load();
     } catch (e) {
       setError(e.message);
+      toast(e.message, { type: 'error' });
     }
   }
 
@@ -176,10 +181,12 @@ function Payments() {
     try {
       await api(`/api/subscriptions/${sub._id}`, { method: 'PATCH', body: { status, adminNote } });
       setMsg(status === 'confirmed' ? 'تم تأكيد الاشتراك، والطالب وصله إشعار.' : 'تم رفض الاشتراك، والطالب وصله إشعار.');
+      toast(status === 'confirmed' ? 'تم تأكيد الاشتراك.' : 'تم رفض الاشتراك.');
       setReview(null);
       load();
     } catch (e) {
       setError(e.message);
+      toast(e.message, { type: 'error' });
     }
   }
 
@@ -550,19 +557,23 @@ function Users({ onPending }) {
     try {
       await api('/api/users', { method: 'POST', body: { ...form, teacherId: form.teacherId || undefined } });
       setMsg('تم إنشاء الحساب');
+      toast('تم إنشاء الحساب.');
       setForm({ name: '', email: '', password: '', phone: '', role: 'teacher', teacherId: '' });
       load();
     } catch (err) {
       setError(err.message);
+      toast(err.message, { type: 'error' });
     }
   }
 
   async function toggleActive(u) {
     try {
       await api(`/api/users/${u._id}`, { method: 'PATCH', body: { active: !u.active } });
+      toast(u.active ? 'تم إيقاف الحساب.' : 'تم تفعيل الحساب.');
       load();
     } catch (e) {
       setError(e.message);
+      toast(e.message, { type: 'error' });
     }
   }
 
@@ -570,18 +581,22 @@ function Users({ onPending }) {
     if (!(await askConfirm({ message: `هل تريد حذف ${u.name}؟`, danger: true }))) return;
     try {
       await api(`/api/users/${u._id}`, { method: 'DELETE' });
+      toast('تم حذف المستخدم.');
       load();
     } catch (e) {
       setError(e.message);
+      toast(e.message, { type: 'error' });
     }
   }
 
   async function assignTeacher(u, teacherId) {
     try {
       await api(`/api/users/${u._id}`, { method: 'PATCH', body: { teacherId } });
+      toast('تم تحديث المعلم.');
       load();
     } catch (e) {
       setError(e.message);
+      toast(e.message, { type: 'error' });
     }
   }
 
@@ -591,10 +606,12 @@ function Users({ onPending }) {
     try {
       await api(`/api/users/${u._id}`, { method: 'PATCH', body: { name: nameDraft.trim(), phone: phoneDraft.trim() } });
       setMsg('تم تحديث الاسم والهاتف.');
+      toast('تم تحديث البيانات.');
       setIdEdit(null);
       load();
     } catch (e) {
       setError(e.message);
+      toast(e.message, { type: 'error' });
     }
   }
 
@@ -603,10 +620,12 @@ function Users({ onPending }) {
     setPBusy(true);
     try {
       await api(`/api/users/${u._id}`, { method: 'PATCH', body: { bio: bioDraft.trim() } });
+      toast('تم تحديث النبذة.');
       setProfileEdit(null);
       load();
     } catch (e) {
       setError(e.message);
+      toast(e.message, { type: 'error' });
     } finally {
       setPBusy(false);
     }
@@ -617,10 +636,12 @@ function Users({ onPending }) {
     setPBusy(true);
     try {
       await api(`/api/users/${u._id}`, { method: 'PATCH', body: { photo: dataUrl } });
+      toast('تم تحديث الصورة.');
       setCropUser(null);
       load();
     } catch (e) {
       setError(e.message);
+      toast(e.message, { type: 'error' });
     } finally {
       setPBusy(false);
     }
@@ -630,9 +651,11 @@ function Users({ onPending }) {
     setError('');
     try {
       await api(`/api/users/${u._id}`, { method: 'PATCH', body: { photo: '' } });
+      toast('تم حذف الصورة.');
       load();
     } catch (e) {
       setError(e.message);
+      toast(e.message, { type: 'error' });
     }
   }
 
@@ -645,10 +668,12 @@ function Users({ onPending }) {
     try {
       await api(`/api/users/${u._id}`, { method: 'PATCH', body: { approval } });
       setMsg(approval === 'approved' ? 'تم قبول الطلب.' : 'تم رفض الطلب.');
+      toast(approval === 'approved' ? 'تم قبول الطلب.' : 'تم رفض الطلب.');
       load();
       onPending?.();
     } catch (e) {
       setError(e.message);
+      toast(e.message, { type: 'error' });
     }
   }
 
@@ -661,9 +686,11 @@ function Users({ onPending }) {
     try {
       const d = await api(`/api/users/${u._id}/temp-password`, { method: 'POST' });
       setTempPass({ name: d.name || u.name, tempPassword: d.tempPassword, phone: d.phone || '' });
+      toast('تم إصدار كلمة المرور.');
       load();
     } catch (e) {
       setError(e.message);
+      toast(e.message, { type: 'error' });
     }
   }
 
@@ -1140,9 +1167,11 @@ function Sessions() {
     if (!(await askConfirm({ message: 'هل تريد حذف الحصة؟', danger: true }))) return;
     try {
       await api(`/api/sessions/${id}`, { method: 'DELETE' });
+      toast('تم حذف الحصة.');
       load();
     } catch (e) {
       setError(e.message);
+      toast(e.message, { type: 'error' });
     }
   }
 
@@ -1193,9 +1222,11 @@ function Registrations({ onChange }) {
     if (approval === 'rejected' && !(await askConfirm({ message: `رفض طلب ${u.name}؟`, danger: true }))) return;
     try {
       await api(`/api/users/${u._id}`, { method: 'PATCH', body: { approval } });
+      toast(approval === 'approved' ? 'تم قبول الطلب.' : 'تم رفض الطلب.');
       load();
     } catch (e) {
       setError(e.message);
+      toast(e.message, { type: 'error' });
     }
   }
 
