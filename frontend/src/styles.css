@@ -2474,11 +2474,11 @@ body.qa-header-tabs .content .tabs { display: none; }
 }
 .user-card-actions .btn:active,
 .user-card-actions .btn.is-pressed {
-  transform: scale(.95);
-  background: var(--soft-green);
-  border-color: var(--soft-green-text);
-  color: var(--soft-green-text);
-  box-shadow: inset 0 2px 6px rgba(20, 83, 45, .18);
+  transform: scale(.94);
+  background: rgba(22, 163, 74, .18);
+  border-color: var(--green);
+  color: var(--heading);
+  box-shadow: inset 0 2px 6px rgba(20, 83, 45, .22);
 }
 .user-card-actions .btn.primary:active,
 .user-card-actions .btn.primary.is-pressed {
