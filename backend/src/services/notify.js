@@ -9,7 +9,7 @@ export function siteUrl(path = '/') {
 
 // Sends a push notification to every device the user registered. Never throws.
 // Email is not used: the academy notifies by mobile push only.
-export async function notifyUser(user, { title, body, url, tag }) {
+export async function notifyUser(user, { title, body, url, tag, audience, audienceTotal }) {
   const result = { push: 0, pushFailed: 0, pushSkipped: 0 };
   if (!user) return result;
   const link = url ? siteUrl(url) : siteUrl('/');
@@ -45,6 +45,8 @@ export async function notifyUser(user, { title, body, url, tag }) {
       delivered: result.push,
       failed: result.pushFailed,
       skipped: result.pushSkipped,
+      audience: audience || '',
+      audienceTotal: Number(audienceTotal) || 0,
     });
   } catch (e) {
     console.error('[notify] log failed:', e.message);
