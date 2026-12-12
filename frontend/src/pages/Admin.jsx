@@ -1157,7 +1157,7 @@ function Sessions() {
           <button className="btn small danger" onClick={() => remove(s._id)}>مسح</button>
         </>
       )} />
-      {edit && <SessionEdit session={edit} onClose={() => setEdit(null)} onSaved={load} />}
+      {edit && <SessionEdit session={edit} isAdmin onClose={() => setEdit(null)} onSaved={load} />}
     </div>
   );
 }
