@@ -28,20 +28,9 @@ export default function SessionList({ sessions, actions, attendance, onEnter }) 
             {attendance && roster.length > 0 && (
               <span className="badge attendance-badge">حضر {arDigits(present)} من {arDigits(roster.length)}</span>
             )}
-            {s.status === 'scheduled' && (s.meetingLink ? (
-              <a
-                className="btn small primary"
-                href={s.meetingLink}
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => onEnter && onEnter(s)}
-              >
-                دخول الحصة
-              </a>
-            ) : (
+            {s.status === 'scheduled' && !s.meetingLink && (
               <span className="muted">رابط الحصة لم يُحدَّد بعد</span>
-            ))}
-            {actions && actions(s)}
+            )}
           </div>
           {attendance && (
             <AttendanceRoster
@@ -52,6 +41,20 @@ export default function SessionList({ sessions, actions, attendance, onEnter }) 
               busyKey={attendance.busyKey}
             />
           )}
+          <div className="session-actions">
+            {s.status === 'scheduled' && s.meetingLink && (
+              <a
+                className="btn small primary"
+                href={s.meetingLink}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => onEnter && onEnter(s)}
+              >
+                دخول الحصة
+              </a>
+            )}
+            {actions && actions(s)}
+          </div>
         </div>
         );
       })}
