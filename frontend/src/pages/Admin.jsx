@@ -96,6 +96,35 @@ function reminderLine(u) {
 function Payments() {
   const [filter, setFilter] = useState('pending');
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // Which card action is talking to the API right now, as `${userId}:${key}`.
+  const [busyAct, setBusyAct] = useState('');
+
+  // The tap has to look like it landed, including a quick one on a phone, so a press mark
+  // stays up for a moment even when the action itself is instant.
+  useEffect(() => {
+    let timer = null;
+    const onDown = (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest('.user-card-actions .btn') : null;
+      if (!btn) return;
+      clearTimeout(timer);
+      btn.classList.add('is-pressed');
+      timer = setTimeout(() => btn.classList.remove('is-pressed'), 450);
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('pointerdown', onDown, true);
+    };
+  }, []);
+
+  async function actBusy(u, key, fn) {
+    setBusyAct(`${u._id}:${key}`);
+    try {
+      await fn();
+    } finally {
+      setBusyAct('');
+    }
+  }
   const [month, setMonth] = useState(currentMonth());
   const [allMonths, setAllMonths] = useState(false);
   const [q, setQ] = useState('');
@@ -910,8 +939,8 @@ function Users({ onPending }) {
                     <div className="btn-row user-card-actions">
                       {u.approval === 'pending' && (
                         <>
-                          <button className="btn small primary" onClick={() => decideApproval(u, 'approved')}>موافقة</button>
-                          <button className="btn small danger" onClick={() => decideApproval(u, 'rejected')}>رفض</button>
+                          <button className={`btn small primary ${busyAct === `${u._id}:approve` ? 'is-busy' : ''}`} onClick={() => actBusy(u, 'approve', () => decideApproval(u, 'approved'))}>موافقة</button>
+                          <button className={`btn small danger ${busyAct === `${u._id}:reject` ? 'is-busy' : ''}`} onClick={() => actBusy(u, 'reject', () => decideApproval(u, 'rejected'))}>رفض</button>
                         </>
                       )}
                       {u.role === 'teacher' && (
@@ -937,12 +966,12 @@ function Users({ onPending }) {
                       >
                         الاسم والهاتف
                       </button>
-                      <button className="btn small" onClick={() => issueTempPassword(u)}>كلمة مرور مؤقتة</button>
+                      <button className={`btn small ${busyAct === `${u._id}:temp` ? 'is-busy' : ''}`} onClick={() => actBusy(u, 'temp', () => issueTempPassword(u))}>كلمة مرور مؤقتة</button>
                       {u.role === 'student' && (
-                        <button className="btn small" onClick={() => openHistory(u)}>سجل الحضور</button>
+                        <button className={`btn small ${busyAct === `${u._id}:history` ? 'is-busy' : ''}`} onClick={() => actBusy(u, 'history', () => openHistory(u))}>سجل الحضور</button>
                       )}
-                      <button className="btn small" onClick={() => toggleActive(u)}>{u.active ? 'إيقاف' : 'تفعيل'}</button>
-                      <button className="btn small danger" onClick={() => remove(u)}>حذف</button>
+                      <button className={`btn small ${busyAct === `${u._id}:active` ? 'is-busy' : ''}`} onClick={() => actBusy(u, 'active', () => toggleActive(u))}>{u.active ? 'إيقاف' : 'تفعيل'}</button>
+                      <button className={`btn small danger ${busyAct === `${u._id}:del` ? 'is-busy' : ''}`} onClick={() => actBusy(u, 'del', () => remove(u))}>حذف</button>
                     </div>
                   )}
                 </div>
