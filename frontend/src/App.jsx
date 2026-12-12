@@ -26,6 +26,7 @@ import Reciters from './pages/Reciters';
 import CalendarPage from './pages/CalendarPage';
 import Adhkar from './pages/Adhkar';
 import MustChangePassword from './components/MustChangePassword';
+import ConfirmHost from './components/Confirm';
 
 // المعلمون has no guest version: a guest who lands on the URL goes to the guest landing page.
 function SignedIn({ children }) {
@@ -283,6 +284,8 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </ErrorBoundary>
+      {/* One dialog for the whole app: a crash inside a screen must not take it down. */}
+      <ConfirmHost />
     </>
   );
 }

@@ -3,7 +3,7 @@ import { api } from '../api';
 import Tabs from '../components/Tabs';
 import { sameTab } from '../nav';
 import PasswordResets from '../components/PasswordResets';
-import ConfirmHost, { askConfirm } from '../components/Confirm';
+import { askConfirm } from '../components/Confirm';
 import SessionList from '../components/SessionList';
 import SessionForm from '../components/SessionForm';
 import SessionEdit from '../components/SessionEdit';
@@ -1807,8 +1807,7 @@ export default function Admin() {
     return () => window.removeEventListener('qa:tab-settled', settle);
   }, []);
   return (
-    <>
-      <Tabs tabs={[
+    <Tabs tabs={[
       { label: 'الرئيسية', content: <Dashboard /> },
       { label: pendingCount ? `الطلبات (${pendingCount})` : 'الطلبات', content: <Registrations onChange={setPendingCount} /> },
       { label: resetCount ? `كلمات السر (${resetCount})` : 'كلمات السر', content: <PasswordResets onChange={setResetCount} /> },
@@ -1820,8 +1819,6 @@ export default function Admin() {
       { label: 'التقارير', content: <><ParentReports /><Report fixedStudentId={null} /></> },
       { label: 'الإشعارات', content: <NotifyCard /> },
       { label: 'حسابي', content: <Account /> },
-      ]} />
-      <ConfirmHost />
-    </>
+    ]} />
   );
 }
