@@ -90,7 +90,7 @@ export default function NotifyCard() {
       .catch(() => {});
     const subReq = getSubscription().then((s) => setSubscribed(!!s)).catch(() => {});
     Promise.allSettled([meReq, subReq]).then(() => setReady(true));
-    loadLog();
+    if (isAdmin) loadLog();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -265,6 +265,9 @@ export default function NotifyCard() {
         </form>
       )}
 
+      {/* The history belongs to the admin: the API refuses it for anyone else, so a student
+          or a teacher must not see a section that can never fill. */}
+      {isAdmin && (
       <div className="notify-log">
         <h4>سجل الإشعارات المرسلة</h4>
         {!logLoaded && <p className="muted">جارٍ التحميل...</p>}
@@ -299,6 +302,7 @@ export default function NotifyCard() {
             })}
         </div>
       </div>
+      )}
     </div>
   );
 }
