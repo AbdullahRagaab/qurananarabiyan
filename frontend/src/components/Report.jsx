@@ -75,7 +75,7 @@ export default function Report({ fixedStudentId }) {
                 try {
                   await saveElementAsPdf(reportRef.current, pdfFileName(report.student.name, report.month));
                 } catch (e) {
-                  setError(e.message || 'تعذر حفظ الملف، حاول مرة أخرى');
+                  setError(e.message || 'تعذر حفظ الملف، جرّب تاني');
                 } finally {
                   setPdfBusy(false);
                 }

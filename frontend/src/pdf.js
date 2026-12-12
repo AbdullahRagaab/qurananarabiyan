@@ -21,7 +21,7 @@ function cleanup(node) {
 }
 
 export async function saveElementAsPdf(el, filename) {
-  if (!el) throw new Error('لا يوجد تقرير للحفظ');
+  if (!el) throw new Error('مفيش تقرير يتحفظ');
   const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas'), import('jspdf')]);
 
   // The PDF is always light, even when the app is in dark mode, so it reads on paper.
