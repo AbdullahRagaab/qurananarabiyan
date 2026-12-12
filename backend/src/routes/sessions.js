@@ -89,6 +89,39 @@ router.post('/', requireRole('admin', 'teacher'), async (req, res) => {
       return res.status(400).json({ message: 'رابط الحصة يجب أن يبدأ بـ https://' });
     }
     const teacherId = req.user.role === 'teacher' ? req.user._id : (req.body.teacherId || req.user._id);
+    // A repeating class: the same class on the chosen weekdays for a number of weeks, saved as
+    // separate classes so each one keeps its own roster, its own attendance and its own link.
+    const repeat = req.body.repeat;
+    if (repeat && Array.isArray(repeat.weekdays) && repeat.weekdays.length) {
+      const days = [...new Set(repeat.weekdays.map(Number))].filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
+      const weeks = Math.min(Math.max(Number(repeat.weeks) || 1, 1), 26);
+      if (!days.length) return res.status(400).json({ message: 'اختر أيام التكرار' });
+      const base = Date.parse(`${date}T00:00:00Z`);
+      const startDow = new Date(base).getUTCDay();
+      const dates = new Set();
+      for (let w = 0; w < weeks; w += 1) {
+        for (const d of days) {
+          const offset = ((d - startDow) + 7) % 7 + 7 * w;
+          dates.add(new Date(base + offset * 86400000).toISOString().slice(0, 10));
+        }
+      }
+      const all = [...dates].sort();
+      if (all.length > 60) return res.status(400).json({ message: 'عدد الحصص أكبر من الحد (٦٠)' });
+      const made = [];
+      const skipped = [];
+      for (const d of all) {
+        const dup = await Session.findOne({ title: title.trim(), teacher: teacherId, date: d, time });
+        if (dup) { skipped.push(d); continue; }
+        made.push(await Session.create({
+          title: title.trim(), teacher: teacherId, date: d, time,
+          durationMin: durationMin || 60,
+          meetingLink: link,
+          students: Array.isArray(studentIds) ? studentIds : [], notes: notes || '',
+        }));
+      }
+      const full = await Session.populate(made, [{ path: 'teacher', select: 'name' }, { path: 'students', select: 'name phone' }]);
+      return res.status(201).json({ sessions: full, created: made.length, skipped });
+    }
     const session = await Session.create({
       title: title.trim(), teacher: teacherId, date, time,
       durationMin: durationMin || 60,

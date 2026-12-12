@@ -2321,6 +2321,12 @@ body.qa-header-tabs .content .tabs { display: none; }
 }
 
 .attendance-empty { margin: 8px 0 2px; font-size: 13px; }
+.repeat-block { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 4px; }
+.repeat-toggle { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.repeat-toggle input { width: 20px; height: 20px; min-height: 0; }
+.repeat-weeks { max-width: 180px; }
+.repeat-summary { margin: 2px 0 0; font-size: 13px; }
+
 .attendance-legend { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--muted); }
 .attendance-legend b { color: var(--text); font-weight: 600; }
 .attendance-legend > span:first-child { white-space: nowrap; }

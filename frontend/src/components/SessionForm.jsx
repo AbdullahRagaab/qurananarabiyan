@@ -1,7 +1,31 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
-import { myTeacherId, studentTeacherId } from './useAttendance';
 import { DateFields, TimeFields } from './DateTimeFields';
+import { fmtDate } from '../helpers';
+import { myTeacherId, studentTeacherId } from './useAttendance';
+
+const WEEKDAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+const dowOf = (date) => {
+  const t = Date.parse(`${date}T00:00:00Z`);
+  return Number.isNaN(t) ? null : new Date(t).getUTCDay();
+};
+
+// The dates a repeating class will create, worked out the same way the server does, so the
+// form can show him exactly what he is about to create before he saves.
+function repeatDates(date, days, weeks) {
+  const base = Date.parse(`${date}T00:00:00Z`);
+  if (Number.isNaN(base) || !days.length) return [];
+  const startDow = new Date(base).getUTCDay();
+  const out = new Set();
+  for (let w = 0; w < Math.max(1, Number(weeks) || 1); w += 1) {
+    for (const d of days) {
+      const offset = ((d - startDow) + 7) % 7 + 7 * w;
+      out.add(new Date(base + offset * 86400000).toISOString().slice(0, 10));
+    }
+  }
+  return [...out].sort();
+}
 
 export default function SessionForm({ isAdmin, onCreated }) {
   const [students, setStudents] = useState([]);
@@ -10,6 +34,9 @@ export default function SessionForm({ isAdmin, onCreated }) {
     title: '', date: '', time: '', durationMin: 60, meetingLink: '', notes: '', teacherId: '',
   });
   const [selected, setSelected] = useState([]);
+  const [repeatOn, setRepeatOn] = useState(false);
+  const [days, setDays] = useState([]);
+  const [weeks, setWeeks] = useState(4);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -18,7 +45,7 @@ export default function SessionForm({ isAdmin, onCreated }) {
     api('/api/users?role=student')
       .then((d) => setStudents((d.users || []).filter((u) => !mine || studentTeacherId(u) === mine)))
       .catch(() => {});
-    if (isAdmin) api('/api/users?role=teacher').then((d) => setTeachers(d.users)).catch(() => {});
+    if (isAdmin) api('/api/users?role=teacher').then((d) => setTeachers(d.users || [])).catch(() => {});
   }, [isAdmin]);
 
   function set(k) {
@@ -29,19 +56,34 @@ export default function SessionForm({ isAdmin, onCreated }) {
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   }
 
+  const startDow = form.date ? dowOf(form.date) : null;
+  const chosenDays = days.length ? days : (startDow == null ? [] : [startDow]);
+  const dates = repeatOn ? repeatDates(form.date, chosenDays, weeks) : [];
+
+  function toggleDay(d) {
+    setDays((prev) => {
+      const base = prev.length ? prev : (startDow == null ? [] : [startDow]);
+      return base.includes(d) ? base.filter((x) => x !== d) : [...base, d];
+    });
+  }
+
   async function submit(e) {
     e.preventDefault();
     setError('');
     if (!form.date) return setError('اختر يوم الحصة');
     if (!form.time) return setError('اختر وقت الحصة');
+    if (repeatOn && !chosenDays.length) return setError('اختر أيام التكرار');
     setBusy(true);
     try {
-      await api('/api/sessions', {
-        method: 'POST',
-        body: { ...form, durationMin: Number(form.durationMin) || 60, studentIds: selected, teacherId: form.teacherId || undefined },
-      });
+      const body = { ...form, durationMin: Number(form.durationMin) || 60, studentIds: selected, teacherId: form.teacherId || undefined };
+      if (repeatOn) body.repeat = { weekdays: chosenDays, weeks: Number(weeks) || 1 };
+      const res = await api('/api/sessions', { method: 'POST', body });
+      if (res && res.skipped && res.skipped.length) {
+        setError(`تم إنشاء ${res.created} حصة، و${res.skipped.length} كانت موجودة بالفعل.`);
+      }
       setForm({ title: '', date: '', time: '', durationMin: 60, meetingLink: '', notes: '', teacherId: '' });
       setSelected([]);
+      setDays([]);
       onCreated && onCreated();
     } catch (err) {
       setError(err.message);
@@ -91,8 +133,34 @@ export default function SessionForm({ isAdmin, onCreated }) {
           ))}
         </div>
       </div>
+      <div className="repeat-block">
+        <label className="repeat-toggle">
+          <input type="checkbox" checked={repeatOn} onChange={(e) => { setRepeatOn(e.target.checked); setDays([]); }} />
+          <span>حصص متكررة (نفس الحصة على أكثر من أسبوع)</span>
+        </label>
+        {repeatOn && (
+          <>
+            <span className="muted">أيام الحصة:</span>
+            <div className="chips">
+              {WEEKDAYS.map((label, d) => (
+                <button type="button" key={d} className={`chip ${chosenDays.includes(d) ? 'on' : ''}`} onClick={() => toggleDay(d)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <label className="repeat-weeks">عدد الأسابيع
+              <input type="number" min="1" max="26" value={weeks} onChange={(e) => setWeeks(e.target.value)} />
+            </label>
+            <p className="muted repeat-summary">
+              {dates.length
+                ? `سيتم إنشاء ${dates.length} حصة، من ${fmtDate(dates[0])} إلى ${fmtDate(dates[dates.length - 1])}.`
+                : 'اختر يوم الحصة وأيام التكرار.'}
+            </p>
+          </>
+        )}
+      </div>
       {error && <div className="error">{error}</div>}
-      <button className="btn primary" disabled={busy}>{busy ? 'جارٍ الحفظ...' : 'إضافة الحصة'}</button>
+      <button className="btn primary" disabled={busy}>{busy ? 'جارٍ الحفظ...' : (repeatOn && dates.length > 1 ? `إضافة ${dates.length} حصة` : 'إضافة الحصة')}</button>
     </form>
   );
 }
