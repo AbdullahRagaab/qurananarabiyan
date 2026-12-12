@@ -7,6 +7,7 @@ import { authRequired, requireRole } from '../middleware/auth.js';
 import { monthAr } from '../helpers/labels.js';
 import { teacherOwnsStudent } from '../services/access.js';
 import { absolutePhotoUrl } from '../services/photos.js';
+import { effectiveStatus } from '../services/attendance.js';
 
 const router = Router();
 router.use(authRequired);
@@ -34,7 +35,7 @@ router.get('/monthly', async (req, res) => {
     Subscription.findOne({ student: studentId, month }),
   ]);
 
-  const done = sessions.filter((s) => s.status === 'done');
+  const done = sessions.filter((s) => effectiveStatus(s) === 'done');
   // A mark belongs to one class: an absence is its own record, so only real attendances
   // are counted as attendance.
   const absences = progress.filter((p) => p.type === 'attendance' && p.status === 'absent').length;
@@ -52,7 +53,7 @@ router.get('/monthly', async (req, res) => {
       absences,
       averageGrade: avgGrade,
       subscription: subscription ? { status: subscription.status, amount: subscription.amount, method: subscription.method } : null,
-      sessions,
+      sessions: sessions.map((s) => ({ ...s.toObject(), status: effectiveStatus(s) })),
       progress,
     },
   });
@@ -133,7 +134,7 @@ router.get('/parent-overview', requireRole('admin'), async (req, res) => {
       const absences = new Set(att.filter((p) => p.status === 'absent').map((p) => String(p.session))).size;
       const stats = {
         sessionsTotal: mine.length,
-        sessionsDone: mine.filter((x) => x.status === 'done').length,
+        sessionsDone: mine.filter((x) => effectiveStatus(x) === 'done').length,
         attended,
         absences,
         hifzClasses: hifz.length,

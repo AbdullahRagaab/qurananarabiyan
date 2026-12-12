@@ -3,7 +3,7 @@ import Session from '../models/Session.js';
 import Progress from '../models/Progress.js';
 import { authRequired, requireRole } from '../middleware/auth.js';
 import { isPaidStudent } from '../services/access.js';
-import { withinJoinWindow } from '../services/attendance.js';
+import { effectiveStatus, withinJoinWindow } from '../services/attendance.js';
 
 const router = Router();
 router.use(authRequired);
@@ -31,7 +31,7 @@ router.get('/', async (req, res) => {
     .populate('teacher', 'name')
     .populate('students', 'name phone')
     .sort({ date: 1, time: 1 });
-  res.json({ sessions });
+  res.json({ sessions: sessions.map((s) => ({ ...s.toObject(), status: effectiveStatus(s) })) });
 });
 
 // A student enters the class: that tap is his attendance. The app can see the tap and its
