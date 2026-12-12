@@ -87,9 +87,22 @@ export function clearSessionExpired() {
 
 // The free server sleeps after a quiet spell and the first call can time out before it
 // wakes. Reads are safe to repeat, so one slow retry for the first request.
+// Anything that is not a read changes data somewhere, so the screens are told to reload:
+// the open one refetches, the hidden ones are dropped so their next visit is fresh.
+function announceChange(path, method) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.dispatchEvent(new CustomEvent('qa:data-changed', { detail: { path, method } }));
+  } catch (e) {
+    /* ignore */
+  }
+}
+
 export async function api(path, { method = 'GET', body, timeout = TIMEOUT_MS, retry } = {}) {
   try {
-    return await request(path, { method, body, timeout });
+    const data = await request(path, { method, body, timeout });
+    if (method !== 'GET') announceChange(path, method);
+    return data;
   } catch (e) {
     const repeat = retry === undefined ? method === 'GET' : retry;
     if (!e.offline || !repeat) throw e;

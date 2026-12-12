@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getActiveTab, sameTab, setActiveTab, setTabLabels } from '../nav';
 import { useAuth } from '../store';
 
@@ -11,6 +11,15 @@ export default function Tabs({ tabs }) {
   // ("الطلبات" for "الطلبات (3)"), which is how the bottom bar's المزيد sheet asks.
   const indexOf = (name) => tabs.findIndex((t) => sameTab(t.label, name));
   const [active, setActive] = useState(() => Math.max(0, indexOf(getActiveTab())));
+  // Every tab the person has opened stays mounted but hidden, so coming back to it shows the
+  // data it already had instead of a spinner and a fresh fetch. A screen that was never opened
+  // still mounts and loads normally the first time.
+  const [visited, setVisited] = useState(() => [active]);
+  // Bumping a hidden tab's generation remounts it, which is how it picks up a change made
+  // somewhere else in the app without the person watching it reload.
+  const [gen, setGen] = useState({});
+  const live = useRef({ active, visited });
+  live.current = { active, visited };
 
   // Tell the bottom bar which tabs this screen has, and pick up a tab it asked for
   // before the screen mounted (the bar lives outside the screen).
@@ -20,6 +29,23 @@ export default function Tabs({ tabs }) {
     if (wanted >= 0) setActive(wanted);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, role]);
+
+  useEffect(() => {
+    setVisited((v) => (v.includes(active) ? v : [...v, active]));
+  }, [active]);
+
+  // Any successful change (create, edit, delete, confirm) tells the screens to reload: the open
+  // one reloads itself, and the hidden ones are remounted so their next visit is up to date.
+  useEffect(() => {
+    const changed = () => setGen((g) => {
+      const next = { ...g };
+      const { active: open, visited: seen } = live.current;
+      for (const i of seen) if (i !== open) next[i] = (next[i] || 0) + 1;
+      return next;
+    });
+    window.addEventListener('qa:data-changed', changed);
+    return () => window.removeEventListener('qa:data-changed', changed);
+  }, []);
 
   useEffect(() => {
     setActiveTab(labels[active]);
@@ -51,7 +77,11 @@ export default function Tabs({ tabs }) {
           </button>
         ))}
       </div>
-      <div>{tabs[active].content}</div>
+      {visited.map((i) => (tabs[i] ? (
+        <div key={`tab-${i}-${gen[i] || 0}`} style={i === active ? undefined : { display: 'none' }}>
+          {tabs[i].content}
+        </div>
+      ) : null))}
     </div>
   );
 }
