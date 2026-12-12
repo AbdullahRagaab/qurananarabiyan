@@ -2308,14 +2308,34 @@ body.qa-header-tabs .content .tabs { display: none; }
   html, body, *, *::before, *::after { -webkit-tap-highlight-color: rgba(0, 0, 0, 0); }
 }
 
-/* A session's roster: every student on the card, حاضر/غائب one tap apart. */
+/* A session's roster: a progress bar, then every student with two buttons. An automatic mark
+   carries the time the student came in; anything unmarked says so. */
 .attendance { flex-basis: 100%; margin-top: 6px; border-top: 1px dashed var(--border); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
-.attendance-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.attendance-count { font-size: 14px; }
-.attendance-rows { display: flex; flex-direction: column; gap: 4px; }
-.attendance-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 2px 0; }
-.attendance-name { font-size: 14px; }
-.attendance-actions { display: inline-flex; gap: 4px; }
+.attendance-legend { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--muted); }
+.attendance-legend b { color: var(--text); font-weight: 600; }
+.attendance-bar { display: flex; height: 10px; border-radius: 6px; overflow: hidden; background: var(--track); }
+.attendance-bar > i { display: block; height: 100%; }
+.attendance-bar .bar-present { background: var(--green-light); }
+.attendance-bar .bar-absent { background: #f87171; }
+.attendance-rows { display: flex; flex-direction: column; }
+.attendance-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px dashed var(--border); min-height: 44px; box-sizing: border-box; }
+.attendance-row:first-child { border-top: none; }
+.attendance-who { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.attendance-name { font-size: 14px; font-weight: 600; }
+.attendance-sub { font-size: 11.5px; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; }
+.attendance-sub::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--border); display: inline-block; flex: none; }
+.attendance-sub.auto { color: var(--green); }
+.attendance-sub.auto::before { background: var(--green-light); }
+.attendance-sub.manual { color: var(--danger); }
+.attendance-sub.manual::before { background: #f87171; }
+.attendance-actions { display: inline-flex; gap: 6px; flex: none; }
+.attendance-btn { min-width: 74px; min-height: 38px; border-radius: 10px; font-family: inherit; font-size: 13px; border: 1px solid var(--choice-border); background: var(--surface); color: var(--text); cursor: pointer; }
+.attendance-btn:disabled { opacity: .6; }
+.attendance-btn.on-p { background: var(--green); border-color: var(--heading); color: #fff; font-weight: 600; }
+.attendance-btn.on-a { background: #fee2e2; border-color: #991b1b; color: #991b1b; font-weight: 600; }
+[data-theme='dark'] .attendance-sub.auto { color: #86efac; }
+[data-theme='dark'] .attendance-sub.manual { color: #fca5a5; }
+[data-theme='dark'] .attendance-btn.on-a { background: #3b1414; border-color: #fca5a5; color: #fca5a5; }
 .chip.tiny { padding: 3px 12px; font-size: 13px; }
 .chip.tiny.absent.on { background: #fee2e2; color: #991b1b; border-color: #991b1b; }
 .badge.attendance-badge { background: #e0e7ff; color: #3730a3; }

@@ -16,6 +16,10 @@ const progressSchema = new mongoose.Schema(
     // Attendance only: a class mark is present or absent. Rows written before absence was
     // recorded carry no status, and they all meant present.
     status: { type: String, enum: ['present', 'absent'], default: 'present' },
+    // Attendance only: 'auto' when the student pressed «دخول الحصة» himself, 'manual' when a
+    // teacher or the admin set it. An automatic mark keeps the moment he came in.
+    source: { type: String, enum: ['auto', 'manual'], default: 'manual' },
+    joinedAt: { type: Date, default: null },
     notes: { type: String, default: '' },
   },
   { timestamps: true }

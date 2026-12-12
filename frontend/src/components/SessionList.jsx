@@ -1,7 +1,7 @@
 import { fmtDate, fmtTime, sessionStatusAr, arDigits } from '../helpers';
 import AttendanceRoster from './Attendance';
 
-export default function SessionList({ sessions, actions, attendance }) {
+export default function SessionList({ sessions, actions, attendance, onEnter }) {
   if (!sessions.length) return <p className="muted">لا توجد حصص هنا.</p>;
   return (
     <div className="list">
@@ -29,7 +29,15 @@ export default function SessionList({ sessions, actions, attendance }) {
               <span className="badge attendance-badge">حضر {arDigits(present)} من {arDigits(roster.length)}</span>
             )}
             {s.status === 'scheduled' && (s.meetingLink ? (
-              <a className="btn small primary" href={s.meetingLink} target="_blank" rel="noreferrer">دخول الحصة</a>
+              <a
+                className="btn small primary"
+                href={s.meetingLink}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => onEnter && onEnter(s)}
+              >
+                دخول الحصة
+              </a>
             ) : (
               <span className="muted">رابط الحصة لم يُحدَّد بعد</span>
             ))}

@@ -6,6 +6,7 @@ import PasswordResets from '../components/PasswordResets';
 import { askConfirm } from '../components/Confirm';
 import { toast } from '../components/Toast';
 import SessionList from '../components/SessionList';
+import useAttendance from '../components/useAttendance';
 import SessionForm from '../components/SessionForm';
 import SessionEdit from '../components/SessionEdit';
 import Reminders from '../components/Reminders';
@@ -1105,15 +1106,8 @@ function Users({ onPending }) {
   );
 }
 
-// Who belongs on a class roster: approved and not stopped. An account that is still waiting
-// for approval, or was rejected, is not a student of the academy yet.
-const isRosteredStudent = (u) => u.active !== false && (u.approval === 'approved' || !u.approval);
-
 function Sessions() {
   const [sessions, setSessions] = useState([]);
-  const [students, setStudents] = useState([]);
-  const [marks, setMarks] = useState({});
-  const [busyKey, setBusyKey] = useState('');
   const [error, setError] = useState('');
   const [edit, setEdit] = useState(null);
 
@@ -1122,54 +1116,8 @@ function Sessions() {
   }, []);
   useEffect(load, [load]);
 
-  // The roster is the school's approved, active students: a rejected or stopped account is
-  // not on a class list.
-  useEffect(() => {
-    api('/api/users?role=student')
-      .then((d) => setStudents((d.users || []).filter(isRosteredStudent)))
-      .catch(() => {});
-  }, []);
-
-  // One request draws every roster on the screen: the marks for the classes shown.
-  const loadMarks = useCallback(() => {
-    const sessionIds = sessions.map((s) => s._id).filter(Boolean);
-    const ids = students.map((st) => st._id);
-    if (!sessionIds.length || !ids.length) {
-      setMarks({});
-      return;
-    }
-    api(`/api/progress/attendance?sessionIds=${sessionIds.join(',')}&studentIds=${ids.join(',')}`)
-      .then((d) => {
-        const next = {};
-        for (const m of d.marks || []) next[`${m.student}|${m.session}`] = { status: m.status || 'present' };
-        setMarks(next);
-      })
-      .catch(() => {});
-  }, [sessions, students]);
-  useEffect(loadMarks, [loadMarks]);
-
-  // Each class keeps its own mark: marking this class never touches another class of the day.
-  async function mark(session, student, status) {
-    const key = `${student._id}|${session._id}`;
-    setBusyKey(key);
-    setError('');
-    try {
-      await api('/api/progress', {
-        method: 'POST',
-        body: { studentId: student._id, date: session.date, type: 'attendance', sessionId: session._id, status },
-      });
-      setMarks((m) => ({ ...m, [key]: { status } }));
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setBusyKey('');
-    }
-  }
-
-  // A class with no students listed is for everyone, so its roster is the whole school.
-  const rosterOf = (s) => (s.students && s.students.length
-    ? students.filter((st) => s.students.some((x) => String(x._id || x) === String(st._id)))
-    : students);
+  // The roster and its marks: the same piece the teacher's «حصصي» uses.
+  const att = useAttendance(sessions);
 
   async function remove(id) {
     if (!(await askConfirm({ message: 'هل تريد حذف الحصة؟', danger: true }))) return;
@@ -1196,8 +1144,12 @@ function Sessions() {
     <div>
       <SessionForm isAdmin onCreated={load} />
       {error && <div className="error">{error}</div>}
+      {att.error && <div className="error">{att.error}</div>}
       <h3>كل الحصص</h3>
-      <SessionList sessions={sessions} attendance={{ rosterOf, marks, onMark: mark, busyKey }} actions={(s) => (
+      <SessionList
+        sessions={sessions}
+        attendance={{ rosterOf: att.rosterOf, marks: att.marks, onMark: att.mark, busyKey: att.busyKey }}
+        actions={(s) => (
         <>
           <button className="btn small" onClick={() => setEdit(s)}>تعديل</button>
           {s.status === 'scheduled' && <button className="btn small" onClick={() => setStatus(s._id, 'done')}>تمت</button>}

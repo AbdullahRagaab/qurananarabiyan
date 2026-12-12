@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import Tabs from '../components/Tabs';
 import SessionList from '../components/SessionList';
+import useAttendance from '../components/useAttendance';
 import SessionForm from '../components/SessionForm';
 import SessionEdit from '../components/SessionEdit';
 import { DateFields } from '../components/DateTimeFields';
@@ -22,6 +23,9 @@ function MySessions() {
   }, []);
   useEffect(load, [load]);
 
+  // His own classes only: the server hands a teacher his classes and his students.
+  const att = useAttendance(sessions);
+
   async function setStatus(id, status) {
     try {
       await api(`/api/sessions/${id}`, { method: 'PATCH', body: { status } });
@@ -35,14 +39,19 @@ function MySessions() {
     <div>
       <SessionForm isAdmin={false} onCreated={load} />
       {error && <div className="error">{error}</div>}
+      {att.error && <div className="error">{att.error}</div>}
       <h3>حصصي</h3>
-      <SessionList sessions={sessions} actions={(s) => (
-        <>
-          {s.status === 'scheduled' && <button className="btn small" onClick={() => setEdit(s)}>تعديل</button>}
-          {s.status === 'scheduled' && <button className="btn small" onClick={() => setStatus(s._id, 'done')}>تمت</button>}
-          {s.status === 'scheduled' && <button className="btn small danger" onClick={() => setStatus(s._id, 'cancelled')}>إلغاء</button>}
-        </>
-      )} />
+      <SessionList
+        sessions={sessions}
+        attendance={{ rosterOf: att.rosterOf, marks: att.marks, onMark: att.mark, busyKey: att.busyKey }}
+        actions={(s) => (
+          <>
+            {s.status === 'scheduled' && <button className="btn small" onClick={() => setEdit(s)}>تعديل</button>}
+            {s.status === 'scheduled' && <button className="btn small" onClick={() => setStatus(s._id, 'done')}>تمت</button>}
+            {s.status === 'scheduled' && <button className="btn small danger" onClick={() => setStatus(s._id, 'cancelled')}>إلغاء</button>}
+          </>
+        )}
+      />
       {edit && <SessionEdit session={edit} onClose={() => setEdit(null)} onSaved={load} />}
     </div>
   );

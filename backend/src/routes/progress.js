@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import Progress from '../models/Progress.js';
+import Session from '../models/Session.js';
 import User from '../models/User.js';
 import SurahMemo from '../models/SurahMemo.js';
 import { applyProgressToMemo, decorate, surahName } from '../services/memorization.js';
@@ -34,6 +35,16 @@ router.post('/', requireRole('teacher', 'admin'), async (req, res) => {
     if (type === 'attendance') {
       const status = req.body.status === 'absent' ? 'absent' : 'present';
       const session = sessionId || null;
+      // A teacher marks his own class only; the admin marks any class.
+      if (req.user.role === 'teacher') {
+        if (!(await teacherOwnsStudent(studentId, req.user))) {
+          return res.status(403).json({ message: 'الطالب ده مش من طلابك' });
+        }
+        if (session) {
+          const owned = await Session.findOne({ _id: session, teacher: req.user._id }).select('_id');
+          if (!owned) return res.status(403).json({ message: 'الحصة دي مش من حصصك' });
+        }
+      }
       let existing = await Progress.findOne({ student: studentId, date, type: 'attendance', session });
       if (!existing && session) {
         // A mark written before a class kept its own attendance carries no class: adopt it
@@ -44,12 +55,13 @@ router.post('/', requireRole('teacher', 'admin'), async (req, res) => {
       if (existing) {
         existing.teacher = req.user._id;
         existing.status = status;
+        existing.source = 'manual';
         if (notes) existing.notes = notes;
         await existing.save();
         return res.json({ progress: existing, existing: true });
       }
       const entry = await Progress.create({
-        student: studentId, teacher: req.user._id, session, date, type: 'attendance', status, notes: notes || '',
+        student: studentId, teacher: req.user._id, session, date, type: 'attendance', status, source: 'manual', notes: notes || '',
       });
       return res.status(201).json({ progress: entry });
     }
@@ -112,11 +124,19 @@ router.get('/attendance', async (req, res) => {
   const dates = String(req.query.dates || '').split(',').map((d) => d.trim()).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
   const ids = String(req.query.studentIds || '').split(',').map((x) => x.trim()).filter(Boolean);
   const filter = { type: 'attendance' };
-  if (sessionIds.length) filter.session = { $in: sessionIds };
-  else if (dates.length) filter.date = { $in: dates };
+  if (sessionIds.length) {
+    // A teacher reads the marks of his own classes only.
+    if (req.user.role === 'teacher') {
+      const mine = await Session.find({ _id: { $in: sessionIds }, teacher: req.user._id }).select('_id');
+      filter.session = { $in: mine.map((s) => s._id) };
+      if (!mine.length) return res.json({ marks: [] });
+    } else {
+      filter.session = { $in: sessionIds };
+    }
+  } else if (dates.length) filter.date = { $in: dates };
   else return res.json({ marks: [] });
   if (ids.length) filter.student = { $in: ids };
-  const rows = await Progress.find(filter).select('student date session status notes');
+  const rows = await Progress.find(filter).select('student date session status source joinedAt notes');
   const allowed = [];
   for (const m of rows) {
     const key = String(m.student);
@@ -131,6 +151,8 @@ router.get('/attendance', async (req, res) => {
         date: m.date,
         session: m.session ? String(m.session) : '',
         status: m.status === 'absent' ? 'absent' : 'present',
+        source: m.source === 'auto' ? 'auto' : 'manual',
+        joinedAt: m.joinedAt ? m.joinedAt.toISOString() : '',
       })),
   });
 });

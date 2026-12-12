@@ -23,6 +23,14 @@ export function fmtTime(t) {
   return `${arDigits(h12)}:${arDigits(String(m).padStart(2, '0'))} ${suffix}`;
 }
 
+// A moment as a clock time on the reader's own phone: «٦:٠٤ م».
+export function fmtClock(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' });
+}
+
 export function fmtDateTime(v) {
   if (!v) return '-';
   const d = new Date(v);
