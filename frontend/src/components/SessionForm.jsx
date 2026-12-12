@@ -169,7 +169,7 @@ export default function SessionForm({ isAdmin, onCreated }) {
                 <input type="number" min="1" max="26" value={weeks} onChange={(e) => setWeeks(e.target.value)} />
               </label>
             </div>
-            {!form.time && <p className="muted repeat-summary">اختر وقت الحصة عشان يظهر عدد الحصص.</p>}
+            {!form.time && <p className="muted repeat-summary">اختر وقت الحصة لعرض عدد الحصص.</p>}
             {form.time && dates.length > 0 && !tooMany && (
               <p className="muted repeat-summary">
                 سيتم إنشاء {countLabel(dates.length)}، من {fmtDate(dates[0])} إلى {fmtDate(dates[dates.length - 1])}.
@@ -177,12 +177,12 @@ export default function SessionForm({ isAdmin, onCreated }) {
             )}
             {tooMany && (
               <p className="warn-line repeat-warn">
-                الحد الأقصى {arDigits(REPEAT_LIMIT)} حصة في المرة، والاختيار ده هيعمل {countLabel(dates.length)}. قلّل عدد الأسابيع أو الأيام.
+                الحد الأقصى {arDigits(REPEAT_LIMIT)} حصة في المرة، وهذا الاختيار ينشئ {countLabel(dates.length)}. قلّل عدد الأسابيع أو الأيام.
               </p>
             )}
             {startNotChosen && dates.length > 0 && (
               <p className="warn-line repeat-warn">
-                يوم الحصة {fmtDate(form.date)} مش من أيام التكرار، فأول حصة هتكون {fmtDate(dates[0])}.
+                يوم الحصة {fmtDate(form.date)} ليس من أيام التكرار، لذا ستكون أول حصة يوم {fmtDate(dates[0])}.
               </p>
             )}
           </>
