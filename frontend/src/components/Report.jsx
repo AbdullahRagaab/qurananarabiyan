@@ -78,7 +78,7 @@ export default function Report({ fixedStudentId }) {
           <MonthPicker value={month} onChange={setMonth} />
         </div>
         {!fixedStudentId && !students.length && (
-          <p className="muted">لا يوجد طلاب في حصصك بعد. أضف حصة واختر طلابها، وسيظهرون هنا لعرض تقاريرهم.</p>
+          <p className="muted">لم تُسند إليك حصص بطلاب بعد. عندما تُضاف حصة باسمك ويُحدد طلابها، تظهر تقاريرهم هنا.</p>
         )}
         {error && <div className="error">{error}</div>}
         <button className="btn primary" disabled={busy}>{busy ? <><Spinner small /> جارٍ التحميل...</> : 'عرض التقرير'}</button>

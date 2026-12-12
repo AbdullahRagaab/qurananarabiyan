@@ -187,7 +187,7 @@ function Students() {
           </div>
         ))}
         {!students.length && (
-          <p className="muted">لا توجد حصص مسندة إليك بعد. أضف حصة واختر طلابها، وسيظهرون هنا.</p>
+          <p className="muted">لم تُسند إليك حصص بطلاب بعد. عندما تُضاف حصة باسمك ويُحدد طلابها، سيظهرون هنا.</p>
         )}
         {students.length > 0 && !shown.length && <p className="muted">لا توجد نتائج مطابقة.</p>}
       </div>
