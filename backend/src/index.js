@@ -23,6 +23,7 @@ import { absolutePhotoUrl } from './services/photos.js';
 import { getPlanPrices } from './services/settings.js';
 import { startReminderScheduler } from './services/reminders.js';
 import { securityHeaders } from './middleware/security.js';
+import { pruneOrphanMarks } from './services/attendance.js';
 
 dotenv.config();
 
@@ -122,7 +123,13 @@ async function seedAdmin() {
 const port = process.env.PORT || 5000;
 connectDB()
   .then(seedAdmin)
-  .then(() => {
+  .then(async () => {
+    try {
+      const pruned = await pruneOrphanMarks();
+      if (pruned) console.log(`[attendance] removed ${pruned} marks whose class no longer exists`);
+    } catch (e) {
+      console.error('[attendance] orphan prune failed:', e.message);
+    }
     initPush();
     console.log(
       `[channels] push=${pushConfigured() ? 'on' : 'off'} cloudinary=${cloudinaryConfigured() ? 'on' : 'off'}`
