@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { DateFields, TimeFields } from './DateTimeFields';
-import { fmtDate } from '../helpers';
+import { fmtDate, arDigits } from '../helpers';
 import { myTeacherId, studentTeacherId } from './useAttendance';
 
 const WEEKDAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+// Arabic counts read wrong as «٦ حصة»: one, two, then the plural the number asks for.
+const countLabel = (n) => (n === 1 ? 'حصة واحدة' : n === 2 ? 'حصتان' : `${arDigits(n)} ${n <= 10 ? 'حصص' : 'حصة'}`);
 
 const dowOf = (date) => {
   const t = Date.parse(`${date}T00:00:00Z`);
@@ -152,15 +155,13 @@ export default function SessionForm({ isAdmin, onCreated }) {
               <input type="number" min="1" max="26" value={weeks} onChange={(e) => setWeeks(e.target.value)} />
             </label>
             <p className="muted repeat-summary">
-              {dates.length
-                ? `سيتم إنشاء ${dates.length} حصة، من ${fmtDate(dates[0])} إلى ${fmtDate(dates[dates.length - 1])}.`
-                : 'اختر يوم الحصة وأيام التكرار.'}
+              {dates.length ? `سيتم إنشاء ${countLabel(dates.length)}، من ${fmtDate(dates[0])} إلى ${fmtDate(dates[dates.length - 1])}.` : 'اختر يوم الحصة وأيام التكرار.'}
             </p>
           </>
         )}
       </div>
       {error && <div className="error">{error}</div>}
-      <button className="btn primary" disabled={busy}>{busy ? 'جارٍ الحفظ...' : (repeatOn && dates.length > 1 ? `إضافة ${dates.length} حصة` : 'إضافة الحصة')}</button>
+      <button className="btn primary" disabled={busy}>{busy ? 'جارٍ الحفظ...' : (repeatOn && dates.length > 1 ? `إضافة ${countLabel(dates.length)}` : 'إضافة الحصة')}</button>
     </form>
   );
 }
