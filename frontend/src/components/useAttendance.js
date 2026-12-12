@@ -1,9 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api } from '../api';
+import { api, getCachedUser } from '../api';
 
 // Who belongs on a class roster: approved and not stopped. An account that is still waiting
 // for approval, or was rejected, is not a student of the academy yet.
 export const isRosteredStudent = (u) => u.active !== false && (u.approval === 'approved' || !u.approval);
+
+// The teacher id of whoever is signed in, or '' for the admin and the students. A teacher
+// takes attendance for his own students only, so a class never offers him a name he cannot mark.
+export function myTeacherId() {
+  const cached = getCachedUser();
+  const u = cached && (cached.user || cached);
+  if (!u || u.role !== 'teacher') return '';
+  return String(u._id || u.id || '');
+}
+
+export const studentTeacherId = (st) => String((st && st.teacher && (st.teacher._id || st.teacher)) || '');
 
 // The roster and its marks for the classes on screen, shared by the admin's «الحصص» tab and
 // the teacher's «حصصي»: one request draws every roster, and a mark belongs to one class.
@@ -14,8 +25,9 @@ export default function useAttendance(sessions) {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    const mine = myTeacherId();
     api('/api/users?role=student')
-      .then((d) => setStudents((d.users || []).filter(isRosteredStudent)))
+      .then((d) => setStudents((d.users || []).filter((u) => isRosteredStudent(u) && (!mine || studentTeacherId(u) === mine))))
       .catch(() => {});
   }, []);
 

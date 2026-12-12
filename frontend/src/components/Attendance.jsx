@@ -1,4 +1,5 @@
 import { arDigits, fmtClock } from '../helpers';
+import { myTeacherId } from './useAttendance';
 
 // A session's roster: the progress bar, then one row per student with two buttons.
 // A mark belongs to this class, so two classes on the same day never share one. A student who
@@ -22,6 +23,14 @@ export default function AttendanceRoster({ session, students, marks, onMark, bus
       return { text: `دخل ${fmtClock(m.joinedAt)} · تلقائي`, tone: 'auto' };
     }
     return { text: 'سجّلها المعلم', tone: 'manual' };
+  }
+
+  if (!students.length) {
+    return (
+      <div className="attendance">
+        <p className="muted attendance-empty">{myTeacherId() ? 'لا يوجد طلاب من طلابك في هذه الحصة.' : 'لا يوجد طلاب في هذه الحصة.'}</p>
+      </div>
+    );
   }
 
   return (
