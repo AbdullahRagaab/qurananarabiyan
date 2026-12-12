@@ -165,7 +165,7 @@ export default function NotifyCard() {
 
   async function deleteLogRow(n) {
     const ok = await askConfirm({
-      message: 'هيتم حذف هذا الإشعار من السجل فقط. الإشعار اللي وصلك للطالب مش هيتأثر ومش هيتشال.',
+      message: 'سيتم حذف هذا الإشعار من السجل فقط. الإشعار الذي استلمه الطالب لن يتأثر ولن يُحذف من عنده.',
       danger: true,
       confirmLabel: 'حذف',
     });
