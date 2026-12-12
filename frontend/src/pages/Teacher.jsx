@@ -186,7 +186,9 @@ function Students() {
             </div>
           </div>
         ))}
-        {!students.length && <p className="muted">لا يوجد طلاب بعد.</p>}
+        {!students.length && (
+          <p className="muted">لا توجد حصص مسندة إليك بعد. أضف حصة واختر طلابها، وسيظهرون هنا.</p>
+        )}
         {students.length > 0 && !shown.length && <p className="muted">لا توجد نتائج مطابقة.</p>}
       </div>
 

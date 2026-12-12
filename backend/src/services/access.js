@@ -1,3 +1,4 @@
+import Session from '../models/Session.js';
 import Subscription from '../models/Subscription.js';
 import User from '../models/User.js';
 
@@ -19,11 +20,26 @@ export async function paidStudentIds() {
   return new Set(subs.map((s) => String(s.student)));
 }
 
-// A teacher may only read the students assigned to him; admins see everyone.
+// A teacher's students are the students on the rosters of his own classes. One answer for
+// the list he sees, the picker he chooses from and the permission check, so they can never
+// disagree. A class with an empty roster is open to every student, which does not make every
+// student his, and a cancelled class still counts: cancelling it must not cut him off from
+// the reports he already wrote for those students.
+export async function teacherStudentIds(user) {
+  if (!user || user.role !== 'teacher') return null;
+  const sessions = await Session.find({ teacher: user._id, 'students.0': { $exists: true } })
+    .select('students')
+    .lean();
+  const ids = new Set();
+  for (const s of sessions) for (const id of s.students || []) ids.add(String(id));
+  return ids;
+}
+
+// A teacher may only read the students on his own class rosters; admins see everyone.
 export async function teacherOwnsStudent(studentId, user) {
   if (!user || user.role !== 'teacher') return true;
-  const n = await User.countDocuments({ _id: studentId, teacher: user._id });
-  return n > 0;
+  const ids = await teacherStudentIds(user);
+  return ids.has(String(studentId));
 }
 
 export async function isPaidStudent(userId) {

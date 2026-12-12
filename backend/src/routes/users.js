@@ -2,6 +2,7 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import User from '../models/User.js';
 import { authRequired, requireRole } from '../middleware/auth.js';
+import { teacherStudentIds } from '../services/access.js';
 import { photoUrlOf, absolutePhotoUrl, photoSignatureValid } from '../services/photos.js';
 import { notifyUser } from '../services/notify.js';
 import { applyTempPassword } from '../services/tempPassword.js';
@@ -55,9 +56,12 @@ router.get('/', async (req, res) => {
   if (req.user.role === 'admin' && req.query.approval) filter.approval = req.query.approval;
   if (req.user.role === 'student') filter.role = 'teacher';
   if (req.user.role === 'teacher') {
-    // A teacher works with approved students only, not with pending or rejected sign-ups.
+    // A teacher sees the students on his own class rosters: approved, active students only,
+    // and never another teacher's. The same helper answers the report permission check.
     filter.role = 'student';
     filter.approval = { $nin: ['pending', 'rejected'] };
+    filter.active = true;
+    filter._id = { $in: [...(await teacherStudentIds(req.user))] };
   }
   // Each role gets only what its screens need: no e-mails, guardian numbers or notes
   // for students and teachers.

@@ -67,7 +67,7 @@ export default function Report({ fixedStudentId }) {
       <form className="card form-card" onSubmit={load}>
         <h3>التقرير الشهري</h3>
         <div className="grid2">
-          {!fixedStudentId && (
+          {!fixedStudentId && students.length > 0 && (
             <label>الطالب
               <select value={studentId} onChange={(e) => setStudentId(e.target.value)} required>
                 <option value="">اختر الطالب</option>
@@ -77,6 +77,9 @@ export default function Report({ fixedStudentId }) {
           )}
           <MonthPicker value={month} onChange={setMonth} />
         </div>
+        {!fixedStudentId && !students.length && (
+          <p className="muted">لا يوجد طلاب في حصصك بعد. أضف حصة واختر طلابها، وسيظهرون هنا لعرض تقاريرهم.</p>
+        )}
         {error && <div className="error">{error}</div>}
         <button className="btn primary" disabled={busy}>{busy ? <><Spinner small /> جارٍ التحميل...</> : 'عرض التقرير'}</button>
       </form>
