@@ -1,13 +1,15 @@
 import { arDigits } from '../helpers';
 
-// A session's roster: one row per student with حاضر/غائب. حضور writes the same attendance
-// entry the app already keeps for a student and a day, so reports and fees keep one source;
-// غائب takes the entry off. Nothing new is stored for a class.
+// A session's roster: one row per student with حاضر/غائب. The mark belongs to this class, so
+// two classes on the same day never share one. A student with no mark yet is neutral: nothing
+// is red and nothing counts as an absence until somebody presses one of the two.
 export default function AttendanceRoster({ session, students, marks, onMark, busyKey }) {
   if (!students.length) {
     return <div className="attendance"><span className="muted">لا يوجد طلاب في هذه الحصة بعد.</span></div>;
   }
-  const present = students.filter((st) => marks[`${st._id}|${session.date}`]).length;
+  const keyOf = (st) => `${st._id}|${session._id}`;
+  const statusOf = (st) => (marks[keyOf(st)] || {}).status || '';
+  const present = students.filter((st) => statusOf(st) === 'present').length;
   return (
     <div className="attendance">
       <div className="attendance-head">
@@ -15,8 +17,9 @@ export default function AttendanceRoster({ session, students, marks, onMark, bus
       </div>
       <div className="attendance-rows">
         {students.map((st) => {
-          const k = `${st._id}|${session.date}`;
-          const here = !!marks[k];
+          const k = keyOf(st);
+          const here = statusOf(st) === 'present';
+          const away = statusOf(st) === 'absent';
           const busy = busyKey === k;
           return (
             <div className="attendance-row" key={st._id}>
@@ -25,16 +28,18 @@ export default function AttendanceRoster({ session, students, marks, onMark, bus
                 <button
                   type="button"
                   className={`chip tiny ${here ? 'on' : ''}`}
+                  aria-pressed={here}
                   disabled={busy}
-                  onClick={() => onMark(session, st, true)}
+                  onClick={() => onMark(session, st, 'present')}
                 >
                   حاضر
                 </button>
                 <button
                   type="button"
-                  className={`chip tiny absent ${here ? '' : 'on'}`}
+                  className={`chip tiny absent ${away ? 'on' : ''}`}
+                  aria-pressed={away}
                   disabled={busy}
-                  onClick={() => onMark(session, st, false)}
+                  onClick={() => onMark(session, st, 'absent')}
                 >
                   غائب
                 </button>

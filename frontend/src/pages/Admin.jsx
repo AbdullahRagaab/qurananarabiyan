@@ -1080,10 +1080,11 @@ function Users({ onPending }) {
             {!histBusy && !hist.length && <p className="muted">لا يوجد حضور مسجل بعد.</p>}
             {!histBusy && hist.length > 0 && (
               <div className="hist-list">
-                <p className="muted">حضر {arDigits(hist.length)} حصة.</p>
+                <p className="muted">حضر {arDigits(hist.filter((e) => e.status !== 'absent').length)} حصة{hist.some((e) => e.status === 'absent') ? `، وغاب عن ${arDigits(hist.filter((e) => e.status === 'absent').length)}` : ''}.</p>
                 {hist.slice(0, 40).map((e) => (
                   <div className="hist-row" key={e._id}>
                     <span>{fmtDate(e.date)}</span>
+                    <span className="muted">{e.status === 'absent' ? 'غائب' : 'حاضر'}</span>
                     <span className="muted">{e.teacher?.name ? `سجّلها ${e.teacher.name}` : ''}</span>
                   </div>
                 ))}
@@ -1104,6 +1105,10 @@ function Users({ onPending }) {
   );
 }
 
+// Who belongs on a class roster: approved and not stopped. An account that is still waiting
+// for approval, or was rejected, is not a student of the academy yet.
+const isRosteredStudent = (u) => u.active !== false && (u.approval === 'approved' || !u.approval);
+
 function Sessions() {
   const [sessions, setSessions] = useState([]);
   const [students, setStudents] = useState([]);
@@ -1117,42 +1122,43 @@ function Sessions() {
   }, []);
   useEffect(load, [load]);
 
+  // The roster is the school's approved, active students: a rejected or stopped account is
+  // not on a class list.
   useEffect(() => {
-    api('/api/users?role=student').then((d) => setStudents(d.users)).catch(() => {});
+    api('/api/users?role=student')
+      .then((d) => setStudents((d.users || []).filter(isRosteredStudent)))
+      .catch(() => {});
   }, []);
 
-  // One request draws every roster on the screen: the marks for the class dates shown.
+  // One request draws every roster on the screen: the marks for the classes shown.
   const loadMarks = useCallback(() => {
-    const dates = [...new Set(sessions.map((s) => s.date).filter(Boolean))].slice(0, 60);
+    const sessionIds = sessions.map((s) => s._id).filter(Boolean);
     const ids = students.map((st) => st._id);
-    if (!dates.length || !ids.length) {
+    if (!sessionIds.length || !ids.length) {
       setMarks({});
       return;
     }
-    api(`/api/progress/attendance?dates=${dates.join(',')}&studentIds=${ids.join(',')}`)
+    api(`/api/progress/attendance?sessionIds=${sessionIds.join(',')}&studentIds=${ids.join(',')}`)
       .then((d) => {
         const next = {};
-        for (const m of d.marks || []) next[`${m.student}|${m.date}`] = true;
+        for (const m of d.marks || []) next[`${m.student}|${m.session}`] = { status: m.status || 'present' };
         setMarks(next);
       })
       .catch(() => {});
   }, [sessions, students]);
   useEffect(loadMarks, [loadMarks]);
 
-  async function mark(session, student, present) {
-    const key = `${student._id}|${session.date}`;
+  // Each class keeps its own mark: marking this class never touches another class of the day.
+  async function mark(session, student, status) {
+    const key = `${student._id}|${session._id}`;
     setBusyKey(key);
     setError('');
     try {
-      if (present) {
-        await api('/api/progress', {
-          method: 'POST',
-          body: { studentId: student._id, date: session.date, type: 'attendance', sessionId: session._id },
-        });
-      } else {
-        await api(`/api/progress/attendance?studentId=${student._id}&date=${session.date}`, { method: 'DELETE' });
-      }
-      setMarks((m) => ({ ...m, [key]: present }));
+      await api('/api/progress', {
+        method: 'POST',
+        body: { studentId: student._id, date: session.date, type: 'attendance', sessionId: session._id, status },
+      });
+      setMarks((m) => ({ ...m, [key]: { status } }));
     } catch (e) {
       setError(e.message);
     } finally {
@@ -1161,7 +1167,9 @@ function Sessions() {
   }
 
   // A class with no students listed is for everyone, so its roster is the whole school.
-  const rosterOf = (s) => (s.students && s.students.length ? s.students : students);
+  const rosterOf = (s) => (s.students && s.students.length
+    ? students.filter((st) => s.students.some((x) => String(x._id || x) === String(st._id)))
+    : students);
 
   async function remove(id) {
     if (!(await askConfirm({ message: 'هل تريد حذف الحصة؟', danger: true }))) return;
