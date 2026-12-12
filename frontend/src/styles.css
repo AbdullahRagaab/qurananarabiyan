@@ -2690,3 +2690,23 @@ body.qa-header-tabs .content .tabs { display: none; }
   .notify-log-row { flex-direction: column; }
   .notify-log-row > .btn { align-self: flex-start; }
 }
+
+/* حسابي: three cards that read as one screen, the photo sized like a profile photo. */
+.account-page { display: flex; flex-direction: column; gap: 14px; }
+.account-card { padding: 18px 18px 16px; }
+.account-card h3 { margin: 0 0 12px; }
+.account-card > :last-child { margin-bottom: 0; }
+.account-facts { display: flex; flex-direction: column; gap: 8px; }
+.account-facts .fact {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 9px 12px; border-radius: 10px; background: var(--soft-bg, rgba(0,0,0,.03));
+}
+.account-facts .fact b { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.account-facts .fact .muted { font-size: 13px; }
+.account-card .small-note { margin: 12px 0 0; }
+.photo-card { text-align: center; }
+.photo-center { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.avatar.avatar-xl { width: 104px; height: 104px; font-size: 40px; }
+.avatar-img.avatar-xl { border-width: 2px; }
+.photo-actions { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.photo-card .photo-note { text-align: center; margin: 14px auto 0; max-width: 340px; }
