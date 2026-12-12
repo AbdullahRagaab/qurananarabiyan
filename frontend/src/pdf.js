@@ -26,7 +26,8 @@ export async function saveElementAsPdf(el, filename) {
 
   // The PDF is always light, even when the app is in dark mode, so it reads on paper.
   const holder = document.createElement('div');
-  holder.setAttribute('style', `position:fixed;left:-10000px;top:0;width:720px;background:#ffffff;padding:28px;${LIGHT_VARS}`);
+  holder.className = 'pdf-export';
+  holder.setAttribute('style', `position:fixed;left:-10000px;top:0;width:720px;background:#ffffff;padding:28px;color:#1f2937;${LIGHT_VARS}`);
   const clone = cleanup(el.cloneNode(true));
   clone.style.background = '#ffffff';
   holder.appendChild(clone);
@@ -38,13 +39,21 @@ export async function saveElementAsPdf(el, filename) {
     holder.remove();
   }
 
-  const pdf = new jsPDF({ orientation: 'p', unit: 'pt', format: 'a4' });
+  const A4W = 595.28;
+  const A4H = 841.89;
+  const margin = 24;
+  const usableW = A4W - margin * 2;
+  const ratio = usableW / canvas.width; // points per pixel
+  const totalH = canvas.height * ratio;
+  // A short report gets a page the size of its content instead of an A4 with a big empty
+  // bottom; anything longer is cut across normal A4 pages.
+  const singlePage = totalH + margin * 2 <= A4H;
+  const pdf = singlePage
+    ? new jsPDF({ orientation: 'p', unit: 'pt', format: [A4W, totalH + margin * 2] })
+    : new jsPDF({ orientation: 'p', unit: 'pt', format: 'a4' });
   const pageW = pdf.internal.pageSize.getWidth();
   const pageH = pdf.internal.pageSize.getHeight();
-  const margin = 24;
-  const usableW = pageW - margin * 2;
   const usableH = pageH - margin * 2;
-  const ratio = usableW / canvas.width; // points per pixel
   const sliceH = Math.max(1, Math.floor(usableH / ratio));
 
   let y = 0;
