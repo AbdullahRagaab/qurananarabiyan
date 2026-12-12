@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { currentMonth, fmtDate, fmtMonth, fmtTime, methodAr, progressTypeAr, sessionStatusAr, subStatusAr } from '../helpers';
 import { Spinner } from './Loading';
+import { useAuth } from '../store';
+import { askConfirm } from './Confirm';
 import { saveElementAsPdf, pdfFileName } from '../pdf';
 import MonthPicker from './MonthPicker';
 
