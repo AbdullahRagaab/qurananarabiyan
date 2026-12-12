@@ -2489,3 +2489,42 @@ body.qa-header-tabs .content .tabs { display: none; }
   background: rgba(220, 38, 38, .14); border-color: var(--danger); color: var(--danger);
 }
 .user-card-actions .btn.is-busy { opacity: .6; cursor: progress; }
+
+/* In-app confirm: the admin's own card instead of the browser's box, with the domain name
+   gone. A centred card on a desktop, a sheet from the bottom on a phone. */
+.confirm-modal {
+  max-width: 420px; padding: 20px; border-radius: 16px;
+  display: flex; flex-direction: column; gap: 16px;
+  border: 1px solid var(--border);
+  animation: confirm-in .16s ease;
+}
+.confirm-text { margin: 0; font-size: 15px; line-height: 1.85; color: var(--text); }
+.confirm-actions { display: flex; gap: 10px; }
+.confirm-actions .btn { flex: 1 1 0; min-height: 44px; font-size: 14.5px; }
+.btn.danger-solid { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn.danger-solid:hover { filter: brightness(.94); }
+.btn.danger-solid:active { filter: brightness(.88); transform: scale(.99); }
+
+@keyframes confirm-in {
+  from { opacity: 0; transform: translateY(8px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes confirm-sheet {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+
+@media (max-width: 600px) {
+  .confirm-backdrop { align-items: flex-end; padding: 0; }
+  .confirm-modal {
+    max-width: none; width: 100%;
+    border-radius: 20px 20px 0 0; border-bottom: 0;
+    padding: 20px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+    animation: confirm-sheet .22s ease;
+  }
+  .confirm-actions { flex-direction: column; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confirm-modal { animation: none; }
+}
