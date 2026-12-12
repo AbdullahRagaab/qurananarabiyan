@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { Skeleton } from './Loading';
 import { askConfirm } from './Confirm';
+import { toast } from './Toast';
 import { fmtDateTime } from '../helpers';
 
 const roleAr = { student: 'طالب', teacher: 'معلم', admin: 'إدارة' };
@@ -57,9 +58,11 @@ export default function PasswordResets({ onChange }) {
     setBusy(row._id);
     try {
       await api(`/api/password-resets/${row._id}/dismiss`, { method: 'POST' });
+      toast('تم تجاهل الطلب.');
       load();
     } catch (e) {
       setError(e.message);
+      toast(e.message, { type: 'error' });
     } finally {
       setBusy('');
     }
