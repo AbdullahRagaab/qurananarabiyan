@@ -158,6 +158,26 @@ router.get('/attendance', async (req, res) => {
 });
 
 // Taking a student off the roster: the mark is removed, not archived.
+// Removing a wrong entry. A teacher may remove only what he recorded himself; an admin may
+// remove any entry. Without this a mistyped mark stays and skews the student's averages.
+router.delete('/:id', async (req, res) => {
+  try {
+    const entry = await Progress.findById(req.params.id).select('teacher student');
+    if (!entry) return res.status(404).json({ message: 'التسجيل غير موجود' });
+    if (req.user.role !== 'admin') {
+      if (req.user.role !== 'teacher') return res.status(403).json({ message: 'ليس لديك صلاحية' });
+      if (String(entry.teacher || '') !== String(req.user._id)) {
+        return res.status(403).json({ message: 'هذا التسجيل ليس من تسجيلاتك' });
+      }
+    }
+    await Progress.deleteOne({ _id: entry._id });
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('[progress] delete failed:', e.message);
+    res.status(500).json({ message: 'تعذر حذف التسجيل' });
+  }
+});
+
 router.delete('/attendance', async (req, res) => {
   if (req.user.role === 'student') return res.status(403).json({ message: 'ليس لديك صلاحية' });
   const studentId = String(req.query.studentId || '');

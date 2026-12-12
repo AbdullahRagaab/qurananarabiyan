@@ -7,6 +7,8 @@ import MonthPicker from './MonthPicker';
 
 // Monthly report. If fixedStudentId is null, shows a student picker (teacher/admin).
 export default function Report({ fixedStudentId }) {
+  const { user } = useAuth();
+  const canDelete = user && user.role !== 'student';
   const [students, setStudents] = useState([]);
   const [studentId, setStudentId] = useState(fixedStudentId || '');
   const [month, setMonth] = useState(currentMonth());
@@ -39,6 +41,22 @@ export default function Report({ fixedStudentId }) {
       setReport(null);
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function removeEntry(p) {
+    const ok = await askConfirm({
+      message: 'سيتم حذف هذا التسجيل من متابعة الطالب. لا يمكن التراجع بعد الحذف.',
+      danger: true,
+      confirmLabel: 'حذف',
+      cancelLabel: 'تراجع',
+    });
+    if (!ok) return;
+    try {
+      await api(`/api/progress/${p._id}`, { method: 'DELETE' });
+      setReport((r) => (r ? { ...r, progress: r.progress.filter((x) => x._id !== p._id) } : r));
+    } catch (e) {
+      setError(e.message);
     }
   }
 
@@ -124,7 +142,7 @@ export default function Report({ fixedStudentId }) {
           <h4>متابعة التقدم</h4>
           {report.progress.length === 0 ? <p className="muted">لا توجد متابعة مسجلة هذا الشهر.</p> : (
             <table>
-              <thead><tr><th>التاريخ</th><th>النوع</th><th>السورة</th><th>الصفحات</th><th>من - إلى</th><th>التقييم</th><th>ملاحظات</th></tr></thead>
+              <thead><tr><th>التاريخ</th><th>النوع</th><th>السورة</th><th>الصفحات</th><th>من - إلى</th><th>التقييم</th><th>ملاحظات</th>{canDelete && <th />}</tr></thead>
               <tbody>
                 {report.progress.map((p) => (
                   <tr key={p._id}>
@@ -135,6 +153,11 @@ export default function Report({ fixedStudentId }) {
                     <td>{p.fromAyah != null ? `${p.fromAyah} - ${p.toAyah ?? ''}` : '-'}</td>
                     <td>{p.grade != null ? `${p.grade}/10` : '-'}</td>
                     <td>{p.notes || '-'}</td>
+                    {canDelete && (
+                      <td>
+                        <button type="button" className="btn small" onClick={() => removeEntry(p)}>حذف</button>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
