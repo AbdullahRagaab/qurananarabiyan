@@ -25,6 +25,7 @@ import Wird from './pages/Wird';
 import Reciters from './pages/Reciters';
 import CalendarPage from './pages/CalendarPage';
 import Adhkar from './pages/Adhkar';
+import Tasbih from './pages/Tasbih';
 import MustChangePassword from './components/MustChangePassword';
 import ConfirmHost from './components/Confirm';
 import ToastHost from './components/Toast';
@@ -316,6 +317,7 @@ export default function App() {
           <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/reciters/:id" element={<Reciters />} />
           <Route path="/adhkar" element={<Adhkar />} />
+          <Route path="/tasbih" element={<Tasbih />} />
           <Route path="/teachers" element={<SignedIn><Teachers /></SignedIn>} />
           <Route path="/" element={<Welcome />} />
           <Route path="/home" element={<Home />} />
