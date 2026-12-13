@@ -26,7 +26,9 @@ const TAB_ICONS = {
   'المدفوعات': 'money',
   'الحصص': 'calendar',
   'تذكيرات': 'bell',
-  'تذكراتي': 'bell',
+  // تذكراتي is the upcoming-class reminders by time, so it reads as a clock, not the
+  // notifications bell it used to share.
+  'تذكراتي': 'clock',
   'تقريري الشهري': 'doc',
   'طلبات التسجيل': 'pencil',
   'المعلمون': 'people',
@@ -99,10 +101,12 @@ export default function BottomBar() {
   const roleLabels = own.length ? own : allowed;
   // The admin's phone footer is his own tab row, in the header's order: the first five fit on
   // the bar with the open one marked, and the rest live behind المزيد. Every other role keeps
-  // the three pinned tabs it has always had.
+  // the three pinned tabs it has always had, except the teacher: his bar is the whole tab row
+  // the desktop header shows, with no Quran links and no المزيد, so the two match exactly.
   const adminBar = !guest && role === 'admin' ? roleLabels.slice(0, 5) : null;
-  const pinned = adminBar || (guest ? [] : wanted.map((w) => roleLabels.find((l) => sameTab(l, w))).filter(Boolean));
-  const rest = adminBar ? roleLabels.slice(5) : roleLabels.filter((l) => !pinned.includes(l));
+  const teacherBar = !guest && role === 'teacher' ? roleLabels : null;
+  const pinned = adminBar || teacherBar || (guest ? [] : wanted.map((w) => roleLabels.find((l) => sameTab(l, w))).filter(Boolean));
+  const rest = adminBar ? roleLabels.slice(5) : teacherBar ? [] : roleLabels.filter((l) => !pinned.includes(l));
   // guests: two Quran pages + three sections on the bar, in this order, then المزيد;
   // everything else (المواقيت included) lives in المزيد
   const GUEST_BAR = ['/adhkar', '/wird', '/reciters'];
@@ -129,7 +133,7 @@ export default function BottomBar() {
   // swipe moves one tab; the first and last do nothing. Phone only: the listener checks the
   // viewport on every touch. A ref keeps the handler current without re-binding it.
   const swipeItems = [
-    ...(adminBar ? [] : [
+    ...(adminBar || teacherBar ? [] : [
       { active: isQuran, go: () => navigate('/mushaf') },
       { active: isTafsir, go: () => navigate('/tafsir') },
     ]),
@@ -199,7 +203,7 @@ export default function BottomBar() {
 
   return (
     <>
-      {open && (
+      {open && !teacherBar && (
         <>
           <div className="bottom-sheet-backdrop" onClick={() => setOpen(false)} />
           <div className="bottom-sheet" role="dialog" aria-label="المزيد">
@@ -229,8 +233,9 @@ export default function BottomBar() {
         </>
       )}
       <nav className="bottom-nav" aria-label="التنقل السفلي" ref={navRef}>
-        {/* The admin's bar is his tab row, and his Quran pages sit in the sheet instead. */}
-        {!adminBar && (
+        {/* The admin's bar is his tab row, and his Quran pages sit in the sheet instead.
+            The teacher's bar is his tab row too, and he has no Quran pages on it at all. */}
+        {!adminBar && !teacherBar && (
           <>
             <Link className={isQuran ? 'active' : ''} to="/mushaf">
               <BarIcon name="mushaf" />
@@ -260,10 +265,12 @@ export default function BottomBar() {
             <span className="lbl">{label}</span>
           </button>
         ))}
-        <button type="button" className={moreActive ? 'active' : ''} onClick={() => setOpen(!open)} aria-expanded={open}>
-          <BarIcon name="more" />
-          <span className="lbl">المزيد</span>
-        </button>
+        {!teacherBar && (
+          <button type="button" className={moreActive ? 'active' : ''} onClick={() => setOpen(!open)} aria-expanded={open}>
+            <BarIcon name="more" />
+            <span className="lbl">المزيد</span>
+          </button>
+        )}
       </nav>
     </>
   );
