@@ -73,14 +73,46 @@ function Subscription() {
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // The teacher this student pays. Picked here, saved on his account, and carried by the
+  // transfer he sends.
+  const { user, refresh } = useAuth();
+  const [dir, setDir] = useState({ teachers: [], fallback: {} });
+  const [teacherId, setTeacherId] = useState(user?.teacher || '');
+  const [teacherName, setTeacherName] = useState(user?.teacherInfo?.name || '');
+  const [pickError, setPickError] = useState('');
+  const [picking, setPicking] = useState(false);
 
   function load() {
     api('/api/subscriptions/mine').then((d) => setSubs(d.subscriptions)).catch(() => {});
   }
   useEffect(() => {
     api('/api/config').then(setConfig).catch(() => {});
+    api('/api/users/teachers/directory').then(setDir).catch(() => {});
     load();
   }, []);
+
+  // A transfer under review pins the teacher for this month: it cannot be re-pointed while
+  // someone is looking at it.
+  const waiting = subs.some((s) => s.status === 'pending');
+  const chosen = (dir.teachers || []).find((t) => String(t._id) === String(teacherId)) || null;
+  const wallet = chosen && chosen.payWallet ? chosen.payWallet : dir.fallback?.vodafoneCashNumber || '';
+  const instapay = chosen && chosen.payInstapay ? chosen.payInstapay : dir.fallback?.instapayHandle || '';
+
+  async function pickTeacher(t) {
+    if (waiting || picking) return;
+    setPickError('');
+    setPicking(true);
+    try {
+      const d = await api('/api/users/me/teacher', { method: 'PATCH', body: { teacherId: t._id } });
+      setTeacherId(d.teacher._id);
+      setTeacherName(d.teacher.name);
+      if (refresh) refresh();
+    } catch (err) {
+      setPickError(err.message);
+    } finally {
+      setPicking(false);
+    }
+  }
 
   function set(k) {
     return (e) => setForm({ ...form, [k]: e.target.value });
@@ -110,6 +142,7 @@ function Subscription() {
       return setError('رقم المحفظة الذي حوّلت منه غير صحيح. اكتبه بالأرقام، مثل ٠١٠١٢٣٤٥٦٧٨');
     }
     if (!shot) return setError('ارفع لقطة شاشة التحويل');
+    if (!teacherId) return setError('اختر معلمك أولًا، ثم أرسل التحويل');
     setError('');
     setMsg('');
     setBusy(true);
@@ -158,6 +191,55 @@ function Subscription() {
         {mine?.status === 'rejected' && mine.adminNote && <p className="muted">ملاحظة الإدارة: {mine.adminNote}</p>}
         {mine?.status === 'confirmed' && mine.amount ? <p className="muted">تم تأكيد {mine.amount} جنيه.</p> : null}
       </div>
+      <div className="card" data-testid="my-teacher">
+        <h3>معلمك</h3>
+        <p className="muted" style={{ marginTop: -4 }}>
+          {waiting
+            ? 'تحويلك قيد المراجعة، ولا يمكن تغيير المعلم قبل أن يُراجع.'
+            : 'اختر المعلم الذي ستحوّل إليه اشتراكك. التحويل يذهب إليه ويظهر في اشتراكاته.'}
+        </p>
+        {dir.teachers?.length ? (
+          <div className="teacher-pick">
+            {dir.teachers.map((t) => {
+              const on = String(t._id) === String(teacherId);
+              return (
+                <button
+                  key={t._id}
+                  type="button"
+                  className={`teacher-row${on ? ' on' : ''}`}
+                  disabled={waiting || picking}
+                  onClick={() => pickTeacher(t)}
+                  aria-pressed={on}
+                >
+                  <span className="teacher-radio" aria-hidden="true" />
+                  <span className="teacher-who">
+                    <b>{t.name}</b>
+                    {t.bio ? <span className="muted">{t.bio}</span> : null}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="muted">لا يوجد معلمون متاحون الآن. تواصل مع الإدارة.</p>
+        )}
+        {pickError && <div className="error">{pickError}</div>}
+        {teacherName && (wallet || instapay) && (
+          <div className="teacher-wallet">
+            <div className="tw-head">حوّل إلى {teacherName}</div>
+            {wallet && <p>فودافون كاش: <b dir="ltr">{wallet}</b></p>}
+            {instapay && <p>إنستاباي: <b dir="ltr">{instapay}</b></p>}
+            <p className="muted">
+              {chosen && chosen.payWallet && chosen.payInstapay
+                ? 'هذه أرقام معلمك نفسه، وتُحفظ مع التحويل ليراجعه هو.'
+                : chosen && (chosen.payWallet || chosen.payInstapay)
+                  ? 'أرقام معلمك تظهر هنا، وما لم يسجّله منها يظهر بأرقام الأكاديمية.'
+                  : 'هذه أرقام الأكاديمية، لأن معلمك لم يسجّل أرقامه بعد.'}
+            </p>
+          </div>
+        )}
+      </div>
+
       <div className="card pay-info">
         <h3>طرق الدفع</h3>
         {config.vodafoneCashNumber && <p>فودافون كاش: <b dir="ltr">{config.vodafoneCashNumber}</b></p>}
@@ -223,7 +305,9 @@ function Subscription() {
         )}
         {error && <div className="error">{error}</div>}
         {msg && <div className="success">{msg}</div>}
-        <button className="btn primary" disabled={busy}>{busy ? 'جارٍ الإرسال...' : 'إرسال للمراجعة'}</button>
+        <button className="btn primary" disabled={busy || !teacherId}>
+          {busy ? 'جارٍ الإرسال...' : teacherName ? `إرسال إلى ${teacherName}` : 'اختر معلمك أولاً'}
+        </button>
       </form>
 
       <h3>اشتراكاتي</h3>
