@@ -131,8 +131,11 @@ function publicSub(sub) {
   delete doc.screenshotUrl;
   delete doc.receiptPublicId;
   // Older rows were written before paidTotal existed: their whole amount was the money received.
-  const received = Number(doc.paidTotal || 0)
-    || Math.max(0, Number(doc.amount || 0) - Number(doc.pendingAmount || 0));
+  // A row that carries paidTotal keeps it, zero included: a rejected transfer received nothing,
+  // so the fallback must not turn its claimed amount into confirmed money.
+  const received = doc.paidTotal != null
+    ? Number(doc.paidTotal)
+    : Math.max(0, Number(doc.amount || 0) - Number(doc.pendingAmount || 0));
   // What is still owed on the month, so every screen shows the same number.
   const owed = doc.expectedAmount != null
     ? Math.max(0, Number(doc.expectedAmount) - (received + Number(doc.pendingAmount || 0)))
