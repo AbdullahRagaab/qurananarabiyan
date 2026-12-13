@@ -15,7 +15,6 @@ import ThemeToggle from './ThemeToggle';
 import Logo from './components/Logo';
 import { ROLE_TABS, openTab, sameTab, useNavState } from './nav';
 import BottomBar from './components/BottomBar';
-import StartupSplash from './components/StartupSplash';
 import Loading from './components/Loading';
 import PlayerBar from './components/PlayerBar';
 import DailyDua from './DailyDua';
@@ -78,6 +77,26 @@ class ErrorBoundary extends Component {
 }
 
 // A quiet strip while the phone has no internet.
+// The green launch screen is for the installed app only. In a browser tab the old loading
+// screen stays exactly as it was, so the desktop page is untouched.
+const installedApp = () => {
+  try {
+    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  } catch (e) {
+    return false;
+  }
+};
+const LaunchScreen = () => (
+  <div
+    style={{
+      position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+      background: '#14532d', zIndex: 9999,
+    }}
+  >
+    <img src="/icon-192-v3.png" alt="" style={{ width: '40vmin', height: '40vmin', display: 'block' }} />
+  </div>
+);
+
 function OfflineStrip() {
   const [offline, setOffline] = useState(typeof navigator !== 'undefined' && navigator.onLine === false);
   useEffect(() => {
@@ -104,11 +123,6 @@ function Home() {
   // The admin's tab row lives in the header, so the strip inside the screen is not drawn.
   // The body also carries the signed-in role, so a header rule can be scoped to the screens
   // that need it without touching the others.
-  // The green launch background belongs to the splash only; once the app is ready the page
-  // goes back to its own theme background.
-  useEffect(() => {
-    if (!loading) document.documentElement.classList.remove('qa-booting');
-  }, [loading]);
   useEffect(() => {
     const role = user?.role;
     const on = !!user && ['admin', 'teacher', 'student'].includes(role);
@@ -123,7 +137,7 @@ function Home() {
   }, [user?.role]);
   // A deep link straight to /home used to be thrown back to the welcome screen while the
   // session was still loading.
-  if (loading) return <StartupSplash />;
+  if (loading) return installedApp() ? <LaunchScreen /> : <div className="center-screen"><Loading label="جارٍ تجهيز التطبيق..." /></div>;
   if (!user && authError) {
     return (
       <div className="center-screen">
@@ -267,7 +281,7 @@ export default function App() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [loc.pathname, loading, user]);
-  if (loading) return <StartupSplash />;
+  if (loading) return installedApp() ? <LaunchScreen /> : <div className="center-screen"><Loading label="جارٍ تجهيز التطبيق..." /></div>;
   // A temporary password from the admin has to be replaced before anything else opens.
   if (user && user.mustChangePassword) return <MustChangePassword />;
   return (
