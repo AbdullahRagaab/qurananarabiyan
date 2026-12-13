@@ -78,6 +78,73 @@ router.get('/', async (req, res) => {
   res.json({ users: users.map((u) => ({ ...u, photo: undefined, photoUrl: absolutePhotoUrl(req, u) })) });
 });
 
+// The teachers a student can pick from, with the numbers he transfers to. Never public: the
+// public /api/teachers keeps names and photos only. A teacher who has not set his own numbers
+// is shown the academy's, so a student always has something to transfer to.
+router.get('/teachers/directory', async (req, res) => {
+  if (!['student', 'teacher', 'admin'].includes(req.user.role)) {
+    return res.status(403).json({ message: 'ليس لديك صلاحية' });
+  }
+  const teachers = await User.find({ role: 'teacher', active: true, approval: { $nin: ['pending', 'rejected'] } })
+    .select('name photo bio payWallet payInstapay')
+    .sort({ name: 1 })
+    .lean();
+  res.json({
+    teachers: teachers.map((t) => ({
+      _id: t._id,
+      name: t.name,
+      photoUrl: absolutePhotoUrl(req, t),
+      bio: t.bio || '',
+      payWallet: t.payWallet || '',
+      payInstapay: t.payInstapay || '',
+    })),
+    fallback: {
+      vodafoneCashNumber: process.env.VODAFONE_CASH_NUMBER || '',
+      instapayHandle: process.env.INSTAPAY_HANDLE || '',
+    },
+  });
+});
+
+// The student picks the teacher his subscription goes to. He may change it himself only while
+// no transfer is waiting for review, so a payment under review cannot be re-pointed.
+router.patch('/me/teacher', requireRole('student'), async (req, res) => {
+  try {
+    const { teacherId } = req.body || {};
+    const teacher = teacherId
+      ? await User.findOne({ _id: teacherId, role: 'teacher', active: true }).select('name')
+      : null;
+    if (!teacher) return res.status(400).json({ message: 'اختر معلمًا من القائمة' });
+    const pending = await Subscription.countDocuments({ student: req.user._id, status: 'pending' });
+    if (pending) {
+      return res.status(409).json({ message: 'لا يمكن تغيير المعلم وتحويل قيد المراجعة. انتظر مراجعته أو تواصل مع الإدارة.' });
+    }
+    await User.updateOne({ _id: req.user._id }, { teacher: teacher._id });
+    res.json({ ok: true, teacher: { _id: teacher._id, name: teacher.name } });
+  } catch (e) {
+    console.error('[users] pick teacher failed:', e.message);
+    res.status(500).json({ message: 'حدث خطأ' });
+  }
+});
+
+// A teacher sets the numbers his students transfer to.
+router.patch('/me/wallet', requireRole('teacher'), async (req, res) => {
+  try {
+    const wallet = String(req.body?.payWallet || '').replace(/[\s-]/g, '');
+    const instapay = String(req.body?.payInstapay || '').trim();
+    if (wallet && !/^0\d{9,12}$/.test(wallet)) {
+      return res.status(400).json({ message: 'رقم المحفظة غير صحيح. اكتبه بالأرقام، مثل 01012345678' });
+    }
+    if (instapay && !/^[\w.\-+@]{3,60}$/.test(instapay)) {
+      return res.status(400).json({ message: 'عنوان إنستاباي غير صحيح' });
+    }
+    await User.updateOne({ _id: req.user._id }, { payWallet: wallet, payInstapay: instapay });
+    res.json({ ok: true, payWallet: wallet, payInstapay: instapay });
+  } catch (e) {
+    console.error('[users] wallet failed:', e.message);
+    res.status(500).json({ message: 'حدث خطأ' });
+  }
+});
+
 // Admin creates a teacher or student account.
 router.post('/', requireRole('admin'), async (req, res) => {
   try {
@@ -150,7 +217,7 @@ router.delete('/me/photo', requireRole('teacher', 'admin'), async (req, res) => 
 // Admin edits a user (name/phone/assign teacher/activate-deactivate/reset password).
 router.patch('/:id', requireRole('admin'), async (req, res) => {
   try {
-    const { name, phone, guardianPhone, teacherId, active, password, approval, bio, photo } = req.body || {};
+    const { name, phone, guardianPhone, teacherId, active, password, approval, bio, photo, payWallet, payInstapay } = req.body || {};
     const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ message: 'المستخدم غير موجود' });
     if (name !== undefined) user.name = name.trim();
@@ -171,7 +238,15 @@ router.patch('/:id', requireRole('admin'), async (req, res) => {
         user.photo = '';
       }
     }
-    if (teacherId !== undefined) user.teacher = teacherId || null;
+    if (teacherId !== undefined) {
+      if (teacherId) {
+        const t = await User.findOne({ _id: teacherId, role: 'teacher' }).select('_id');
+        if (!t) return res.status(400).json({ message: 'المعلم غير موجود' });
+      }
+      user.teacher = teacherId || null;
+    }
+    if (payWallet !== undefined) user.payWallet = String(payWallet || '').replace(/[\s-]/g, '');
+    if (payInstapay !== undefined) user.payInstapay = String(payInstapay || '').trim();
     if (active !== undefined) user.active = !!active;
     if (approval !== undefined) {
       if (!['approved', 'rejected'].includes(approval)) return res.status(400).json({ message: 'القرار غير صحيح' });

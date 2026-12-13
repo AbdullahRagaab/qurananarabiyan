@@ -6,6 +6,10 @@ const subscriptionSchema = new mongoose.Schema(
     // The student's name as it was at submit time: a money record stays readable after the
     // account is deleted, instead of turning into a nameless row.
     studentName: { type: String, default: '' },
+    // The teacher this transfer belongs to, and his name as it was at submit time: the row
+    // keeps its owner even if the student later picks another teacher.
+    teacher: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    teacherName: { type: String, default: '' },
     month: { type: String, required: true }, // YYYY-MM
     plan: { type: String, default: 'شهري' },
     amount: { type: Number, required: true },
@@ -33,6 +37,7 @@ const subscriptionSchema = new mongoose.Schema(
 );
 
 subscriptionSchema.index({ student: 1, month: 1 }, { unique: true });
+subscriptionSchema.index({ teacher: 1, status: 1 });
 
 // No code path may confirm a payment on its own: confirmed always carries the admin who
 // did it. The amount check stays a warning on the row, never a decision.

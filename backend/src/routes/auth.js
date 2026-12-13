@@ -21,7 +21,7 @@ async function withTeacher(u, req) {
 }
 
 function publicUser(u, req) {
-  return { id: u._id, name: u.name, email: u.email, role: u.role, phone: u.phone, teacher: u.teacher, photoUrl: absolutePhotoUrl(req, u), bio: u.bio || '', mustChangePassword: !!u.mustChangePassword };
+  return { id: u._id, name: u.name, email: u.email, role: u.role, phone: u.phone, teacher: u.teacher, photoUrl: absolutePhotoUrl(req, u), bio: u.bio || '', payWallet: u.payWallet || '', payInstapay: u.payInstapay || '', mustChangePassword: !!u.mustChangePassword };
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;

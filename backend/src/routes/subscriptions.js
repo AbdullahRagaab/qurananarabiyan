@@ -37,6 +37,14 @@ router.post('/', requireRole('student'), async (req, res) => {
         ? res.status(400).json({ message: 'الصورة كبيرة، جرّب صورة أخرى' })
         : res.status(400).json({ message: 'لقطة الشاشة يجب أن تكون صورة JPG أو PNG' });
     }
+    // Every transfer belongs to a teacher: the one the student picked on his subscription
+    // screen. Without one there is nobody to review it, so it is refused before the upload.
+    const teacher = req.user.teacher
+      ? await User.findOne({ _id: req.user.teacher, role: 'teacher', active: true }).select('name').lean()
+      : null;
+    if (!teacher) {
+      return res.status(400).json({ message: 'اختر معلمك أولًا، ثم أرسل التحويل' });
+    }
     const existing = await Subscription.findOne({ student: req.user._id, month });
     // A rejected transfer can be sent again with a new screenshot; a pending or
     // confirmed one cannot be duplicated.
@@ -53,6 +61,8 @@ router.post('/', requireRole('student'), async (req, res) => {
     const upload = await uploadReceipt(screenshot, { studentId: String(req.user._id), month });
     const fields = {
       studentName: req.user.name || '',
+      teacher: teacher._id,
+      teacherName: teacher.name || '',
       plan: planName,
       amount: amountNum,
       method,
@@ -149,8 +159,10 @@ router.get('/', requireRole('admin', 'teacher'), async (req, res) => {
   // A teacher's list is the subscriptions of the students on his own class rosters. The
   // filter stays on the row itself, so the ?q= search below can never reach another student.
   if (req.user.role === 'teacher') {
+    // His own transfers, plus today's rows that carry no teacher for a student on his own
+    // rosters: the change must not hide a single row he can see now.
     const ids = await teacherStudentIds(req.user);
-    filter.student = { $in: [...ids] };
+    filter.$and = [{ $or: [{ teacher: req.user._id }, { teacher: null, student: { $in: [...ids] } }] }];
   }
   if (req.query.status) filter.status = req.query.status;
   if (/^\d{4}-\d{2}$/.test(String(req.query.month || ''))) filter.month = String(req.query.month);
