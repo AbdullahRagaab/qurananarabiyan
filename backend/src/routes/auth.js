@@ -147,12 +147,12 @@ const resetPerIp = rateLimit({
   key: (r) => `reset:${r.ip}`,
   message: 'طلبات كثيرة من نفس الجهاز، جرّب بعد ساعة',
 });
-const RESET_ANSWER = 'لو الحساب موجود عندنا، الإدارة هتجهّز لك كلمة مرور مؤقتة وتوصّلها لك.';
+const RESET_ANSWER = 'إن كان الحساب مسجلًا عندنا، فستجهّز الإدارة كلمة مرور مؤقتة وتوصلها إليك.';
 
 router.post('/reset-request', resetPerIp, async (req, res) => {
   try {
     const identifier = String((req.body || {}).identifier || '').trim();
-    if (!identifier) return res.status(400).json({ message: 'اكتب بريدك الإلكتروني أو رقم تليفونك' });
+    if (!identifier) return res.status(400).json({ message: 'اكتب بريدك الإلكتروني أو رقم هاتفك' });
     const digits = identifier.replace(/[^0-9]/g, '');
     const or = [{ email: identifier.toLowerCase() }];
     if (digits.length >= 8) or.push({ phone: identifier }, { phone: digits });

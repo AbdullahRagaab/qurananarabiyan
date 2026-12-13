@@ -542,7 +542,8 @@ function Users({ onPending }) {
   const load = useCallback(() => {
     api('/api/users').then((d) => {
       setUsers(d.users);
-      setTeachers(d.users.filter((u) => u.role === 'teacher'));
+      // A deactivated account cannot log in, so it must never be offered as an assignable teacher.
+      setTeachers(d.users.filter((u) => u.role === 'teacher' && u.active));
     }).catch((e) => setError(e.message));
   }, []);
   useEffect(load, [load]);
@@ -681,7 +682,7 @@ function Users({ onPending }) {
   // A temporary password without a waiting request: the person called and cannot get in.
   // Shown once here, then only a hash is kept.
   async function issueTempPassword(u) {
-    if (!(await askConfirm({ message: `إصدار كلمة مرور مؤقتة لـ ${u.name}؟ كل جلساته الحالية هتتوقف، وهيتطلب تغييرها أول دخول.` }))) return;
+    if (!(await askConfirm({ message: `إصدار كلمة مرور مؤقتة لـ ${u.name}؟ ستتوقف كل جلساته الحالية، وسيُطلب منه تغييرها عند أول دخول.` }))) return;
     setError('');
     setMsg('');
     try {

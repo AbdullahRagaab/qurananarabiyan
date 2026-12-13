@@ -21,7 +21,7 @@ async function resolveStudent(req, res) {
     return null;
   }
   if (!(await teacherOwnsStudent(student._id, req.user))) {
-    res.status(403).json({ message: 'الطالب ده مش من طلابك' });
+    res.status(403).json({ message: 'هذا الطالب ليس من طلابك' });
     return null;
   }
   return student;

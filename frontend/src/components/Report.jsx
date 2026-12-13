@@ -22,7 +22,7 @@ export default function Report({ fixedStudentId }) {
 
   useEffect(() => {
     if (!fixedStudentId) {
-      api('/api/users?role=student').then((d) => setStudents(d.users)).catch(() => {});
+      api('/api/users?role=student').then((d) => setStudents((d.users || []).filter((u) => u.active))).catch(() => {});
     }
   }, [fixedStudentId]);
 
