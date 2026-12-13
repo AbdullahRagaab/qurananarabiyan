@@ -2779,7 +2779,9 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
 [data-theme='dark'] .tasbih-chip.on { background: var(--green-light); border-color: var(--green-light); color: #06210f; }
 
 .tasbih-stage { display: flex; justify-content: center; }
-.tasbih-dial { position: relative; width: min(74vw, 320px); height: min(74vw, 320px); border: 0; padding: 0; border-radius: 50%; background: var(--card); box-shadow: 0 10px 30px rgba(20, 83, 45, .12); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform .08s ease, box-shadow .2s; }
+/* الدائرة زر، وزر لا يرث خط الصفحة تلقائيًا: بدونه كان وجه السبحة يُرسم بخط المتصفح
+   الافتراضي فتظهر الصفر مربعًا صغيرًا بدل صفر أميري. */
+.tasbih-dial { font-family: inherit; position: relative; width: min(74vw, 320px); height: min(74vw, 320px); border: 0; padding: 0; border-radius: 50%; background: var(--card); box-shadow: 0 10px 30px rgba(20, 83, 45, .12); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform .08s ease, box-shadow .2s; }
 .tasbih-dial:active:not(:disabled) { transform: scale(.97); }
 .tasbih-dial:focus-visible { outline: 3px solid var(--green-light); outline-offset: 4px; }
 .tasbih-dial.done { cursor: default; box-shadow: 0 12px 34px rgba(20, 83, 45, .2); }
