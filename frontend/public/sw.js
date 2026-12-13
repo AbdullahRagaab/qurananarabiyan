@@ -61,8 +61,8 @@ self.addEventListener('push', (event) => {
   const title = data.title || 'قرآناً عربياً';
   const options = {
     body: data.body || '',
-    icon: '/icon-192.png',
-    badge: '/icon-192.png',
+    icon: '/icon-192-v2.png',
+    badge: '/icon-192-v2.png',
     dir: 'rtl',
     lang: 'ar',
     tag: data.tag || 'quran-academy',
