@@ -41,7 +41,9 @@ const BarIcon = ({ name }) => (
 );
 
 const PINNED = {
-  student: ['حصصي', 'تقدمي', 'الاشتراك'],
+  // A student's bar follows the order of his header tab row exactly (حصصي، الاشتراك، تقدمي),
+  // so the two rows read the same on a phone and on a wide screen.
+  student: ['حصصي', 'الاشتراك', 'تقدمي'],
   teacher: ['حصصي', 'الطلاب', 'التقارير'],
   admin: ['الرئيسية', 'المستخدمون', 'المدفوعات'],
 };
