@@ -130,12 +130,13 @@ function publicSub(sub) {
   delete doc.screenshot;
   delete doc.screenshotUrl;
   delete doc.receiptPublicId;
-  // Older rows were written before paidTotal existed: their whole amount was the money received.
-  // A row that carries paidTotal keeps it, zero included: a rejected transfer received nothing,
-  // so the fallback must not turn its claimed amount into confirmed money.
-  const received = doc.paidTotal != null
-    ? Number(doc.paidTotal)
-    : Math.max(0, Number(doc.amount || 0) - Number(doc.pendingAmount || 0));
+  // Older confirmed rows were written before paidTotal existed and carry a zero for it: their
+  // whole amount was the money received. A row that is not confirmed carries no money of its
+  // own, so a rejected or pending transfer reads zero instead of its claimed amount.
+  const stored = Number(doc.paidTotal || 0);
+  const received = stored === 0 && doc.status === 'confirmed'
+    ? Math.max(0, Number(doc.amount || 0) - Number(doc.pendingAmount || 0))
+    : stored;
   // What is still owed on the month, so every screen shows the same number.
   const owed = doc.expectedAmount != null
     ? Math.max(0, Number(doc.expectedAmount) - (received + Number(doc.pendingAmount || 0)))
