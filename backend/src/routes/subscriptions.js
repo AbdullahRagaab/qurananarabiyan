@@ -130,11 +130,14 @@ function publicSub(sub) {
   delete doc.screenshot;
   delete doc.screenshotUrl;
   delete doc.receiptPublicId;
+  // Older rows were written before paidTotal existed: their whole amount was the money received.
+  const received = Number(doc.paidTotal || 0)
+    || Math.max(0, Number(doc.amount || 0) - Number(doc.pendingAmount || 0));
   // What is still owed on the month, so every screen shows the same number.
   const owed = doc.expectedAmount != null
-    ? Math.max(0, Number(doc.expectedAmount) - (Number(doc.paidTotal || 0) + Number(doc.pendingAmount || 0)))
+    ? Math.max(0, Number(doc.expectedAmount) - (received + Number(doc.pendingAmount || 0)))
     : null;
-  return { ...doc, hasReceipt, remaining: owed };
+  return { ...doc, hasReceipt, paid: received, remaining: owed };
 }
 
 // The only way to see a transfer screenshot: signed in, and either the admin or the student who owns it.

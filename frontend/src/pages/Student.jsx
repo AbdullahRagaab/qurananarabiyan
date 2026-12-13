@@ -195,7 +195,7 @@ function Subscription() {
         {mine && mine.remaining > 0 && (
           <p className="pay-remaining">
             <b>باقي عليك {arDigits(mine.remaining)} جنيه</b>
-            {mine.paidTotal ? ` — دفعت ${arDigits(mine.paidTotal)} من ${arDigits(mine.expectedAmount)}.` : null}
+            {mine.paid ? ` — دفعت ${arDigits(mine.paid)} من ${arDigits(mine.expectedAmount)}.` : null}
           </p>
         )}
         {mine?.status === 'partial' && (
