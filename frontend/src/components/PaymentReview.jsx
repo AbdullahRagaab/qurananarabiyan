@@ -93,6 +93,7 @@ export default function PaymentReview({ sub, onClose, onReview }) {
             <div className="fact"><span>وقت التحويل (من الطالب)</span><b>{sub.paidAt ? fmtDateTime(sub.paidAt) : '-'}</b></div>
             <div className="fact"><span>وقت وصول الطلب</span><b>{fmtDateTime(sub.createdAt)}</b></div>
             {sub.reference && <div className="fact"><span>رقم العملية</span><b dir="ltr">{sub.reference}</b></div>}
+            <div className="fact"><span>المعلم</span><b>{sub.teacherName || 'غير مربوط بمعلم'}</b></div>
             <div className="fact"><span>الحالة</span><b>{subStatusAr[sub.status]}</b></div>
           </div>
         </div>

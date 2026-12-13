@@ -250,6 +250,33 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--green-light
 
 .pay-info p { margin: 6px 0; }
 
+/* The student's teacher picker: rows that read as a choice, and under them the transfer
+   numbers of the teacher he picked. */
+.teacher-pick { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.teacher-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px;
+  padding: 11px 12px; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--card); color: var(--text); font: inherit; text-align: start; cursor: pointer;
+}
+.teacher-row:disabled { cursor: default; opacity: .75; }
+.teacher-row.on { border-color: var(--green-light); background: var(--soft-green); }
+.teacher-radio {
+  flex: none; width: 18px; height: 18px; border-radius: 50%;
+  border: 2px solid var(--choice-border); background: var(--card);
+}
+.teacher-row.on .teacher-radio { border-color: var(--green-light); box-shadow: inset 0 0 0 4px var(--green-light); }
+.teacher-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.teacher-who b { font-size: 14.5px; }
+.teacher-who .muted { font-size: 12.5px; }
+.teacher-wallet {
+  margin-top: 12px; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid var(--stat-border); background: var(--stat-bg);
+}
+.teacher-wallet .tw-head { font-weight: 700; margin-bottom: 6px; }
+.teacher-wallet p { margin: 2px 0; }
+.teacher-wallet .muted { margin-top: 6px; font-size: 12.5px; }
+[data-theme='dark'] .teacher-wallet { background: var(--soft-green); border-color: var(--choice-border); }
+
 .sub-card { display: flex; flex-direction: column; gap: 10px; }
 .sub-card .shot img { max-width: 220px; border-radius: 8px; border: 1px solid var(--border); display: block; }
 
