@@ -230,9 +230,11 @@ function Subscription() {
             {wallet && <p>فودافون كاش: <b dir="ltr">{wallet}</b></p>}
             {instapay && <p>إنستاباي: <b dir="ltr">{instapay}</b></p>}
             <p className="muted">
-              {chosen && chosen.payWallet
+              {chosen && chosen.payWallet && chosen.payInstapay
                 ? 'هذه أرقام معلمك نفسه، وتُحفظ مع التحويل ليراجعه هو.'
-                : 'هذه أرقام الأكاديمية، لأن معلمك لم يسجّل أرقامه بعد.'}
+                : chosen && (chosen.payWallet || chosen.payInstapay)
+                  ? 'أرقام معلمك تظهر هنا، وما لم يسجّله منها يظهر بأرقام الأكاديمية.'
+                  : 'هذه أرقام الأكاديمية، لأن معلمك لم يسجّل أرقامه بعد.'}
             </p>
           </div>
         )}
