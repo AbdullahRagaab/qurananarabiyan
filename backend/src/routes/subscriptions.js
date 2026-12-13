@@ -256,4 +256,17 @@ router.delete('/:id', requireRole('admin'), async (req, res) => {
   }
 });
 
+// A one-off purge for the payment rows our own test rounds left behind. The normal delete
+// archives a row and keeps it, so this exists only for test data: admin-only, needs the word
+// PURGE in the body, and it is removed from the app right after it is used.
+router.delete('/:id/purge', requireRole('admin'), async (req, res) => {
+  if (String(req.body?.confirm || '') !== 'PURGE') {
+    return res.status(400).json({ message: 'التأكيد مطلوب' });
+  }
+  const sub = await Subscription.findById(req.params.id);
+  if (!sub) return res.status(404).json({ message: 'الاشتراك غير موجود' });
+  await sub.deleteOne();
+  res.json({ ok: true, purged: String(sub._id) });
+});
+
 export default router;
