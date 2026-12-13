@@ -2767,3 +2767,54 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
 .avatar-img.avatar-xl { border-width: 2px; }
 .photo-actions { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
 .photo-card .photo-note { text-align: center; margin: 14px auto 0; max-width: 340px; }
+
+/* ---------- السبحة ----------
+   One counter, one ring, no scrolling: the dial is the page. The colours come from the theme
+   variables, so light and dark are the same rules. */
+.tasbih { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 18px 0 8px; }
+.tasbih-dhikr { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 620px; }
+.tasbih-chip { font-family: inherit; font-size: 14px; padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--choice-border); background: var(--surface); color: var(--text); cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+.tasbih-chip:hover { border-color: var(--green-light); }
+.tasbih-chip.on { background: var(--green); border-color: var(--green); color: #fff; }
+[data-theme='dark'] .tasbih-chip.on { background: var(--green-light); border-color: var(--green-light); color: #06210f; }
+
+.tasbih-stage { display: flex; justify-content: center; }
+.tasbih-dial { position: relative; width: min(74vw, 320px); height: min(74vw, 320px); border: 0; padding: 0; border-radius: 50%; background: var(--card); box-shadow: 0 10px 30px rgba(20, 83, 45, .12); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform .08s ease, box-shadow .2s; }
+.tasbih-dial:active:not(:disabled) { transform: scale(.97); }
+.tasbih-dial:focus-visible { outline: 3px solid var(--green-light); outline-offset: 4px; }
+.tasbih-dial.done { cursor: default; box-shadow: 0 12px 34px rgba(20, 83, 45, .2); }
+[data-theme='dark'] .tasbih-dial { box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+.tasbih-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.tasbih-track { fill: none; stroke: var(--track); stroke-width: 12; }
+.tasbih-fill { fill: none; stroke: var(--green); stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset .25s ease; }
+[data-theme='dark'] .tasbih-fill { stroke: var(--green-light); }
+.tasbih-dial.done .tasbih-fill { stroke: var(--gold); }
+
+.tasbih-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0 34px; }
+.tasbih-word { font-size: clamp(15px, 4.4vw, 19px); color: var(--heading); }
+[data-theme='dark'] .tasbih-word { color: var(--text); }
+.tasbih-count { font-size: clamp(46px, 15vw, 66px); font-weight: 700; line-height: 1.05; color: var(--green); font-variant-numeric: tabular-nums; }
+[data-theme='dark'] .tasbih-count { color: var(--green-light); }
+.tasbih-dial.done .tasbih-count { color: var(--gold); }
+.tasbih-of { font-size: 13px; color: var(--muted); }
+
+.tasbih-hint { margin: 0; color: var(--muted); font-size: 14px; }
+.tasbih-foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.tasbih-targets { display: flex; gap: 8px; }
+.tasbih-target { font-family: inherit; font-size: 15px; min-width: 62px; padding: 8px 12px; border-radius: 12px; border: 1.5px solid var(--choice-border); background: var(--surface); color: var(--text); cursor: pointer; }
+.tasbih-target.on { background: var(--soft-green); border-color: var(--green); color: var(--soft-green-text); font-weight: 700; }
+[data-theme='dark'] .tasbih-target.on { background: #14301f; border-color: var(--green-light); color: #d7f5e2; }
+
+.tasbih-done { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; background: var(--soft-green); border: 1px solid var(--stat-border); border-radius: 16px; padding: 16px 20px; animation: tasbih-in .35s ease both; }
+[data-theme='dark'] .tasbih-done { background: #12291c; border-color: #1f4d33; }
+.tasbih-done-mark { width: 44px; height: 44px; border-radius: 50%; background: var(--green); display: flex; align-items: center; justify-content: center; animation: tasbih-pop .45s cubic-bezier(.2, 1.4, .4, 1) both; }
+.tasbih-done-mark svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.tasbih-done-line { margin: 0; font-size: 17px; font-weight: 700; color: var(--soft-green-text); }
+[data-theme='dark'] .tasbih-done-line { color: #d7f5e2; }
+.tasbih-done-sub { margin: 0; color: var(--muted); font-size: 14px; }
+@keyframes tasbih-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes tasbih-pop { from { transform: scale(.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .tasbih-done, .tasbih-done-mark { animation: none; }
+  .tasbih-fill { transition: none; }
+}

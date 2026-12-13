@@ -5,6 +5,7 @@ export const SECTION_LINKS = [
   { to: '/reciters', label: 'القراء', icon: 'headset' },
   { to: '/teachers', label: 'المعلمون', icon: 'people' },
   { to: '/adhkar', label: 'الأذكار', icon: 'beads' },
+  { to: '/tasbih', label: 'السبحة', icon: 'tasbih' },
   { to: '/hadith', label: 'الأحاديث', icon: 'book' },
   { to: '/wird', label: 'ورد اليوم', icon: 'leaf' },
   { to: '/prayer', label: 'المواقيت', icon: 'clock' },
@@ -69,6 +70,13 @@ const PATHS = {
       <circle cx="6.8" cy="18.2" r="1.7" />
       <circle cx="17.2" cy="18.2" r="1.7" />
       <path d="M12 18.4v2.8" />
+    </>
+  ),
+  tasbih: (
+    <>
+      <rect x="6.6" y="3.4" width="10.8" height="17.2" rx="3.2" />
+      <circle cx="12" cy="9.4" r="2.7" />
+      <path d="M9.6 15.8h4.8" />
     </>
   ),
   book: (
