@@ -1818,6 +1818,15 @@ body.qa-header-tabs .content .tabs { display: none; }
    the icon. */
 .qa-header-admin .hd-exit-ic { display: none; }
 
+/* The header avatar on the student and teacher screens: its disc was the header's own green,
+   so the circle disappeared into the bar and the initial had nothing to sit on. A cream disc
+   with the green initial makes it read as an avatar on the dark bar. The admin header keeps
+   the look it has today. */
+body.qa-role-student .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img),
+body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img) {
+  background: #fbf7ea; color: var(--green);
+}
+
 /* Phone: the tab row leaves the header and becomes the footer nav (see .bottom-nav), so the
    header is one slim row: the brand at the start, then the name and avatar, the theme
    control and خروج. The toggle is back on a phone, next to خروج. */
