@@ -17,7 +17,8 @@ router.get('/', async (req, res) => {
     if (!(await isPaidStudent(req.user._id))) {
       return res.json({ sessions: [], locked: true, reason: 'subscription' });
     }
-    // A class created without picking students is for everyone (that is what the admin form says).
+    // A class is for the students on its roster. Old rows created before the roster became
+    // required may still be empty; they keep showing to everyone so they are not lost.
     filter.$or = [{ students: req.user._id }, { students: { $size: 0 } }];
   }
   if (req.query.month) {
@@ -83,6 +84,11 @@ router.post('/', requireRole('admin', 'teacher'), async (req, res) => {
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date)) || !/^\d{2}:\d{2}$/.test(String(time))) {
       return res.status(400).json({ message: 'التاريخ أو الوقت غير صحيح' });
+    }
+    // A class always names its students. An empty roster used to mean "everyone", which is the
+    // one reading nobody wants by accident: a forgotten tick sent the class to the whole academy.
+    if (!Array.isArray(studentIds) || !studentIds.length) {
+      return res.status(400).json({ message: 'اختر طالبًا واحدًا على الأقل. الحصة لا تُنشأ بلا طلاب.' });
     }
     const link = String(meetingLink || '').trim();
     if (link && !/^https?:\/\//i.test(link)) {
@@ -172,7 +178,13 @@ router.patch('/:id', requireRole('admin', 'teacher'), async (req, res) => {
       session.meetingLink = link;
     }
     for (const f of fields) if (req.body[f] !== undefined && f !== 'meetingLink') session[f] = req.body[f];
-    if (Array.isArray(req.body.studentIds)) session.students = req.body.studentIds;
+    if (Array.isArray(req.body.studentIds)) {
+      // Same rule as creating one: a class cannot be left with nobody on it.
+      if (!req.body.studentIds.length) {
+        return res.status(400).json({ message: 'اختر طالبًا واحدًا على الأقل. الحصة لا تبقى بلا طلاب.' });
+      }
+      session.students = req.body.studentIds;
+    }
     if (req.user.role === 'admin' && req.body.teacherId) session.teacher = req.body.teacherId;
     await session.save();
     const full = await session.populate([{ path: 'teacher', select: 'name' }, { path: 'students', select: 'name phone' }]);
