@@ -3,6 +3,51 @@ import { api, setToken } from '../api';
 import { useAuth } from '../store';
 import PhotoCrop from './PhotoCrop';
 
+// The teacher's own transfer numbers: the students linked to him transfer here, and the
+// academy's numbers are used for a teacher who leaves these empty.
+function WalletCard() {
+  const { user, refresh } = useAuth();
+  const [wallet, setWallet] = useState(user?.payWallet || '');
+  const [instapay, setInstapay] = useState(user?.payInstapay || '');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [error, setError] = useState('');
+
+  async function save(e) {
+    e.preventDefault();
+    setError('');
+    setMsg('');
+    setBusy(true);
+    try {
+      await api('/api/users/me/wallet', { method: 'PATCH', body: { payWallet: wallet, payInstapay: instapay } });
+      await refresh();
+      setMsg('تم حفظ أرقام التحويل. يراها الطلاب المربوطون بك.');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="card form-card" onSubmit={save} noValidate>
+      <h3>أرقام التحويل</h3>
+      <p className="muted">هذه الأرقام يراها الطالب المربوط بك ليحوّل عليها اشتراكه. لو تركتها فارغة يظهر للطالب أرقام الأكاديمية.</p>
+      <div className="grid2">
+        <label>فودافون كاش
+          <input value={wallet} onChange={(e) => setWallet(e.target.value)} dir="ltr" placeholder="01xxxxxxxxx" />
+        </label>
+        <label>إنستاباي
+          <input value={instapay} onChange={(e) => setInstapay(e.target.value)} dir="ltr" placeholder="name@instapay" />
+        </label>
+      </div>
+      {error && <div className="error">{error}</div>}
+      {msg && <div className="success">{msg}</div>}
+      <button className="btn primary" disabled={busy}>{busy ? 'جارٍ الحفظ...' : 'حفظ الأرقام'}</button>
+    </form>
+  );
+}
+
 // Only teachers (and admins) have a profile photo; students see it on their teacher.
 function PhotoCard() {
   const { user, refresh } = useAuth();
@@ -132,6 +177,7 @@ export default function Account() {
         <p className="muted small-note">لتغيير الاسم أو الرقم تواصل مع الإدارة.</p>
       </div>
 
+      {user?.role === 'teacher' && <WalletCard />}
       {canHavePhoto && <PhotoCard />}
 
       <form className="card account-card form-card" onSubmit={submit}>

@@ -10,6 +10,10 @@ const userSchema = new mongoose.Schema(
     // WhatsApp number of the parent/guardian, used only for the monthly parent report link.
     guardianPhone: { type: String, trim: true, default: '' },
     teacher: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    // The teacher's own transfer numbers. The student pays the teacher he is linked to, so a
+    // teacher who leaves the academy numbers empty falls back to the academy's numbers.
+    payWallet: { type: String, trim: true, default: '' },
+    payInstapay: { type: String, trim: true, default: '' },
     // Profile photo as a small compressed data URL. Teachers and admins only.
     photo: { type: String, default: '' },
     // Short bio shown next to the teacher's name (teachers only).
