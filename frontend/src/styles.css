@@ -2683,7 +2683,10 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
 .pdf-export .report-head h3 { color: #14532d !important; }
 
 /* Arabic month selector: never clipped, always the whole «ديسمبر ٢٠٢٦». */
-.month-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+/* The month field is a div, not a label, so it never got the label's bottom margin:
+   the button under it sat flush against the field's border (and read as one block in dark
+   mode). Same 10px the other fields in a form card already have. */
+.month-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin-bottom: 10px; }
 .month-field-label { font-size: 13px; color: var(--muted); }
 .month-pick {
   display: flex; align-items: center; gap: 4px; width: 100%; min-width: 0;
