@@ -329,6 +329,20 @@ th { color: var(--muted); font-weight: 500; }
 .small-note { margin: 8px 0 0; }
 
 .review-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+/* Phone: on the teacher's own subscriptions screen the decision row stays pinned to the
+   bottom of the review modal, so تأكيد and رفض are reachable without scrolling past the
+   receipt. Scoped to that screen - the admin's review modal is untouched. */
+@media (max-width: 767px) {
+  .teacher-subs-review .review-modal .btn-row {
+    position: sticky;
+    bottom: -18px;
+    z-index: 2;
+    margin: 8px -18px -18px;
+    padding: 10px 18px 18px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+  }
+}
 @media (max-width: 640px) { .review-grid { grid-template-columns: 1fr; } }
 .review-shot { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 /* The receipt keeps its space before the image exists: a fixed frame in the middle of the

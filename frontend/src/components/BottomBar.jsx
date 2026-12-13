@@ -18,6 +18,7 @@ const TAB_ICONS = {
   'حصصي': 'calendar',
   'تقدمي': 'chart',
   'الاشتراك': 'card',
+  'الاشتراكات': 'card',
   'الإشعارات': 'bell',
   'حسابي': 'user',
   'الطلاب': 'people',
