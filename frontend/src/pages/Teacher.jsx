@@ -11,6 +11,7 @@ import Reminders from '../components/Reminders';
 import Report from '../components/Report';
 import NotifyCard from '../components/NotifyCard';
 import Account from '../components/Account';
+import TeacherSubscriptions from '../components/TeacherSubscriptions';
 import Memorization, { useSurahs } from '../components/Memorization';
 import { progressTypeAr, todayLocal } from '../helpers';
 
@@ -251,6 +252,7 @@ export default function Teacher() {
     <Tabs tabs={[
       { label: 'حصصي', content: <MySessions /> },
       { label: 'الطلاب', content: <Students /> },
+      { label: 'الاشتراكات', content: <TeacherSubscriptions /> },
       { label: 'تذكراتي', content: <Reminders /> },
       { label: 'التقارير', content: <Report fixedStudentId={null} /> },
       { label: 'الإشعارات', content: <NotifyCard /> },
