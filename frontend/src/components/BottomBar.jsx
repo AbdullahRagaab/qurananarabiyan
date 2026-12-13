@@ -41,9 +41,7 @@ const BarIcon = ({ name }) => (
 );
 
 const PINNED = {
-  // A student's bar follows the order of his header tab row exactly (حصصي، الاشتراك، تقدمي),
-  // so the two rows read the same on a phone and on a wide screen.
-  student: ['حصصي', 'الاشتراك', 'تقدمي'],
+  student: ['حصصي', 'الاشتراك', 'تقدمي', 'تقريري الشهري', 'الإشعارات', 'حسابي'],
   teacher: ['حصصي', 'الطلاب', 'التقارير'],
   admin: ['الرئيسية', 'المستخدمون', 'المدفوعات'],
 };
@@ -108,11 +106,12 @@ export default function BottomBar() {
   // the desktop header shows, with no Quran links and no المزيد, so the two match exactly.
   const adminBar = !guest && role === 'admin' ? roleLabels.slice(0, 5) : null;
   const teacherBar = !guest && role === 'teacher' ? roleLabels : null;
-  // A student has no Quran page anywhere in the app, so his bar has no المصحف and no التفسير
-  // either: the same bar the teacher has, with his own three pinned tabs and المزيد.
-  const noQuran = Boolean(adminBar) || Boolean(teacherBar) || role === 'student';
-  const pinned = adminBar || teacherBar || (guest ? [] : wanted.map((w) => roleLabels.find((l) => sameTab(l, w))).filter(Boolean));
-  const rest = adminBar ? roleLabels.slice(5) : teacherBar ? [] : roleLabels.filter((l) => !pinned.includes(l));
+  // A student's bar is his header tab row, whole: the same six items in the same order, with
+  // nothing behind المزيد. He has no Quran page anywhere, so no المصحف and no التفسير either.
+  const studentBar = !guest && role === 'student' ? roleLabels : null;
+  const noQuran = Boolean(adminBar) || Boolean(teacherBar) || Boolean(studentBar);
+  const pinned = adminBar || teacherBar || studentBar || (guest ? [] : wanted.map((w) => roleLabels.find((l) => sameTab(l, w))).filter(Boolean));
+  const rest = adminBar ? roleLabels.slice(5) : teacherBar || studentBar ? [] : roleLabels.filter((l) => !pinned.includes(l));
   // guests: two Quran pages + three sections on the bar, in this order, then المزيد;
   // everything else (المواقيت included) lives in المزيد
   const GUEST_BAR = ['/adhkar', '/wird', '/reciters'];
@@ -209,7 +208,7 @@ export default function BottomBar() {
 
   return (
     <>
-      {open && !teacherBar && (
+      {open && !teacherBar && !studentBar && (
         <>
           <div className="bottom-sheet-backdrop" onClick={() => setOpen(false)} />
           <div className="bottom-sheet" role="dialog" aria-label="المزيد">
@@ -271,7 +270,7 @@ export default function BottomBar() {
             <span className="lbl">{label}</span>
           </button>
         ))}
-        {!teacherBar && (
+        {!teacherBar && !studentBar && (
           <button type="button" className={moreActive ? 'active' : ''} onClick={() => setOpen(!open)} aria-expanded={open}>
             <BarIcon name="more" />
             <span className="lbl">المزيد</span>
