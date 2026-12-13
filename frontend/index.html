@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" class="qa-booting">
+<html lang="ar" dir="rtl">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,11 +7,11 @@
     <meta name="theme-color" content="#14532d" />
     <script>try{var t=localStorage.getItem("qa-theme");if(t!=="dark"&&t!=="light"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="icon" href="/favicon-v3.ico" sizes="any" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/icon-16-v3.png" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/icon-32-v3.png" />
-    <link rel="icon" type="image/png" sizes="48x48" href="/icon-48-v3.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-v3.png" />
+    <link rel="icon" href="/favicon-v2.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/icon-16-v2.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icon-32-v2.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/icon-48-v2.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-v2.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="قرآناً عربياً" />
@@ -23,12 +23,16 @@
     <!-- The hadith text keeps the face it has today, exactly as it reads now. -->
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet" />
     <style>
-      /* The launch screen is the app's own green, so the system splash and the first frame are
-         the same colour and nothing white flashes between them. Removed once the app is ready. */
-      html.qa-booting, html.qa-booting body { background: #14532d; margin: 0; }
-      html.qa-booting #qa-splash { position: fixed; inset: 0; display: flex; align-items: center;
-        justify-content: center; background: #14532d; z-index: 9999; }
-      html.qa-booting #qa-splash img { width: 40vmin; height: 40vmin; display: block; }
+      /* The launch screen belongs to the installed app only. A browser tab never sees it:
+         everything here is gated on display-mode: standalone, so the desktop page keeps its
+         own background and its own loading screen exactly as before. */
+      #qa-splash { display: none; }
+      @media all and (display-mode: standalone) {
+        html, body { background: #14532d; }
+        #qa-splash { position: fixed; inset: 0; display: flex; align-items: center;
+          justify-content: center; background: #14532d; z-index: 9999; }
+        #qa-splash img { width: 40vmin; height: 40vmin; display: block; }
+      }
     </style>
   </head>
   <body>
