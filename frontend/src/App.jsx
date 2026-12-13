@@ -15,6 +15,7 @@ import ThemeToggle from './ThemeToggle';
 import Logo from './components/Logo';
 import { ROLE_TABS, openTab, sameTab, useNavState } from './nav';
 import BottomBar from './components/BottomBar';
+import StartupSplash from './components/StartupSplash';
 import Loading from './components/Loading';
 import PlayerBar from './components/PlayerBar';
 import DailyDua from './DailyDua';
@@ -103,6 +104,11 @@ function Home() {
   // The admin's tab row lives in the header, so the strip inside the screen is not drawn.
   // The body also carries the signed-in role, so a header rule can be scoped to the screens
   // that need it without touching the others.
+  // The green launch background belongs to the splash only; once the app is ready the page
+  // goes back to its own theme background.
+  useEffect(() => {
+    if (!loading) document.documentElement.classList.remove('qa-booting');
+  }, [loading]);
   useEffect(() => {
     const role = user?.role;
     const on = !!user && ['admin', 'teacher', 'student'].includes(role);
@@ -117,7 +123,7 @@ function Home() {
   }, [user?.role]);
   // A deep link straight to /home used to be thrown back to the welcome screen while the
   // session was still loading.
-  if (loading) return <div className="center-screen"><Loading label="جارٍ تجهيز التطبيق..." /></div>;
+  if (loading) return <StartupSplash />;
   if (!user && authError) {
     return (
       <div className="center-screen">
@@ -261,7 +267,7 @@ export default function App() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [loc.pathname, loading, user]);
-  if (loading) return <div className="center-screen"><Loading label="جارٍ تجهيز التطبيق..." /></div>;
+  if (loading) return <StartupSplash />;
   // A temporary password from the admin has to be replaced before anything else opens.
   if (user && user.mustChangePassword) return <MustChangePassword />;
   return (
