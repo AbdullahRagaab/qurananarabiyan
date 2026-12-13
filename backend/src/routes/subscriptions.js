@@ -46,9 +46,10 @@ router.post('/', requireRole('student'), async (req, res) => {
       return res.status(400).json({ message: 'اختر معلمك أولًا، ثم أرسل التحويل' });
     }
     const existing = await Subscription.findOne({ student: req.user._id, month });
-    // A rejected transfer can be sent again with a new screenshot; a pending or
-    // confirmed one cannot be duplicated.
-    if (existing && existing.status !== 'rejected') {
+    // A rejected or archived transfer can be sent again with a new screenshot; a pending
+    // or confirmed one cannot be duplicated. Archived rows stay in the log with their
+    // receipt, so they must not lock the student out of that month.
+    if (existing && !['rejected', 'void'].includes(existing.status)) {
       return res.status(409).json({ message: 'يوجد اشتراك مسجل لهذا الشهر بالفعل' });
     }
 
