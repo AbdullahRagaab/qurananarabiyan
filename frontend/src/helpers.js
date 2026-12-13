@@ -2,7 +2,7 @@ const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 export const arDigits = (v) => String(v).replace(/\d/g, (d) => AR_DIGITS[d]);
 
 export const sessionStatusAr = { scheduled: 'مجدولة', done: 'تمت', cancelled: 'ملغية' };
-export const subStatusAr = { pending: 'قيد المراجعة', confirmed: 'مؤكد', rejected: 'مرفوض', void: 'مؤرشف' };
+export const subStatusAr = { pending: 'قيد المراجعة', partial: 'مدفوع جزئيًا', confirmed: 'مؤكد', rejected: 'مرفوض', void: 'مؤرشف' };
 export const methodAr = { vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي' };
 export const progressTypeAr = { hifz: 'حفظ', revision: 'مراجعة', tajweed: 'تجويد', attendance: 'حضور' };
 

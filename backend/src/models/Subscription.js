@@ -28,7 +28,26 @@ const subscriptionSchema = new mongoose.Schema(
     // Snapshot of the plan price at submit time, so the admin can see a mismatch.
     expectedAmount: { type: Number, default: null },
     amountMatches: { type: Boolean, default: null },
-    status: { type: String, enum: ['pending', 'confirmed', 'rejected', 'void'], default: 'pending' },
+    // Money received so far for the month. A transfer smaller than the package is kept as a
+    // partial payment instead of being refused, and a later top-up adds to it.
+    paidTotal: { type: Number, default: 0 },
+    // The transfer currently waiting for review, counted separately until someone confirms it.
+    pendingAmount: { type: Number, default: 0 },
+    // A transfer under half the package price is flagged so the admin looks at it himself.
+    lowFlag: { type: Boolean, default: false },
+    // Every transfer of the month, kept in order, so a top-up never overwrites the receipt
+    // that came before it.
+    transfers: [{
+      amount: { type: Number, default: 0 },
+      receiptPublicId: { type: String, default: '' },
+      senderNumber: { type: String, default: '' },
+      reference: { type: String, default: '' },
+      paidAt: { type: String, default: '' },
+      at: { type: Date, default: Date.now },
+    }],
+    // pending: a transfer is waiting for review. partial: money arrived but the month is not
+    // covered yet. confirmed: the month is covered and active.
+    status: { type: String, enum: ['pending', 'partial', 'confirmed', 'rejected', 'void'], default: 'pending' },
     adminNote: { type: String, default: '' },
     reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     reviewedAt: { type: Date, default: null },

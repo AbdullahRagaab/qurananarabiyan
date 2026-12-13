@@ -9,7 +9,7 @@ import Report from '../components/Report';
 import NotifyCard from '../components/NotifyCard';
 import Account from '../components/Account';
 import { openTab } from '../nav';
-import { compressImage, currentMonth, fmtDate, fmtMonth, methodAr, progressTypeAr, subStatusAr, todayLocal } from '../helpers';
+import { arDigits, compressImage, currentMonth, fmtDate, fmtMonth, methodAr, progressTypeAr, subStatusAr, todayLocal } from '../helpers';
 import { DateFields, TimeFields } from '../components/DateTimeFields';
 
 function Sessions() {
@@ -179,9 +179,11 @@ function Subscription() {
     ? 'لم يُدفع بعد'
     : mine.status === 'confirmed'
       ? 'مدفوع ومؤكد'
-      : mine.status === 'pending'
-        ? 'التحويل تحت المراجعة'
-        : 'التحويل مرفوض، أرسله مرة أخرى';
+      : mine.status === 'partial'
+        ? 'مدفوع جزئيًا'
+        : mine.status === 'pending'
+          ? 'التحويل تحت المراجعة'
+          : 'التحويل مرفوض، أرسله مرة أخرى';
 
   return (
     <div>
@@ -190,6 +192,15 @@ function Subscription() {
         <span className={`badge ${mine ? mine.status : 'pending'}`}>{mineLabel}</span>
         {mine?.status === 'rejected' && mine.adminNote && <p className="muted">ملاحظة الإدارة: {mine.adminNote}</p>}
         {mine?.status === 'confirmed' && mine.amount ? <p className="muted">تم تأكيد {mine.amount} جنيه.</p> : null}
+        {mine && mine.remaining > 0 && (
+          <p className="pay-remaining">
+            <b>باقي عليك {arDigits(mine.remaining)} جنيه</b>
+            {mine.paidTotal ? ` — دفعت ${arDigits(mine.paidTotal)} من ${arDigits(mine.expectedAmount)}.` : null}
+          </p>
+        )}
+        {mine?.status === 'partial' && (
+          <p className="muted">اشتراك الشهر لم يُفعّل بعد. أرسل الباقي من النموذج بالأسفل ويُضاف إلى نفس الشهر.</p>
+        )}
       </div>
       <div className="card" data-testid="my-teacher">
         <h3>معلمك</h3>
