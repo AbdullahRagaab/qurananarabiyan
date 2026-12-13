@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import ThemeToggle from '../ThemeToggle';
 import NavMenu from '../NavMenu';
 import { useAuth } from '../store';
+import { withoutQuran } from './Sections';
 
 // One green header for every public page. Centred title, dark-mode toggle and خروج: always the
 // same markup, so a page can never lose one of them. `extra` = optional wide-screen-only pills.
@@ -12,7 +13,9 @@ import { useAuth } from '../store';
 export default function PageHeader({ title, extra = [], homeLink = false }) {
   const barRef = useRef(null);
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
+  // A student has no Quran page, so a page that offers one does not offer it to him.
+  const pills = withoutQuran(extra, user?.role);
   // What the app's own خروج does: end the session, then land on the entry screen. A guest has
   // no session to end, so the same press simply takes them there.
   const exit = () => { logout(); navigate('/'); };
@@ -44,7 +47,7 @@ export default function PageHeader({ title, extra = [], homeLink = false }) {
         </div>
         <NavMenu inline />
         <div className="who">
-          {extra.map((e) => <Link key={e.to} className="btn ghost wide-only" to={e.to}>{e.label}</Link>)}
+          {pills.map((e) => <Link key={e.to} className="btn ghost wide-only" to={e.to}>{e.label}</Link>)}
           {homeLink ? (
             <Link className="btn ghost" to="/">الرئيسية</Link>
           ) : (

@@ -106,6 +106,9 @@ export default function BottomBar() {
   // the desktop header shows, with no Quran links and no المزيد, so the two match exactly.
   const adminBar = !guest && role === 'admin' ? roleLabels.slice(0, 5) : null;
   const teacherBar = !guest && role === 'teacher' ? roleLabels : null;
+  // A student has no Quran page anywhere in the app, so his bar has no المصحف and no التفسير
+  // either: the same bar the teacher has, with his own three pinned tabs and المزيد.
+  const noQuran = Boolean(adminBar) || Boolean(teacherBar) || role === 'student';
   const pinned = adminBar || teacherBar || (guest ? [] : wanted.map((w) => roleLabels.find((l) => sameTab(l, w))).filter(Boolean));
   const rest = adminBar ? roleLabels.slice(5) : teacherBar ? [] : roleLabels.filter((l) => !pinned.includes(l));
   // guests: two Quran pages + three sections on the bar, in this order, then المزيد;
@@ -134,7 +137,7 @@ export default function BottomBar() {
   // swipe moves one tab; the first and last do nothing. Phone only: the listener checks the
   // viewport on every touch. A ref keeps the handler current without re-binding it.
   const swipeItems = [
-    ...(adminBar || teacherBar ? [] : [
+    ...(noQuran ? [] : [
       { active: isQuran, go: () => navigate('/mushaf') },
       { active: isTafsir, go: () => navigate('/tafsir') },
     ]),
@@ -236,7 +239,7 @@ export default function BottomBar() {
       <nav className="bottom-nav" aria-label="التنقل السفلي" ref={navRef}>
         {/* The admin's bar is his tab row, and his Quran pages sit in the sheet instead.
             The teacher's bar is his tab row too, and he has no Quran pages on it at all. */}
-        {!adminBar && !teacherBar && (
+        {!noQuran && (
           <>
             <Link className={isQuran ? 'active' : ''} to="/mushaf">
               <BarIcon name="mushaf" />

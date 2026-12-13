@@ -19,6 +19,15 @@ export const DESKTOP_LINKS = [
   { to: '/calendar', label: 'التقويم', icon: 'calendar' },
 ];
 
+// The two Quran pages. A student's account carries no Quran surface at all - his screen is
+// the academy - so every list of links is filtered through this before it is drawn.
+export const QURAN_PATHS = ['/mushaf', '/tafsir'];
+
+export function withoutQuran(links, role) {
+  if (role !== 'student') return links;
+  return links.filter((l) => !QURAN_PATHS.some((p) => l.to === p || l.to.startsWith(p + '/')));
+}
+
 const PATHS = {
   mushaf: (
     <>

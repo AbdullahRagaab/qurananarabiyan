@@ -8,7 +8,6 @@ import SessionList from '../components/SessionList';
 import Report from '../components/Report';
 import NotifyCard from '../components/NotifyCard';
 import Account from '../components/Account';
-import { Link } from 'react-router-dom';
 import { openTab } from '../nav';
 import { compressImage, currentMonth, fmtDate, fmtMonth, methodAr, progressTypeAr, subStatusAr, todayLocal } from '../helpers';
 import { DateFields, TimeFields } from '../components/DateTimeFields';
@@ -35,7 +34,6 @@ function Sessions() {
         </p>
         <div className="row-actions">
           <button type="button" className="btn primary" onClick={() => openTab('الاشتراك')}>اذهب إلى الاشتراك</button>
-          <Link className="btn" to="/mushaf">افتح المصحف</Link>
         </div>
       </div>
     );
@@ -47,9 +45,6 @@ function Sessions() {
         <p className="muted">
           اشتراكك مؤكد، ولم تُضف الإدارة حصصًا لهذا الشهر حتى الآن. ستظهر الحصص وروابطها هنا فور جدولتها.
         </p>
-        <div className="row-actions">
-          <Link className="btn" to="/mushaf">افتح المصحف</Link>
-        </div>
       </div>
     );
   }

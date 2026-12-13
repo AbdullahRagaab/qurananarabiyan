@@ -38,6 +38,15 @@ function SignedIn({ children }) {
   return user ? children : <Navigate to="/" replace />;
 }
 
+// A student's account carries no Quran page: a typed /mushaf or /tafsir goes home instead of
+// opening the reader. Guests and the other roles keep the reader exactly as it is.
+function NoQuranForStudent({ children }) {
+  const { user, loading } = useAuth();
+  if (loading) return <Loading />;
+  if (user && user.role === 'student') return <Navigate to="/home" replace />;
+  return children;
+}
+
 // A crash inside one screen must not leave a blank white page.
 class ErrorBoundary extends Component {
   constructor(props) {
@@ -92,10 +101,19 @@ function Home() {
   const { tab } = useNavState();
 
   // The admin's tab row lives in the header, so the strip inside the screen is not drawn.
+  // The body also carries the signed-in role, so a header rule can be scoped to the screens
+  // that need it without touching the others.
   useEffect(() => {
-    const on = !!user && ['admin', 'teacher', 'student'].includes(user.role);
+    const role = user?.role;
+    const on = !!user && ['admin', 'teacher', 'student'].includes(role);
+    const roles = ['qa-role-student', 'qa-role-teacher', 'qa-role-admin'];
     document.body.classList.toggle('qa-header-tabs', on);
-    return () => document.body.classList.remove('qa-header-tabs');
+    roles.forEach((c) => document.body.classList.remove(c));
+    if (on) document.body.classList.add(`qa-role-${role}`);
+    return () => {
+      document.body.classList.remove('qa-header-tabs');
+      roles.forEach((c) => document.body.classList.remove(c));
+    };
   }, [user?.role]);
   // A deep link straight to /home used to be thrown back to the welcome screen while the
   // session was still loading.
@@ -265,10 +283,10 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
-          <Route path="/mushaf" element={<Quran />} />
-          <Route path="/mushaf/:n" element={<Quran />} />
-          <Route path="/tafsir" element={<Tafsir />} />
-          <Route path="/tafsir/:n" element={<Tafsir />} />
+          <Route path="/mushaf" element={<NoQuranForStudent><Quran /></NoQuranForStudent>} />
+          <Route path="/mushaf/:n" element={<NoQuranForStudent><Quran /></NoQuranForStudent>} />
+          <Route path="/tafsir" element={<NoQuranForStudent><Tafsir /></NoQuranForStudent>} />
+          <Route path="/tafsir/:n" element={<NoQuranForStudent><Tafsir /></NoQuranForStudent>} />
           <Route path="/hadith" element={<Hadith />} />
           <Route path="/hadith/r/:rootId" element={<Hadith />} />
           <Route path="/hadith/h/:id" element={<Hadith />} />
