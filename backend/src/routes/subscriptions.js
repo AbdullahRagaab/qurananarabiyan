@@ -46,17 +46,24 @@ router.post('/', requireRole('student'), async (req, res) => {
       return res.status(400).json({ message: 'اختر معلمك أولًا، ثم أرسل التحويل' });
     }
     const existing = await Subscription.findOne({ student: req.user._id, month });
-    // A rejected or archived transfer can be sent again with a new screenshot; a pending
-    // or confirmed one cannot be duplicated. Archived rows stay in the log with their
-    // receipt, so they must not lock the student out of that month.
-    if (existing && !['rejected', 'void'].includes(existing.status)) {
-      return res.status(409).json({ message: 'يوجد اشتراك مسجل لهذا الشهر بالفعل' });
-    }
-
     const planName = (plan || 'شهري').trim();
     const prices = await getPlanPrices();
     const expected = expectedForPlan(prices, planName);
     const amountNum = amountValue;
+    const alreadyPaid = existing ? Number(existing.paidTotal || 0) : 0;
+    // A month that is already partly paid accepts the rest as a top-up on the same row, and
+    // the two amounts together are what the package price is measured against.
+    const isTopUp = Boolean(existing && existing.status === 'partial');
+    if (existing && !isTopUp && !['rejected', 'void'].includes(existing.status)) {
+      return res.status(409).json({ message: 'يوجد اشتراك مسجل لهذا الشهر بالفعل' });
+    }
+    if (isTopUp && expected != null && alreadyPaid + amountNum > expected) {
+      return res.status(409).json({ message: `اشتراك هذا الشهر مكتمل. المطلوب تبقّى ${Math.max(0, expected - alreadyPaid)} جنيه.` });
+    }
+    // Never auto-rejected, never silently active: a short transfer is recorded as partial and
+    // the student keeps seeing what is left. Under half the price, the admin is told.
+    const shortfall = expected == null ? null : Math.max(0, expected - (alreadyPaid + amountNum));
+    const low = expected != null && amountNum < expected / 2;
 
     // Screenshots go to Cloudinary (free tier) so the database stays small.
     const upload = await uploadReceipt(screenshot, { studentId: String(req.user._id), month });
@@ -75,7 +82,18 @@ router.post('/', requireRole('student'), async (req, res) => {
       reference: String(reference || '').trim(),
       paidAt: String(paidAt || '').trim(),
       expectedAmount: expected,
-      amountMatches: expected == null ? null : amountNum === expected,
+      amountMatches: expected == null ? null : alreadyPaid + amountNum === expected,
+      amount: alreadyPaid + amountNum,
+      pendingAmount: amountNum,
+      lowFlag: low,
+      transfers: [...(existing && isTopUp ? existing.transfers || [] : []), {
+        amount: amountNum,
+        receiptPublicId: upload.ok ? upload.publicId : '',
+        senderNumber: String(senderNumber || '').trim(),
+        reference: String(reference || '').trim(),
+        paidAt: String(paidAt || '').trim(),
+        at: new Date(),
+      }],
     };
     let sub;
     if (existing) {
@@ -87,12 +105,13 @@ router.post('/', requireRole('student'), async (req, res) => {
       sub = await Subscription.create({ student: req.user._id, month, ...fields });
     }
 
-    // Tell the admins there is something waiting for review.
+    // Tell the admins there is something waiting for review. A transfer under half the price
+    // gets its own heading, so it is not lost among the ordinary rows.
     const admins = await User.find({ role: 'admin', active: true }).select('name email');
     for (const admin of admins) {
       await notifyUser(admin, {
-        title: 'اشتراك جديد يحتاج إلى مراجعة',
-        body: `${req.user.name} - ${amountNum} جنيه - ${methodAr[method] || method}`,
+        title: low ? 'تحويل أقل من نصف سعر الباقة' : 'اشتراك جديد يحتاج إلى مراجعة',
+        body: `${req.user.name} - ${amountNum} جنيه${expected != null ? ` من ${expected}` : ''}${isTopUp ? ' (استكمال)' : ''} - ${methodAr[method] || method}`,
         url: '/',
       });
     }
@@ -111,7 +130,11 @@ function publicSub(sub) {
   delete doc.screenshot;
   delete doc.screenshotUrl;
   delete doc.receiptPublicId;
-  return { ...doc, hasReceipt };
+  // What is still owed on the month, so every screen shows the same number.
+  const owed = doc.expectedAmount != null
+    ? Math.max(0, Number(doc.expectedAmount) - (Number(doc.paidTotal || 0) + Number(doc.pendingAmount || 0)))
+    : null;
+  return { ...doc, hasReceipt, remaining: owed };
 }
 
 // The only way to see a transfer screenshot: signed in, and either the admin or the student who owns it.
@@ -228,7 +251,17 @@ router.patch('/:id', requireRole('admin', 'teacher'), async (req, res) => {
   if (req.user.role === 'teacher' && !(await teacherOwnsStudent(sub.student, req.user))) {
     return res.status(403).json({ message: 'هذا الطالب ليس من طلابك' });
   }
-  sub.status = status;
+  const arriving = Number(sub.pendingAmount || sub.amount || 0);
+  if (status === 'confirmed') {
+    sub.paidTotal = Number(sub.paidTotal || 0) + arriving;
+    sub.pendingAmount = 0;
+    // The month only becomes active once the package price is covered.
+    sub.status = sub.expectedAmount != null && sub.paidTotal < Number(sub.expectedAmount) ? 'partial' : 'confirmed';
+  } else {
+    sub.pendingAmount = 0;
+    // Rejecting one transfer must not throw away money already received this month.
+    sub.status = Number(sub.paidTotal || 0) > 0 ? 'partial' : 'rejected';
+  }
   sub.adminNote = adminNote || '';
   sub.reviewedBy = req.user._id;
   sub.reviewedAt = new Date();
@@ -236,12 +269,15 @@ router.patch('/:id', requireRole('admin', 'teacher'), async (req, res) => {
   const full = await sub.populate('student', 'name email phone');
 
   if (full.student) {
-    const confirmed = status === 'confirmed';
+    const covered = sub.status === 'confirmed';
+    const left = sub.expectedAmount != null ? Math.max(0, Number(sub.expectedAmount) - Number(sub.paidTotal || 0)) : null;
     await notifyUser(full.student, {
-      title: confirmed ? 'تم تأكيد اشتراكك' : 'تم رفض اشتراكك',
-      body: confirmed
+      title: covered ? 'تم تأكيد اشتراكك' : (sub.status === 'partial' ? 'تم استلام تحويلك، وباقي مبلغ' : 'تم رفض اشتراكك'),
+      body: covered
         ? `تم تأكيد اشتراك شهر ${sub.month}. شكرًا لك.`
-        : `تم رفض اشتراك شهر ${sub.month}. ${adminNote ? 'السبب: ' + adminNote : 'تواصل مع الإدارة.'}`,
+        : sub.status === 'partial'
+          ? `استلمنا ${sub.paidTotal} جنيه من ${sub.expectedAmount} لشهر ${sub.month}. باقي ${left} جنيه لإكمال الاشتراك.`
+          : `تم رفض اشتراك شهر ${sub.month}. ${adminNote ? 'السبب: ' + adminNote : 'تواصل مع الإدارة.'}`,
       url: '/',
     });
   }

@@ -49,10 +49,21 @@ export default function PaymentReview({ sub, onClose, onReview }) {
           <button className="btn small" onClick={onClose}>إغلاق</button>
         </div>
 
+        {sub.lowFlag && (
+          <div className="warn low-flag">
+            <b>تحويل أقل من نصف سعر الباقة.</b> راجعه بنفسك قبل التأكيد.
+          </div>
+        )}
         {mismatch && (
           <div className="warn">
             تنبيه: المبلغ الذي كتبه الطالب ({sub.amount} جنيه) غير مطابق لسعر الباقة
             {expected != null ? ` (${expected} جنيه)` : ''}. راجع التحويل قبل التأكيد.
+          </div>
+        )}
+        {expected != null && sub.remaining > 0 && (
+          <div className="info-note shortfall">
+            ناقص على الطالب <b>{sub.remaining} جنيه</b>
+            {sub.paidTotal ? ` (دفع ${sub.paidTotal} من ${expected})` : ''}. إن أكدت هذا التحويل يبقى الشهر غير مفعّل حتى يكتمل المبلغ.
           </div>
         )}
         {expected == null && (
@@ -86,6 +97,8 @@ export default function PaymentReview({ sub, onClose, onReview }) {
           <div className="review-facts">
             <div className="fact"><span>المبلغ المكتوب</span><b>{sub.amount} جنيه</b></div>
             <div className="fact"><span>سعر الباقة</span><b>{expected != null ? `${expected} جنيه` : 'غير مسجل'}</b></div>
+            <div className="fact"><span>المدفوع المؤكد</span><b>{sub.paidTotal || 0} جنيه</b></div>
+            {expected != null && <div className="fact"><span>الباقي على الطالب</span><b>{sub.remaining} جنيه</b></div>}
             <div className="fact"><span>الباقة</span><b>{sub.plan}</b></div>
             <div className="fact"><span>طريقة الدفع</span><b>{methodAr[sub.method] || sub.method}</b></div>
             <div className="fact"><span>الرقم المحوّل منه</span><b dir="ltr">{sub.senderNumber || '-'}</b></div>

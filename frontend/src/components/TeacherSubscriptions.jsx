@@ -102,6 +102,7 @@ export default function TeacherSubscriptions() {
               </div>
               <div className="row-side">
                 {s.amountMatches === false && <span className="badge rejected">المبلغ غير مطابق</span>}
+                {s.remaining > 0 && <span className="badge pending">باقي {s.remaining} جنيه</span>}
                 <span className={`badge ${s.status}`}>{subStatusAr[s.status] || s.status}</span>
                 <button
                   type="button"
