@@ -7,7 +7,7 @@ import { getPlanPrices, expectedForPlan } from '../services/settings.js';
 import { notifyUser, siteUrl } from '../services/notify.js';
 import { methodAr } from '../helpers/labels.js';
 import { monthFees, remindFee } from '../services/fees.js';
-import { currentMonthTz } from '../services/access.js';
+import { currentMonthTz, teacherOwnsStudent, teacherStudentIds } from '../services/access.js';
 import { readImage } from '../services/image.js';
 
 const router = Router();
@@ -110,7 +110,11 @@ router.get('/:id/receipt', async (req, res) => {
   );
   if (!sub) return res.status(404).json({ message: 'الاشتراك غير موجود' });
   const owns = String(sub.student) === String(req.user._id);
-  if (!owns && req.user.role !== 'admin') return res.status(403).json({ message: 'ليس لديك صلاحية' });
+  // The owner and the admin always; a teacher only for a student on his own rosters.
+  if (!owns && req.user.role !== 'admin') {
+    const teacherMaySee = req.user.role === 'teacher' && (await teacherOwnsStudent(sub.student, req.user));
+    if (!teacherMaySee) return res.status(403).json({ message: 'ليس لديك صلاحية' });
+  }
 
   res.set('Cache-Control', 'private, no-store');
   res.set('X-Robots-Tag', 'noindex, nofollow');
@@ -140,8 +144,14 @@ router.get('/mine', requireRole('student'), async (req, res) => {
 // Admin lists all, with ?status=, ?month=YYYY-MM and ?q= (name, phone, e-mail, sender
 // number or reference). The search looks at the student behind the row and at the name
 // snapshot on the row, so a deleted account still turns up.
-router.get('/', requireRole('admin'), async (req, res) => {
+router.get('/', requireRole('admin', 'teacher'), async (req, res) => {
   const filter = {};
+  // A teacher's list is the subscriptions of the students on his own class rosters. The
+  // filter stays on the row itself, so the ?q= search below can never reach another student.
+  if (req.user.role === 'teacher') {
+    const ids = await teacherStudentIds(req.user);
+    filter.student = { $in: [...ids] };
+  }
   if (req.query.status) filter.status = req.query.status;
   if (/^\d{4}-\d{2}$/.test(String(req.query.month || ''))) filter.month = String(req.query.month);
   const q = String(req.query.q || '').trim();
@@ -194,14 +204,17 @@ router.post('/remind', requireRole('admin'), async (req, res) => {
   }
 });
 
-// Admin confirms or rejects.
-router.patch('/:id', requireRole('admin'), async (req, res) => {
+// The admin confirms or rejects any transfer; a teacher only a student on his own rosters.
+router.patch('/:id', requireRole('admin', 'teacher'), async (req, res) => {
   const { status, adminNote } = req.body || {};
   if (!['confirmed', 'rejected'].includes(status)) {
     return res.status(400).json({ message: 'يجب أن تكون الحالة confirmed أو rejected' });
   }
   const sub = await Subscription.findById(req.params.id);
   if (!sub) return res.status(404).json({ message: 'الاشتراك غير موجود' });
+  if (req.user.role === 'teacher' && !(await teacherOwnsStudent(sub.student, req.user))) {
+    return res.status(403).json({ message: 'هذا الطالب ليس من طلابك' });
+  }
   sub.status = status;
   sub.adminNote = adminNote || '';
   sub.reviewedBy = req.user._id;
