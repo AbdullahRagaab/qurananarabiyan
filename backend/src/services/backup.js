@@ -27,10 +27,10 @@ export function parseExport(text) {
   try {
     data = BSON.EJSON.parse(text);
   } catch {
-    throw new Error('الملف مش ملف نسخة احتياطية صالح (EJSON)');
+    throw new Error('الملف ليس ملف نسخة احتياطية صالحًا (EJSON)');
   }
   if (!data || typeof data !== 'object' || !data.collections || typeof data.collections !== 'object') {
-    throw new Error('الملف مش نسخة من /api/backup/export');
+    throw new Error('الملف ليس نسخة من /api/backup/export');
   }
   return data;
 }

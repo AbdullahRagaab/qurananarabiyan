@@ -40,7 +40,7 @@ export default function MustChangePassword() {
       <form className="card auth-card" onSubmit={submit}>
         <h1>كلمة مرور جديدة</h1>
         <p className="muted">
-          {user?.name ? `${user.name}، ` : ''}أنت داخل بكلمة مرور مؤقتة. اختار كلمة مرور خاصة بيك دلوقتي.
+          {user?.name ? `${user.name}، ` : ''}أنت داخل بكلمة مرور مؤقتة. اختر كلمة مرور خاصة بك الآن.
         </p>
         <label>كلمة المرور الجديدة
           <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} required dir="ltr" autoComplete="new-password" />

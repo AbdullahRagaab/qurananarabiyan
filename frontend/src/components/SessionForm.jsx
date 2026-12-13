@@ -50,9 +50,9 @@ export default function SessionForm({ isAdmin, onCreated }) {
   useEffect(() => {
     const mine = myTeacherId();
     api('/api/users?role=student')
-      .then((d) => setStudents((d.users || []).filter((u) => !mine || studentTeacherId(u) === mine)))
+      .then((d) => setStudents((d.users || []).filter((u) => u.active && (!mine || studentTeacherId(u) === mine))))
       .catch(() => {});
-    if (isAdmin) api('/api/users?role=teacher').then((d) => setTeachers(d.users || [])).catch(() => {});
+    if (isAdmin) api('/api/users?role=teacher').then((d) => setTeachers((d.users || []).filter((t) => t.active))).catch(() => {});
   }, [isAdmin]);
 
   function set(k) {

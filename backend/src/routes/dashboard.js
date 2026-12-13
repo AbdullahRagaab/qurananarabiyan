@@ -21,8 +21,9 @@ router.get('/', authRequired, requireRole('admin'), async (req, res) => {
     const today = ymd(new Date());
     const in7 = ymd(new Date(Date.now() + 7 * 86400000));
     const [students, teachers, pendingUsers, subsMonth, pendingSubs, upcoming, todayList, laterScheduled] = await Promise.all([
-      User.find({ role: 'student', $or: [{ approval: 'approved' }, { approval: { $exists: false } }] }).select('name email phone teacher active'),
-      User.countDocuments({ role: 'teacher' }),
+      // A deactivated account is history, not a person on the books: every home figure counts active accounts only.
+      User.find({ role: 'student', active: true, $or: [{ approval: 'approved' }, { approval: { $exists: false } }] }).select('name email phone teacher active'),
+      User.countDocuments({ role: 'teacher', active: true }),
       User.find({ role: 'student', approval: 'pending' }).sort({ createdAt: -1 }).limit(5).select('name phone age quranLevel createdAt'),
       Subscription.find({ month }).select('student status amount'),
       Subscription.find({ status: 'pending' }).sort({ createdAt: -1 }).limit(5).populate('student', 'name').select('student month amount method createdAt'),

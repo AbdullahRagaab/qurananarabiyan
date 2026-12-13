@@ -42,7 +42,7 @@ router.post('/', requireRole('teacher', 'admin'), async (req, res) => {
         }
         if (session) {
           const owned = await Session.findOne({ _id: session, teacher: req.user._id }).select('_id');
-          if (!owned) return res.status(403).json({ message: 'الحصة دي مش من حصصك' });
+          if (!owned) return res.status(403).json({ message: 'هذه الحصة ليست من حصصك' });
         }
       }
       let existing = await Progress.findOne({ student: studentId, date, type: 'attendance', session });
