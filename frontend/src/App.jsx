@@ -21,7 +21,7 @@ import DailyDua from './DailyDua';
 import Hadith from './pages/Hadith';
 import Prayer from './pages/Prayer';
 import Qibla from './pages/Qibla';
-import Wird, { WirdCard } from './pages/Wird';
+import Wird from './pages/Wird';
 import Reciters from './pages/Reciters';
 import CalendarPage from './pages/CalendarPage';
 import Adhkar from './pages/Adhkar';
@@ -38,8 +38,8 @@ function SignedIn({ children }) {
   return user ? children : <Navigate to="/" replace />;
 }
 
-// A student's account carries no Quran page: a typed /mushaf or /tafsir goes home instead of
-// opening the reader. Guests and the other roles keep the reader exactly as it is.
+// A student's account carries no Quran page and no daily wird: a typed /mushaf, /tafsir or
+// /wird goes home instead of opening it. Guests and the other roles keep them as they are.
 function NoQuranForStudent({ children }) {
   const { user, loading } = useAuth();
   if (loading) return <Loading />;
@@ -193,7 +193,6 @@ function Home() {
         </nav>
       </header>
       <main className="content">
-        {user.role === 'student' && <WirdCard />}
         {user.role === 'admin' ? <Admin /> : user.role === 'teacher' ? <Teacher /> : <Student />}
       </main>
     </div>
@@ -292,7 +291,7 @@ export default function App() {
           <Route path="/hadith/h/:id" element={<Hadith />} />
           <Route path="/prayer" element={<Prayer />} />
           <Route path="/qibla" element={<Qibla />} />
-          <Route path="/wird" element={<Wird />} />
+          <Route path="/wird" element={<NoQuranForStudent><Wird /></NoQuranForStudent>} />
           <Route path="/reciters" element={<Reciters />} />
           <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/reciters/:id" element={<Reciters />} />
