@@ -387,7 +387,8 @@ function Payments() {
               <div className="pay-row-end">
                 {s.amountMatches === false && <span className="badge rejected">المبلغ غير مطابق</span>}
                 <span className={`badge ${s.status}`}>{subStatusAr[s.status]}</span>
-                <button className="btn small primary" onClick={() => setReview(s)}>مراجعة</button>
+                {/* A row in the archive is a record, not a decision: nothing to review or archive again. */}
+                {s.status !== 'void' && <button className="btn small primary" onClick={() => setReview(s)}>مراجعة</button>}
                 {s.status !== 'void' && <button className="btn small" onClick={() => onArchive(s)}>أرشفة</button>}
               </div>
             </div>
