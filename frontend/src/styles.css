@@ -265,6 +265,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--green-light
   border: 2px solid var(--choice-border); background: var(--card);
 }
 .teacher-row.on .teacher-radio { border-color: var(--green-light); box-shadow: inset 0 0 0 4px var(--green-light); }
+.teacher-row .avatar { width: 38px; height: 38px; font-size: 15px; }
 .teacher-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .teacher-who b { font-size: 14.5px; }
 .teacher-who .muted { font-size: 12.5px; }

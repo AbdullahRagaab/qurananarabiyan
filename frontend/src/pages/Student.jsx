@@ -212,6 +212,9 @@ function Subscription() {
                   aria-pressed={on}
                 >
                   <span className="teacher-radio" aria-hidden="true" />
+                  {t.photoUrl
+                    ? <img className="avatar avatar-img sm" src={t.photoUrl} alt="" />
+                    : <span className="avatar sm">{(t.name || '?').trim().charAt(0)}</span>}
                   <span className="teacher-who">
                     <b>{t.name}</b>
                     {t.bio ? <span className="muted">{t.bio}</span> : null}
