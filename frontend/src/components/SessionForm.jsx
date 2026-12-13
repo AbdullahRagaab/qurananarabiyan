@@ -82,6 +82,7 @@ export default function SessionForm({ isAdmin, onCreated }) {
     setError('');
     if (!form.date) return setError('اختر يوم الحصة');
     if (!form.time) return setError('اختر وقت الحصة');
+    if (!selected.length) return setError('اختر طالبًا واحدًا على الأقل. الحصة لا تُنشأ بلا طلاب.');
     if (repeatOn && !chosenDays.length) return setError('اختر أيام التكرار');
     if (tooMany) return setError(`الحد الأقصى ${arDigits(REPEAT_LIMIT)} حصة في المرة، قلّل عدد الأسابيع أو الأيام`);
     setBusy(true);
@@ -138,14 +139,21 @@ export default function SessionForm({ isAdmin, onCreated }) {
         <input value={form.notes} onChange={set('notes')} />
       </label>
       <div>
-        <span className="muted">الطلاب (إن لم تحدد أحدًا، تظهر الحصة لكل الطلاب):</span>
-        <div className="chips">
-          {students.map((s) => (
-            <button type="button" key={s._id} className={`chip ${selected.includes(s._id) ? 'on' : ''}`} onClick={() => toggleStudent(s._id)}>
-              {s.name}
-            </button>
-          ))}
-        </div>
+        <span className="muted">الطلاب (اختر طالبًا واحدًا على الأقل):</span>
+        {students.length ? (
+          <div className="chips">
+            {students.map((s) => (
+              <button type="button" key={s._id} className={`chip ${selected.includes(s._id) ? 'on' : ''}`} onClick={() => toggleStudent(s._id)}>
+                {s.name}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="muted">لا يوجد طلاب متاحون الآن. أضف طالبًا من صفحة المستخدمين ثم أنشئ الحصة.</p>
+        )}
+        {!selected.length && students.length ? (
+          <p className="muted">لم تختر أحدًا بعد — الحصة لا تُنشأ حتى تختار طالبًا.</p>
+        ) : null}
       </div>
       <div className={`repeat-block${repeatOn ? ' on' : ''}`}>
         <label className="repeat-toggle">
@@ -189,7 +197,7 @@ export default function SessionForm({ isAdmin, onCreated }) {
         )}
       </div>
       {error && <div className="error">{error}</div>}
-      <button className="btn primary" disabled={busy || tooMany}>
+      <button className="btn primary" disabled={busy || tooMany || !selected.length}>
         {busy ? 'جارٍ الحفظ...' : (repeatOn && form.time && dates.length > 1 && !tooMany ? `إضافة ${countLabel(dates.length)}` : 'إضافة الحصة')}
       </button>
     </form>
