@@ -3,9 +3,23 @@ const CACHE = 'qa-v4';
 // Only the small files are fetched up front. The full Quran text is 1.37 MB, so it is
 // cached the first time the mushaf, the tafsir or the wird page asks for it.
 const QURAN_FILES = ['/quran/surahs.json', '/quran/pages.json', '/dua/duas-v2.json', '/adhkar/v1.json'];
+// The app's own small images: the launch screen, the loading screen and the favicons. They used
+// to be plain network files, so with the network gone the launch screen showed a broken image.
+// They are cached at install and served cache-first, the same way the built assets are.
+const BRAND_ICONS = [
+  '/icon-192-v3.png', '/icon-512-v3.png', '/icon-maskable-512-v3.png',
+  '/apple-touch-icon-v2.png', '/favicon-v2.ico', '/icon-16-v2.png', '/icon-32-v2.png', '/icon-48-v2.png',
+];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(QURAN_FILES)).catch(() => {}).then(() => self.skipWaiting()));
+  event.waitUntil(
+    caches.open(CACHE)
+      .then(async (c) => {
+        await c.addAll(QURAN_FILES).catch(() => {});
+        await Promise.all(BRAND_ICONS.map((u) => c.add(u).catch(() => {})));
+      })
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (event) => {
@@ -30,7 +44,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return; // never touch the API or other sites
 
   // Quran text and built assets never change for a given URL: cache first.
-  if (url.pathname.startsWith('/quran/') || url.pathname.startsWith('/adhkar/') || url.pathname.startsWith('/dua/') || url.pathname.startsWith('/tafsir/muyassar/') || url.pathname.startsWith('/hadith/v1/') || url.pathname.startsWith('/assets/')) {
+  if (url.pathname.startsWith('/quran/') || url.pathname.startsWith('/adhkar/') || url.pathname.startsWith('/dua/') || url.pathname.startsWith('/tafsir/muyassar/') || url.pathname.startsWith('/hadith/v1/') || url.pathname.startsWith('/assets/') || BRAND_ICONS.includes(url.pathname)) {
     event.respondWith(
       caches.match(req).then((hit) => hit || net(req).then((res) => {
         if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
