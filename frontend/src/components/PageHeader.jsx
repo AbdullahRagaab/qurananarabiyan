@@ -4,6 +4,7 @@ import ThemeToggle from '../ThemeToggle';
 import NavMenu from '../NavMenu';
 import { useAuth } from '../store';
 import { visibleLinks } from './Sections';
+import brandIcon from '../assets/brandIconData';
 
 // One green header for every public page. Centred title, dark-mode toggle and خروج: always the
 // same markup, so a page can never lose one of them. `extra` = optional wide-screen-only pills.
@@ -43,8 +44,9 @@ export default function PageHeader({ title, extra = [], homeLink = false }) {
         <div className="brand-wrap">
           <ThemeToggle inline />
           <div className="brand">{title}</div>
-          {/* The app's own icon, the same file the favicon and the manifest use. */}
-          <img className="brand-icon" src="/icon-192.png" alt="" width="26" height="26" />
+          {/* The app's own icon, the same artwork the favicon and the manifest use, bundled in
+              the JS as a data URI: the header draws it even with the network gone. */}
+          <img className="brand-icon" src={brandIcon} alt="" width="26" height="26" />
         </div>
         <NavMenu inline />
         <div className="who">
