@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../store';
 import { disablePush, enablePush, getSubscription, isIOS, isStandalone, pushSupported, registerServiceWorker, syncPush } from '../push';
-import { arDigits, fmtDateTime } from '../helpers';
+import { arCount, arDigits, fmtDateTime } from '../helpers';
 import { askConfirm } from './Confirm';
+
+// "a device / two devices / 3 devices / 11 devices": the noun changes with the count.
+const DEVICE = ['جهاز واحد', 'جهازين', 'أجهزة', 'جهازًا'];
 
 const AUDIENCE = {
   students: 'كل الطلاب',
@@ -30,16 +33,16 @@ function reachLine(n) {
   const delivered = n.delivered || 0;
   const failed = n.failed || 0;
   const skipped = n.skipped || 0;
-  if (delivered && failed) return { text: `وصل إلى ${arDigits(delivered)} جهاز، وفشل الإرسال إلى ${arDigits(failed)} جهاز`, tone: 'warn-line' };
+  if (delivered && failed) return { text: `وصل إلى ${arCount(delivered, DEVICE)}، وفشل الإرسال إلى ${arCount(failed, DEVICE)}`, tone: 'warn-line' };
   if (delivered) {
     return {
       text: skipped
-        ? `وصل إلى ${arDigits(delivered)} جهاز، ويوجد ${arDigits(skipped)} جهاز مسجل والإشعارات غير مفعّلة عليه`
-        : `وصل إلى ${arDigits(delivered)} جهاز`,
+        ? `وصل إلى ${arCount(delivered, DEVICE)}، ويوجد ${arCount(skipped, DEVICE)} مسجل والإشعارات غير مفعّلة عليه`
+        : `وصل إلى ${arCount(delivered, DEVICE)}`,
       tone: 'ok-line',
     };
   }
-  if (failed) return { text: `لم يصل: فشل الإرسال إلى ${arDigits(failed)} جهاز`, tone: 'warn-line' };
+  if (failed) return { text: `لم يصل: فشل الإرسال إلى ${arCount(failed, DEVICE)}`, tone: 'warn-line' };
   if (skipped) return { text: 'لم يصل: الجهاز مسجل لكن الإشعارات غير مفعّلة عليه', tone: 'warn-line' };
   return { text: 'لم يصل: لا يوجد جهاز مسجل له', tone: 'warn-line' };
 }
@@ -212,7 +215,7 @@ export default function NotifyCard() {
       <h3>الإشعارات</h3>
       <p className="muted">سنرسل لك إشعارًا على الهاتف قبل موعد الحصة، وعند تأكيد الاشتراك أو رفضه، وعند تسجيل تقرير جديد.</p>
 
-      {!pushSupported() && <div className="info-note">هذا المتصفح لا يدعم إشعارات الهاتف، فجرّب متصفحًا آخر أو ثبّت التطبيق على الشاشة الرئيسية.</div>}
+      {!pushSupported() && <div className="info-note">هذا المتصفح لا يدعم إشعارات الهاتف، فحاول استخدام متصفح آخر أو ثبّت التطبيق على الشاشة الرئيسية.</div>}
       {iosNeedsInstall && (
         <div className="info-note">
           على الآيفون: من سفاري اضغط زر المشاركة ثم "إضافة إلى الشاشة الرئيسية"، ثم افتح الموقع من الأيقونة وفعّل الإشعارات.

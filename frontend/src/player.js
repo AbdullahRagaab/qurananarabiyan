@@ -67,7 +67,7 @@ function el() {
   audio.addEventListener('playing', () => set({ loading: false }));
   audio.addEventListener('canplay', () => set({ loading: false }));
   audio.addEventListener('ended', () => step(1));
-  audio.addEventListener('error', () => set({ loading: false, playing: false, error: 'تعذّر تشغيل التلاوة. جرّب مرة أخرى أو حمّل السورة أولًا.' }));
+  audio.addEventListener('error', () => set({ loading: false, playing: false, error: 'تعذّر تشغيل التلاوة. حاول مرة أخرى أو حمّل السورة أولًا.' }));
   return audio;
 }
 

@@ -34,7 +34,7 @@ router.post('/', requireRole('student'), async (req, res) => {
     const shot = readImage(screenshot, { maxBytes: 1_800_000 });
     if (!shot.ok) {
       return shot.reason === 'too-big'
-        ? res.status(400).json({ message: 'الصورة كبيرة، جرّب صورة أخرى' })
+        ? res.status(400).json({ message: 'الصورة كبيرة، ارفع صورة أخرى' })
         : res.status(400).json({ message: 'لقطة الشاشة يجب أن تكون صورة JPG أو PNG' });
     }
     // Every transfer belongs to a teacher: the one the student picked on his subscription
@@ -279,11 +279,11 @@ router.patch('/:id', requireRole('admin', 'teacher'), async (req, res) => {
     const covered = sub.status === 'confirmed';
     const left = sub.expectedAmount != null ? Math.max(0, Number(sub.expectedAmount) - Number(sub.paidTotal || 0)) : null;
     await notifyUser(full.student, {
-      title: covered ? 'تم تأكيد اشتراكك' : (sub.status === 'partial' ? 'تم استلام تحويلك، وباقي مبلغ' : 'تم رفض اشتراكك'),
+      title: covered ? 'تم تأكيد اشتراكك' : (sub.status === 'partial' ? 'تم استلام تحويلك، والمتبقي مبلغ' : 'تم رفض اشتراكك'),
       body: covered
         ? `تم تأكيد اشتراك شهر ${sub.month}. شكرًا لك.`
         : sub.status === 'partial'
-          ? `استلمنا ${sub.paidTotal} جنيه من ${sub.expectedAmount} لشهر ${sub.month}. باقي ${left} جنيه لإكمال الاشتراك.`
+          ? `استلمنا ${sub.paidTotal} جنيه من ${sub.expectedAmount} لشهر ${sub.month}. المتبقي ${left} جنيه لإكمال الاشتراك.`
           : `تم رفض اشتراك شهر ${sub.month}. ${adminNote ? 'السبب: ' + adminNote : 'تواصل مع الإدارة.'}`,
       url: '/',
     });

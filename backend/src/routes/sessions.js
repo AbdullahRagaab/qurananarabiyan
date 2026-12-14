@@ -49,7 +49,7 @@ router.post('/:id/join', async (req, res) => {
       return res.status(403).json({ message: 'هذه الحصة ليست من حصصك' });
     }
     // The same rule that shows the class on his screen decides whether he can mark it.
-    if (!(await isPaidStudent(req.user._id))) return res.status(403).json({ message: 'الحصة بتظهر بعد تأكيد اشتراك الشهر' });
+    if (!(await isPaidStudent(req.user._id))) return res.status(403).json({ message: 'تظهر الحصة بعد تأكيد اشتراك الشهر' });
     if (!withinJoinWindow(session)) return res.json({ recorded: false, reason: 'window' });
     const existing = await Progress.findOne({ student: req.user._id, session: session._id, type: 'attendance' });
     if (existing) {

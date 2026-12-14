@@ -47,7 +47,7 @@ async function request(path, { method, body, timeout }) {
   } catch (e) {
     const err = new Error(
       ctrl && ctrl.signal.aborted
-        ? 'الخادم تأخر في الرد. جرّب مرة أخرى.'
+        ? 'الخادم تأخر في الرد. حاول مرة أخرى.'
         : 'تعذّر الاتصال بالخادم. تأكد من الإنترنت ثم حاول مرة أخرى.'
     );
     err.offline = true;

@@ -194,7 +194,7 @@ function Subscription() {
         {mine?.status === 'confirmed' && mine.amount ? <p className="muted">تم تأكيد {mine.amount} جنيه.</p> : null}
         {mine && mine.remaining > 0 && (
           <p className="pay-remaining">
-            <b>باقي عليك {arDigits(mine.remaining)} جنيه</b>
+            <b>المتبقي عليك {arDigits(mine.remaining)} جنيه</b>
             {mine.paid ? ` — دفعت ${arDigits(mine.paid)} من ${arDigits(mine.expectedAmount)}.` : null}
           </p>
         )}
@@ -376,7 +376,7 @@ function Progress() {
             <div className="stat"><b>{sum.totalPages}</b><span>صفحة محفوظة</span></div>
             <div className="stat"><b>{sum.monthPages}</b><span>صفحات هذا الشهر</span></div>
             <div className="stat"><b>{sum.memorized}</b><span>سورة محفوظة</span></div>
-            <div className="stat"><b style={sum.due ? { color: '#b45309' } : undefined}>{sum.due || 0}</b><span>محتاجة مراجعة</span></div>
+            <div className="stat"><b style={sum.due ? { color: '#b45309' } : undefined}>{sum.due || 0}</b><span>تحتاج مراجعة</span></div>
             <div className="stat"><b>{sum.reports}</b><span>تقرير حصة</span></div>
           </div>
           {sum.last && (
