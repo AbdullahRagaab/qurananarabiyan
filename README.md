@@ -1,70 +1,175 @@
+# Quranan Arabiyan
 
+A production web application for a Quran academy. It runs the academy side: student, teacher and admin accounts, online class scheduling, monthly subscriptions with transfer-screenshot review, progress and memorization tracking, monthly reports, and push notifications. It also serves a public reading section that works offline: the full mushaf, tafsir, hadith, adhkar, duas, prayer times, qibla and reciters.
 
----
+The interface is Arabic and right-to-left. The frontend is a React single-page app on Vercel, the API is Express on Render, and the data lives in MongoDB Atlas.
 
-Deployed: backend on Render, frontend on Vercel.# قرآناً عربياً (Quran Arabi)
+## Features
 
-تطبيق قرآناً عربياً: أكاديمية القرآن (الحصص والمتابعة والاشتراكات) + المصحف والتفسير بدون إنترنت للزوار.
-The app is called "قرآناً عربياً" (qurananarabiyan). "أكاديمية القرآن" is the academy section inside it (login side). Repo, site and Render service use the new name. The API host (quran-academy-api-9upl.onrender.com) keeps its old name because Render does not allow changing the host of an existing service.
+**Academy**
 
-نظام إدارة أكاديمية قرآن كامل: حسابات طالب/معلم/إدارة، جدولة حصص أونلاين بلينك اجتماع، اشتراكات شهرية بفودافون كاش وانستاباي مع رفع سكرين شوت التحويل وتأكيد الإدارة، متابعة تقدم الطلاب (حفظ/مراجعة/تجويد/حضور)، تذكيرات واتساب للحصص القريبة، وتقارير شهرية.
+- **Accounts and roles.** Students register themselves and wait for admin approval. Admins create teacher accounts and assign each student to a teacher. Temporary passwords, forced password change, and password reset requests handled by the admin.
+- **Classes.** Schedule a class with title, date, time, duration and a meeting link (Google Meet or Zoom), open to the whole academy or to specific students. Status is scheduled, done or cancelled, and each class has a join button and an attendance sheet. Attendance is recorded by the teacher or automatically when the student joins.
+- **Subscriptions.** Monthly plan prices are edited in the admin settings. A student pays by Vodafone Cash or InstaPay, uploads the transfer screenshot (compressed in the browser before upload), and the admin reviews it in a modal that shows the sender number, the amount and the transfer time, and warns when the amount does not match the plan. The admin confirms or rejects with a note.
+- **Progress.** Teachers record hifz, revision, tajweed and attendance entries with surah, ayah range, pages, a grade out of 10 and notes.
+- **Memorization tracker.** Each student keeps a surah-level list of what is memorized. A memorized surah becomes due for revision after a configurable number of days (14 by default), and overdue revisions are flagged.
+- **Reports.** A monthly report per student and month covering class count, attendance, average grade, subscription status and the class and progress tables, plus a parent overview across all students. Both export to PDF.
+- **Notifications.** Web push to the installed app, one combined daily digest per student (today's classes, revisions due, unpaid subscription), admin broadcast and test sends, and a delivery log.
 
-## المشروع
+**Public reading section**
 
-| فولدر | الوصف | النشر |
-|---|---|---|
-| `backend/` | API بـ Express + MongoDB | Render (root directory: `backend`) |
-| `frontend/` | واجهة React (Vite) بالعربي RTL | Vercel (root directory: `frontend`) |
+- Full mushaf with page navigation, tafsir (Muyassar), hadith, adhkar, duas, tasbih, wird, qibla direction and prayer times.
+- Reciters with an audio player, and a daily dua.
+- Installable as a PWA with the reading data cached for offline use, plus light and dark themes.
 
-## التشغيل محلياً
+**Operations**
+
+- Backup endpoint that exports every collection as EJSON with ObjectId and date types preserved, a weekly GitHub Actions workflow that stores the export as a private artifact, and a restore script that refuses to write into the live database.
+- Security headers, per-IP rate limits, JWT sessions, bcrypt password hashing, CORS restricted to the app's own domains, and signed URLs for student photos.
+
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | React 18, Vite 5, React Router 6, plain CSS, html2canvas + jsPDF for PDF export |
+| Backend | Node.js 18+, Express 4, Mongoose 8 |
+| Database | MongoDB (Atlas in production) |
+| Auth | JWT, bcrypt |
+| Notifications | Web Push with VAPID (`web-push`) |
+| Media | Cloudinary for transfer screenshots |
+| Hosting | Vercel (frontend), Render (API) |
+| Automation | GitHub Actions (backup, daily reminder trigger) |
+| Local full stack | Docker Compose (MongoDB, API, built frontend) |
+
+## Project structure
+
+| Path | Contents |
+| --- | --- |
+| `backend/src/routes` | API endpoints for auth, users, sessions, subscriptions, progress, memorization, reports, notifications, reminders, settings, password resets, backup |
+| `backend/src/services` | Business logic: digest, reminders, fees, access, memorization, notify, backup, Cloudinary |
+| `backend/src/models` | Mongoose schemas |
+| `backend/scripts` | Restore script and maintenance utilities |
+| `backend/test` | End-to-end and restore tests |
+| `frontend/src/pages` | Route-level screens (welcome, login, register, student, teacher, admin, mushaf, tafsir, hadith, adhkar, prayer, qibla, tasbih, wird, reciters) |
+| `frontend/src/components` | Shared UI: navigation, headers, tables, forms, payment review, reports |
+| `frontend/public` | Static reading data (Quran, tafsir, hadith, adhkar, duas), icons, manifest and service worker |
+| `.github/workflows` | Scheduled backup workflow |
+
+## Getting started
+
+Requirements: Node.js 18 or newer, and a MongoDB instance (local or Atlas).
+
+### Backend
 
 ```bash
-# الباك إند
 cd backend
-cp .env.example .env   # عدّل القيم
+cp .env.example .env      # fill in the values
 npm install
-npm run dev
-
-# الفرونت إند
-cd frontend
-cp .env.example .env   # VITE_API_URL=http://localhost:5000
-npm install
-npm run dev
+npm run dev               # http://localhost:5000
 ```
 
-## التشغيل بـ Docker (للتجربة المحلية فقط)
+The API seeds the first admin account from `ADMIN_EMAIL` and `ADMIN_PASSWORD` when no admin exists. `GET /api/health` returns the service status.
+
+### Frontend
 
 ```bash
-cp .env.example .env      # اختياري: كل القيم لها افتراضي محلي
-docker compose up --build
-# التطبيق: http://localhost:8080 — الدخول ببيانات ADMIN_EMAIL / ADMIN_PASSWORD من .env
-docker compose down       # أضف -v لو عايز تمسح قاعدة البيانات المحلية كمان
+cd frontend
+cp .env.example .env      # VITE_API_URL=http://localhost:5000
+npm install
+npm run dev               # http://localhost:5173
 ```
 
-> إعداد Docker للتجربة المحلية فقط. المنفذان مربوطان بـ `127.0.0.1` فمفيش حاجة متاحة على الشبكة، والقيم الافتراضية للتطوير بس. لو هتشغّله في مكان متاح للغير، غيّر ربط المنافذ وحدّد `ADMIN_PASSWORD` و`JWT_SECRET` بتوعك الأول.
+### Docker
 
-النشر الحقيقي زي ما هو: الفرونت إند على Vercel والباك إند على Render، وملفات Docker مش بتغيّر فيه حاجة.
+One command starts MongoDB, the API and the built frontend:
 
-## المميزات
+```bash
+cp .env.example .env
+docker compose up --build
+# app on http://localhost:8080
+docker compose down       # add -v to drop the local database too
+```
 
-- **حسابات**: الطالب يسجل بنفسه، الإدارة تنشئ حسابات المعلمين وتربط كل طالب بمعلم.
-- **الحصص**: جدولة بعنوان وتاريخ ووقت ومدة ولينك اجتماع (Meet/Zoom)، محددة لطلاب معينين أو مفتوحة للكل، مع حالة (مجدولة/تمت/ملغية).
-- **الاشتراكات**: الطالب يحول بفودافون كاش أو انستاباي ويرفع سكرين شوت؛ الإدارة تراجع وتأكد أو ترفض بملاحظة.
-- **متابعة التقدم**: المعلم يسجل حفظ/مراجعة/تجويد/حضور مع السورة والآيات وتقييم من 10 وملاحظات.
-- **التقرير الشهري**: عدد الحصص والحضور ومتوسط التقييم وحالة الاشتراك وجداول الحصص والمتابعة لأي طالب وشهر.
-- **تذكيرات واتساب**: الحصص خلال 48 ساعة مع زر لكل طالب يفتح واتساب برسالة تذكير جاهزة فيها التفاصيل واللينك.
+## Environment variables
 
-## النسخ الاحتياطي والاسترجاع
+### Backend
 
-- النسخة اليومية: GitHub Actions في `.github/workflows/backup.yml` بتنادي `GET /api/backup/export` بمفتاح `BACKUP_SECRET` كل يوم الساعة 01:23 UTC، بتضغط الملف وبتحفظه artifact خاص جوه الريبو لمدة 30 يوم.
-- الملف بصيغة EJSON: الـObjectId والتواريخ بتتحفظ بأنواعها، فالاسترجاع بيرجّع البيانات زي ما هي.
-- الاسترجاع (على داتابيز مؤقتة دايماً، مش على داتابيز السيرفر):
+| Variable | Required | Description |
+| --- | --- | --- |
+| `PORT` | no | API port, 5000 by default |
+| `MONGO_URI` | yes | MongoDB connection string |
+| `JWT_SECRET` | yes | Secret used to sign sessions |
+| `CORS_ORIGINS` | yes | Comma-separated list of allowed frontend origins |
+| `PUBLIC_SITE_URL` | yes | Public URL of the frontend, used in notification links |
+| `APP_TIMEZONE` | no | Timezone for dates and schedules, `Africa/Cairo` by default |
+| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | first run | Seed the first admin account |
+| `ADMIN_PHONE` | no | Phone stored on the seeded admin |
+| `VODAFONE_CASH_NUMBER`, `INSTAPAY_HANDLE` | yes | Payment details shown on the subscription page |
+| `PLAN_PRICES` | no | JSON map of plan to price, used until the admin saves prices in the app |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | yes | Web Push keys (`npx web-push generate-vapid-keys`) |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | yes | Cloudinary account for transfer screenshots |
+| `PHOTO_SECRET` | no | Secret used to sign student photo URLs |
+| `REMINDER_HOURS` | no | How many hours before a class its reminder is due, 24 by default |
+| `REMINDER_TICK_MINUTES` | no | Interval of the in-process reminder scheduler, 10 by default |
+| `REMINDER_AUTO` | no | Set to `on` to run the in-process reminder scheduler; off by default |
+| `CRON_SECRET` | yes | Shared key that lets an external scheduler call `POST /api/reminders/run` |
+| `REVISION_DAYS` | no | Days after which a memorized surah is due for revision, 14 by default |
+| `OVERDUE_ALERT_DAYS` | no | Days before a revision counts as overdue, equal to `REVISION_DAYS` by default |
+| `FEE_GRACE_DAY` | no | Day of the month after which unpaid subscriptions are reminded, 3 by default |
+| `FEE_REMIND_DAYS` | no | Minimum days between fee reminders, 4 by default |
+| `FEE_MAX_REMINDERS` | no | Maximum fee reminders per student per month, 4 by default |
+| `BACKUP_SECRET` | yes | Key for `GET /api/backup/export` |
+
+### Frontend
+
+| Variable | Description |
+| --- | --- |
+| `VITE_API_URL` | Base URL of the API, baked in at build time |
+
+## Deployment
+
+**Frontend on Vercel.** Root directory `frontend`, build command `npm run build`, output `dist`, and `VITE_API_URL` set in the project environment. `frontend/vercel.json` rewrites every route to `index.html` except the static reading data, icons, manifest and service worker, and serves the reading data with immutable cache headers.
+
+**API on Render.** Root directory `backend`, build `npm install`, start `npm start`, with the backend environment variables above. The service runs behind a proxy, so the app trusts the forwarded IP for rate limits.
+
+**Database.** A MongoDB Atlas cluster, connected through `MONGO_URI`.
+
+**Daily digest.** `POST /api/reminders/run` with the `x-cron-key` header set to `CRON_SECRET` and the body `{"digest":true}` sends one combined notification per student for the day. The same endpoint without `digest` sends the per-class reminders. A scheduled workflow in the companion cron repository calls it once a day.
+
+**Backups.** `.github/workflows/backup.yml` calls `GET /api/backup/export` with `BACKUP_SECRET`, compresses the EJSON export and stores it as a private artifact. To restore:
 
 ```bash
 cd backend
 node scripts/restore.mjs --file quran-academy-backup-2026-12-07.json.gz --uri "mongodb://127.0.0.1:27017/restore_test" --drop
 ```
 
-السكربت بيرفض يشتغل لو الهدف هو نفس داتابيز السيرفر. الفهارس مش جوه النسخة، Mongoose بيبنيها أول ما التطبيق يقوم.
-- النسخ القديمة (قبل 7 ديسمبر) بصيغة JSON عادي: الـ_id والتواريخ فيها نص، والسكربت بيرفضها إلا لو اتدفع `--allow-old-format` صريح.
-- اختبار الاسترجاع: `npm run test:restore` (بيشتغل على داتابيزين مؤقتتين في الذاكرة، ومش بيلمس أي داتا حقيقية).
+The script refuses to restore into the configured live database. Indexes are not part of the export; Mongoose builds them when the app starts.
+
+## Usage
+
+1. The first admin signs in with the seeded `ADMIN_EMAIL` and `ADMIN_PASSWORD`, then changes the password.
+2. A student registers and stays pending until the admin approves the account and assigns a teacher.
+3. The admin sets the monthly plan prices once, and the teacher schedules classes with meeting links.
+4. Students see their classes, join with one button, and upload a transfer screenshot for the month.
+5. The admin reviews each transfer in the payment screen and confirms or rejects it.
+6. Teachers record progress and memorization after each class, and the monthly report is available to the student, the teacher and the admin.
+7. Students install the app to receive the daily digest as a push notification.
+
+## Scripts
+
+Backend:
+
+```bash
+npm run dev           # watch mode
+npm start             # production start
+npm run test:e2e      # end-to-end API test
+npm run test:restore  # restore test against temporary databases
+```
+
+Frontend:
+
+```bash
+npm run dev           # dev server
+npm run build         # production build
+npm run preview       # serve the build locally
+```
