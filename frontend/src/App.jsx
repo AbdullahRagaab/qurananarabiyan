@@ -67,7 +67,7 @@ class ErrorBoundary extends Component {
         <div className="center-screen">
           <div className="card auth-card">
             <h1>حدث خطأ غير متوقع</h1>
-            <p className="muted">جرّب تحديث الصفحة. بياناتك محفوظة.</p>
+            <p className="muted">حاول تحديث الصفحة. بياناتك محفوظة.</p>
             <button className="btn primary" onClick={() => window.location.reload()}>تحديث الصفحة</button>
             <Link className="btn" to="/">الصفحة الرئيسية</Link>
           </div>

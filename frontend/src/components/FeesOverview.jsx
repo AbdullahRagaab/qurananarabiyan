@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
+import { arCount } from '../helpers';
 
 // The four months the academy collects for, oldest first so the newest sits at the end of the strip.
 export function monthOptions() {
@@ -37,7 +38,7 @@ export function useFeesOverview(month, onChanged) {
       const d = await api('/api/subscriptions/remind', { method: 'POST', body });
       setMsg(
         d.sent
-          ? `تم إرسال التذكير إلى ${d.sent} طالب.`
+          ? `تم إرسال التذكير إلى ${arCount(d.sent, ['طالب واحد', 'طالبين', 'طلاب', 'طالبًا'])}.`
           : 'تم تسجيل التذكير، لكن لم يصل لأي جهاز (الطالب لم يفعّل الإشعارات).'
       );
       load();

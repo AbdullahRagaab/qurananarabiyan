@@ -44,7 +44,7 @@ export default function Memorization({ studentId, canEdit, onChanged }) {
       <div className="stats">
         <div className="stat"><b>{summary.memorized}</b><span>سورة محفوظة</span></div>
         <div className="stat"><b>{summary.learning}</b><span>قيد الحفظ</span></div>
-        <div className="stat"><b style={summary.due ? { color: '#b45309' } : undefined}>{summary.due}</b><span>محتاجة مراجعة</span></div>
+        <div className="stat"><b style={summary.due ? { color: '#b45309' } : undefined}>{summary.due}</b><span>تحتاج مراجعة</span></div>
       </div>
       {error && <div className="error">{error}</div>}
 

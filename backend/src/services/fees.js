@@ -85,7 +85,7 @@ function feeBody(month) {
     process.env.VODAFONE_CASH_NUMBER ? `فودافون كاش ${process.env.VODAFONE_CASH_NUMBER}` : '',
     process.env.INSTAPAY_HANDLE ? `إنستاباي ${process.env.INSTAPAY_HANDLE}` : '',
   ].filter(Boolean).join(' أو ');
-  return `اشتراك شهر ${monthAr(month)} لسه مستحق. ${pay ? `حوّل على ${pay} ` : 'حوّل '}وارفع صورة التحويل من تاب الاشتراك.`;
+  return `اشتراك شهر ${monthAr(month)} ما زال مستحقًا. ${pay ? `حوّل على ${pay} ` : 'حوّل '}وارفع صورة التحويل من تبويب الاشتراك.`;
 }
 
 // One reminder to one student. The month's counter moves only when a push really went out.

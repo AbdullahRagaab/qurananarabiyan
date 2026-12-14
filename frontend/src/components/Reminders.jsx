@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
-import { fmtDate, fmtTime } from '../helpers';
+import { arCount, fmtDate, fmtTime } from '../helpers';
+
+// The countdown next to a session, in MSA and with the right noun form for the number.
+function gapText(mins) {
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  const parts = [];
+  if (h > 0) parts.push(arCount(h, ['ساعة', 'ساعتين', 'ساعات', 'ساعة']));
+  if (m > 0) parts.push(arCount(m, ['دقيقة', 'دقيقتين', 'دقائق', 'دقيقة']));
+  return `بعد ${parts.join(' و')}`;
+}
 
 // Session reminders now go out by email + mobile push (WhatsApp is gone).
 export default function Reminders() {
@@ -69,7 +79,7 @@ export default function Reminders() {
               </div>
               <div className="row-side">
                 <span className={`badge ${s.minutesUntil <= 60 ? 'pending' : 'scheduled'}`}>
-                  {s.minutesUntil < 0 ? 'بدأت' : s.minutesUntil < 60 ? `بعد ${s.minutesUntil} دقيقة` : `بعد ${Math.round(s.minutesUntil / 60)} ساعة`}
+                  {s.minutesUntil < 0 ? 'بدأت' : gapText(s.minutesUntil)}
                 </span>
               </div>
             </div>

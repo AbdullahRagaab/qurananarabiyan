@@ -221,7 +221,7 @@ function SurahIndex({ data }) {
           </Link>
         ))}
         {list.length === 0 && (
-          <p className="muted quran-empty">لا توجد سورة بهذا الاسم أو الرقم. جرّب اسماً آخر، أو رقم السورة من ١ إلى ١١٤.</p>
+          <p className="muted quran-empty">لا توجد سورة بهذا الاسم أو الرقم. حاول باسم آخر، أو رقم السورة من ١ إلى ١١٤.</p>
         )}
       </div>
       <Credit />
