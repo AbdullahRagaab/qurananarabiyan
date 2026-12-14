@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 const STAGE = 260; // on-screen circle, px
 const OUT = 400; // saved square, px
 
-export default function PhotoCrop({ file, title = 'ظبط الصورة', onCancel, onSave }) {
+export default function PhotoCrop({ file, title = 'اضبط الصورة', onCancel, onSave }) {
   const [src, setSrc] = useState('');
   const [nat, setNat] = useState({ w: 0, h: 0 });
   const [zoom, setZoom] = useState(1);

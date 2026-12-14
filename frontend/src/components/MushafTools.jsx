@@ -164,7 +164,7 @@ export default function MushafTools({ data, surah, surahName, onGo, getAyah }) {
       await navigator.clipboard.writeText(shareBody());
       say('تم نسخ الآية والرابط');
     } catch {
-      say('تعذّر النسخ، جرّب من متصفح آخر');
+      say('تعذّر النسخ، حاول من متصفح آخر');
     }
   };
 

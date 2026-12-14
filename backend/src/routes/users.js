@@ -195,7 +195,7 @@ router.post('/me/photo', requireRole('teacher', 'admin'), async (req, res) => {
     const stored = await storePhoto(data, user._id);
     if (!stored.ok) {
       return stored.reason === 'too-big'
-        ? res.status(413).json({ message: 'الصورة كبيرة، جرّب صورة أصغر' })
+        ? res.status(413).json({ message: 'الصورة كبيرة، ارفع صورة أصغر' })
         : res.status(400).json({ message: 'الصورة غير صالحة، استخدم صورة JPG أو PNG' });
     }
     user.photo = stored.photo;
@@ -230,7 +230,7 @@ router.patch('/:id', requireRole('admin'), async (req, res) => {
         const stored = await storePhoto(data, user._id);
         if (!stored.ok) {
           return stored.reason === 'too-big'
-            ? res.status(413).json({ message: 'الصورة كبيرة، جرّب صورة أصغر' })
+            ? res.status(413).json({ message: 'الصورة كبيرة، ارفع صورة أصغر' })
             : res.status(400).json({ message: 'الصورة غير صالحة، استخدم صورة JPG أو PNG' });
         }
         user.photo = stored.photo;

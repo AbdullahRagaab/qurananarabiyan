@@ -1,6 +1,14 @@
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 export const arDigits = (v) => String(v).replace(/\d/g, (d) => AR_DIGITS[d]);
 
+// Arabic count agreement: 1, 2, 3-10 and 11+ each take a different form of the noun.
+// Pass [one, two, few, many]; few and many already carry the number.
+export function arCount(n, [one, two, few, many]) {
+  if (n === 1) return one;
+  if (n === 2) return two;
+  return `${arDigits(n)} ${n >= 3 && n <= 10 ? few : many}`;
+}
+
 export const sessionStatusAr = { scheduled: 'مجدولة', done: 'تمت', cancelled: 'ملغية' };
 export const subStatusAr = { pending: 'قيد المراجعة', partial: 'مدفوع جزئيًا', confirmed: 'مؤكد', rejected: 'مرفوض', void: 'مؤرشف' };
 export const methodAr = { vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي' };

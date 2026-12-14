@@ -98,7 +98,7 @@ export default function PaymentReview({ sub, onClose, onReview }) {
             <div className="fact"><span>المبلغ المكتوب</span><b>{sub.amount} جنيه</b></div>
             <div className="fact"><span>سعر الباقة</span><b>{expected != null ? `${expected} جنيه` : 'غير مسجل'}</b></div>
             <div className="fact"><span>المدفوع المؤكد</span><b>{sub.paid || 0} جنيه</b></div>
-            {expected != null && <div className="fact"><span>الباقي على الطالب</span><b>{sub.remaining} جنيه</b></div>}
+            {expected != null && <div className="fact"><span>المتبقي على الطالب</span><b>{sub.remaining} جنيه</b></div>}
             <div className="fact"><span>الباقة</span><b>{sub.plan}</b></div>
             <div className="fact"><span>طريقة الدفع</span><b>{methodAr[sub.method] || sub.method}</b></div>
             <div className="fact"><span>الرقم المحوّل منه</span><b dir="ltr">{sub.senderNumber || '-'}</b></div>

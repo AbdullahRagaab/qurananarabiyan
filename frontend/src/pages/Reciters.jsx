@@ -392,7 +392,7 @@ function SurahPanel({ reciter, saved, refreshSaved, inline = false }) {
     } catch {
       if (mounted.current) {
         setJobs((j) => { const c = { ...j }; delete c[n]; return c; });
-        setMsg('فشل التحميل. جرّب مرة أخرى.');
+        setMsg('فشل التحميل. حاول مرة أخرى.');
       }
     }
   }

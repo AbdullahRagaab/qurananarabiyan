@@ -81,7 +81,7 @@ function parentMessage({ studentName, month, stats, sub, teacherName }) {
   if (stats.sessionsTotal) {
     const abs = stats.absences ? `، وغاب عن ${stats.absences}` : '';
     lines.push(`• الحصص: حضر ${stats.attended} من ${stats.sessionsTotal} حصة${abs}`);
-  } else lines.push('• الحصص: مفيش حصص متسجّلة الشهر ده');
+  } else lines.push('• الحصص: لا توجد حصص مسجّلة هذا الشهر');
   if (stats.surahs.length) lines.push(`• الحفظ الجديد: ${stats.surahs.map((x) => `سورة ${x}`).join('، ')}`);
   else if (stats.hifzClasses) lines.push(`• الحفظ الجديد: ${stats.hifzClasses} حصة حفظ`);
   lines.push(`• المراجعة: ${stats.revisions} مرة`);
@@ -99,7 +99,7 @@ function parentMessage({ studentName, month, stats, sub, teacherName }) {
   }
   lines.push('');
   lines.push(teacherName ? `${teacherName} - أكاديمية القرآن` : 'أكاديمية القرآن');
-  lines.push('لأي استفسار ردّ على الرسالة دي.');
+  lines.push('لأي استفسار ردّ على هذه الرسالة.');
   return lines.join('\n');
 }
 
