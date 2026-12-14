@@ -388,7 +388,7 @@ function SurahPanel({ reciter, saved, refreshSaved, inline = false }) {
       });
       if (mounted.current) setJobs((j) => { const c = { ...j }; delete c[n]; return c; });
       await refreshSaved();
-      if (mounted.current) setMsg('تم حفظ سورة ' + (names ? names[n - 1].name : n) + ' على جهازك (' + mb(size) + ' ميجا).');
+      if (mounted.current) setMsg('تم حفظ سورة ' + (names ? names[n - 1].name : n) + ' على جهازك (' + mb(size) + ' ميجابايت).');
     } catch {
       if (mounted.current) {
         setJobs((j) => { const c = { ...j }; delete c[n]; return c; });
