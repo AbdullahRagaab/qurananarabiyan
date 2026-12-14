@@ -3,9 +3,11 @@ const CACHE = 'qa-v4';
 // Only the small files are fetched up front. The full Quran text is 1.37 MB, so it is
 // cached the first time the mushaf, the tafsir or the wird page asks for it.
 const QURAN_FILES = ['/quran/surahs.json', '/quran/pages.json', '/dua/duas-v2.json', '/adhkar/v1.json'];
-// The reciter list is 62 KB and the القراء screen is the one guests open first: without this it
-// says "تعذّر تحميل قائمة القراء" the moment the network goes.
-const SHELL_DATA = ['/data/reciters-v1.json'];
+// The small files a section needs just to open: the reciter list (62 KB) and the hadith
+// collections list (1 KB). Without them القراء and الأحاديث say "تعذّر التحميل" the moment the
+// network goes. Everything heavier stays as it was: each hadith باب and the search index are
+// cached the first time they are read, or by the one-time download button on the hadith page.
+const SHELL_DATA = ['/data/reciters-v1.json', '/hadith/v1/meta.json'];
 // The app's own small images: the launch screen, the loading screen and the favicons. They used
 // to be plain network files, so with the network gone the launch screen showed a broken image.
 // They are cached at install and served cache-first, the same way the built assets are.
