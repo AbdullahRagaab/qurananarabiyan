@@ -104,7 +104,7 @@ export function WirdCard() {
       </div>
       <label className="wird-check" style={{ marginTop: 8 }}>
         <input type="checkbox" checked={done} onChange={toggle} />
-        علّم عليه بعد ما تقرأ
+        ضع علامة بعد الانتهاء من القراءة
       </label>
     </div>
   );
@@ -141,7 +141,7 @@ export default function Wird() {
           <p className="muted small-note">الورد اليومي صفحتان كل يوم، بنفس ترتيب صفحات المصحف.</p>
           <label className="wird-check">
             <input type="checkbox" checked={done} onChange={toggle} />
-            {done ? 'تم، أكملت ورد اليوم' : 'علّم عليه بعد ما تقرأ'}
+            {done ? 'تم، أكملت ورد اليوم' : 'ضع علامة بعد الانتهاء من القراءة'}
           </label>
           {done && <p className="wird-done" style={{ marginTop: 8 }}>بارك الله فيك، ورد اليوم مكتمل.</p>}
         </div>

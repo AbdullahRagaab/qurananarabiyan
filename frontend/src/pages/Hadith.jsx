@@ -55,7 +55,7 @@ function OfflineButton() {
   }
   return (
     <div className="info-note">
-      كل باب يُحفظ عند فتحه لأول مرة. وللأحاديث كاملة بدون إنترنت (حوالي 5 ميجا بعد الضغط) حمّلها مرة واحدة:{' '}
+      كل باب يُحفظ عند فتحه لأول مرة. وللأحاديث كاملة بدون إنترنت (حوالي 5 ميجابايت بعد الضغط) حمّلها مرة واحدة:{' '}
       <button className="btn small primary" onClick={go} disabled={state === 'busy'}>
         {state === 'busy' ? `تنزيل ${done}/${total}` : 'تحميل الأحاديث كاملة للأوفلاين'}
       </button>
