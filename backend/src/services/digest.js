@@ -20,7 +20,7 @@ function feeLine() {
     process.env.VODAFONE_CASH_NUMBER ? `فودافون كاش ${process.env.VODAFONE_CASH_NUMBER}` : '',
     process.env.INSTAPAY_HANDLE ? `إنستاباي ${process.env.INSTAPAY_HANDLE}` : '',
   ].filter(Boolean).join(' أو ');
-  return pay ? `حوّل على ${pay} وارفع الصورة من تاب الاشتراك` : 'ارفع صورة التحويل من تاب الاشتراك';
+  return pay ? `حوّل على ${pay} وارفع الصورة من تبويب الاشتراك` : 'ارفع صورة التحويل من تبويب الاشتراك';
 }
 
 function namesList(names, max = 4) {

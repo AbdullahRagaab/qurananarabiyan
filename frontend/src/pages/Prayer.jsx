@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import ThemeToggle from '../ThemeToggle';
 import NavMenu from '../NavMenu';
 import { CITIES, METHODS, PRAYER_LABELS, arNum, cairoMinutes, clock, prayerTimes } from '../prayer';
+import { arCount } from '../helpers';
 
 const PLACE_KEY = 'qa_place';
 const METHOD_KEY = 'qa_prayer_method';
@@ -35,9 +36,10 @@ const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 function gapText(mins) {
   const h = Math.floor(mins / 60);
   const m = mins % 60;
-  if (h <= 0) return `بعد ${arNum(m)} دقيقة`;
-  if (m === 0) return `بعد ${arNum(h)} ساعة`;
-  return `بعد ${arNum(h)} ساعة و${arNum(m)} دقيقة`;
+  const parts = [];
+  if (h > 0) parts.push(arCount(h, ['ساعة', 'ساعتين', 'ساعات', 'ساعة']));
+  if (m > 0) parts.push(arCount(m, ['دقيقة', 'دقيقتين', 'دقائق', 'دقيقة']));
+  return `بعد ${parts.join(' و')}`;
 }
 
 export default function Prayer() {

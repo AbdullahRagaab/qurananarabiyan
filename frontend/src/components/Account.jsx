@@ -121,7 +121,7 @@ function PhotoCard() {
       {msg && <p className="success">{msg}</p>}
       {error && <p className="error">{error}</p>}
       {cropFile && (
-        <PhotoCrop file={cropFile} title="ظبط صورتك" onCancel={() => setCropFile(null)} onSave={savePhoto} />
+        <PhotoCrop file={cropFile} title="اضبط صورتك" onCancel={() => setCropFile(null)} onSave={savePhoto} />
       )}
     </div>
   );

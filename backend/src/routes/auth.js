@@ -96,7 +96,7 @@ router.post('/login', loginPerIp, loginPerAccount, async (req, res) => {
     if (!user) return res.status(401).json({ message: 'البريد الإلكتروني أو كلمة المرور غير صحيحة' });
     if (user.lockUntil && user.lockUntil.getTime() > Date.now()) {
       const mins = Math.max(1, Math.ceil((user.lockUntil.getTime() - Date.now()) / 60000));
-      return res.status(403).json({ code: 'locked', message: `الحساب مقفول مؤقتًا بعد محاولات دخول خاطئة. جرّب بعد ${mins} دقيقة.` });
+      return res.status(403).json({ code: 'locked', message: `الحساب مقفول مؤقتًا بعد محاولات دخول خاطئة. حاول بعد ${mins} ${mins === 1 ? 'دقيقة' : mins === 2 ? 'دقيقتين' : mins <= 10 ? 'دقائق' : 'دقيقة'}.` });
     }
     const ok = await bcrypt.compare(password, user.passwordHash);
     if (!ok) {
@@ -145,7 +145,7 @@ const resetPerIp = rateLimit({
   windowMs: 60 * 60 * 1000,
   max: 6,
   key: (r) => `reset:${r.ip}`,
-  message: 'طلبات كثيرة من نفس الجهاز، جرّب بعد ساعة',
+  message: 'طلبات كثيرة من نفس الجهاز، حاول بعد ساعة',
 });
 const RESET_ANSWER = 'إن كان الحساب مسجلًا عندنا، فستجهّز الإدارة كلمة مرور مؤقتة وتوصلها إليك.';
 
@@ -167,7 +167,7 @@ router.post('/reset-request', resetPerIp, async (req, res) => {
           for (const a of admins) {
             await notifyUser(a, {
               title: 'طلب كلمة سر جديد',
-              body: 'فيه حد نسي كلمة السر وبيستنى منك كلمة مؤقتة. افتح "كلمات السر" في لوحة الإدارة.',
+              body: 'نسي أحد المستخدمين كلمة المرور وينتظر منك كلمة مرور مؤقتة. افتح "كلمات السر" في لوحة الإدارة.',
               url: '/',
               tag: 'password-reset',
             });

@@ -1714,7 +1714,7 @@ function Dashboard() {
               tag={scope === 'pending' ? 'بانتظار الموافقة' : ''}
               warn={scope === 'students' && !u.teacher} />
           ))}
-          {anyNoTeacher && <div className="dash-note">«بدون معلم» يعني طالبًا لم يُسنَد إلى معلم بعد.</div>}
+          {anyNoTeacher && <div className="dash-note">«بدون معلم» تعني طالبًا لم يُسنَد إلى معلم بعد.</div>}
           {found.length === 0 && (
             <div className="dash-note">
               {term ? 'لا يوجد أحد مطابق لهذا البحث.' : 'لا يوجد أحد في هذه القائمة.'}
