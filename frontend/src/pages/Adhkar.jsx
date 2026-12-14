@@ -28,6 +28,14 @@ function todayKey() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+// The counter button only shows the number, so this is what a screen reader reads: MSA
+// wording, the right plural (1, 2, 3-10, 11+), and Arabic-Indic digits like the rest of the app.
+function remainingLabel(n) {
+  if (n === 1) return 'المتبقي: مرة واحدة';
+  if (n === 2) return 'المتبقي: مرتان';
+  return `المتبقي: ${arNum(n)} ${n >= 3 && n <= 10 ? 'مرات' : 'مرة'}`;
+}
+
 function readCounts(part) {
   try { return JSON.parse(localStorage.getItem(`qa_adhkar_${todayKey()}_${part}`) || '{}'); } catch { return {}; }
 }
@@ -102,7 +110,7 @@ export default function Adhkar() {
                       {done ? (
                         <span className="adhkar-done">✔ تم</span>
                       ) : (
-                        <button type="button" className="adhkar-tap" onClick={() => tap(it)} aria-label={'باقي ' + (it.count - n) + ' مرة'}>
+                        <button type="button" className="adhkar-tap" onClick={() => tap(it)} aria-label={remainingLabel(it.count - n)}>
                           {arNum(it.count - n)}
                         </button>
                       )}
