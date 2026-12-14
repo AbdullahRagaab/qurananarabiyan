@@ -13,6 +13,7 @@ import Admin from './pages/Admin';
 import Welcome from './pages/Welcome';
 import ThemeToggle from './ThemeToggle';
 import Logo from './components/Logo';
+import brandIcon from './assets/brandIconData';
 import { ROLE_TABS, openTab, sameTab, useNavState } from './nav';
 import BottomBar from './components/BottomBar';
 import Loading from './components/Loading';
@@ -94,7 +95,7 @@ const LaunchScreen = () => (
       background: '#14532d', zIndex: 9999,
     }}
   >
-    <img src="/icon-192-v3.png" alt="" style={{ width: '40vmin', height: '40vmin', display: 'block' }} />
+    <img src={brandIcon} alt="" style={{ width: '40vmin', height: '40vmin', display: 'block' }} />
   </div>
 );
 
