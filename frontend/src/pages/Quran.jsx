@@ -137,7 +137,7 @@ function OfflineButton() {
       )}
       {state === 'busy' && (
         <div className="offline-line">
-          <div>تنزيل المصحف {pct}% ({mb(Math.min(bytes, TOTAL_BYTES))} / {mb(TOTAL_BYTES)} ميجا)</div>
+          <div>تنزيل المصحف {pct}% ({mb(Math.min(bytes, TOTAL_BYTES))} / {mb(TOTAL_BYTES)} ميجابايت)</div>
           <div className="progress"><div className="progress-bar" style={{ width: pct + '%' }} /></div>
         </div>
       )}

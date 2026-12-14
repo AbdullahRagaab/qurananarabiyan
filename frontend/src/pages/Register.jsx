@@ -153,7 +153,7 @@ export default function Register() {
         </p>
         {error && <div className="error">{error}</div>}
         <button className="btn primary" disabled={busy}>{busy ? 'لحظة من فضلك...' : 'تسجيل'}</button>
-        <p className="muted">عندك حساب؟ <Link to="/login">سجّل الدخول</Link></p>
+        <p className="muted">هل لديك حساب؟ <Link to="/login">سجّل الدخول</Link></p>
       </form>
     </AuthShell>
   );
