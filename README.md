@@ -1,6 +1,44 @@
-# Quranan Arabiyan
+<div align="center">
 
-A production web application for a Quran academy. It runs the academy side: student, teacher and admin accounts, online class scheduling, monthly subscriptions with transfer-screenshot review, progress and memorization tracking, monthly reports, and push notifications. It also serves a public reading section that works offline: the full mushaf, tafsir, hadith, adhkar, duas, prayer times, qibla and reciters.
+<img src="frontend/public/icon-192-v3.png" width="88" height="88" alt="Quranan Arabiyan app icon" />
+
+# Quranan Arabiyan · قرآناً عربياً
+
+**A Quran academy platform and a complete public Quran reader in one Arabic, right-to-left web app.**
+
+[**Live app**](https://qurananarabiyan.vercel.app) · [Screenshots](#screenshots) · [Features](#features) · [Getting started](#getting-started)
+
+</div>
+
+---
+
+## Screenshots
+
+| Welcome | Welcome, dark theme |
+|:---:|:---:|
+| ![Welcome screen](docs/screenshots/01-welcome.png) | ![Welcome screen, dark theme](docs/screenshots/02-welcome-dark.png) |
+
+| Mushaf | Mushaf, dark theme |
+|:---:|:---:|
+| ![Mushaf](docs/screenshots/04-mushaf.png) | ![Mushaf, dark theme](docs/screenshots/05-mushaf-dark.png) |
+
+| Mushaf with tafsir | Reciters |
+|:---:|:---:|
+| ![Mushaf with tafsir](docs/screenshots/06-tafsir.png) | ![Reciters](docs/screenshots/07-reciters.png) |
+
+| Prayer times | Academy sign-in |
+|:---:|:---:|
+| ![Prayer times](docs/screenshots/08-prayer-times.png) | ![Academy sign-in](docs/screenshots/03-academy-login.png) |
+
+<p align="center">
+  <img src="docs/screenshots/09-mobile-welcome.png" width="240" alt="Welcome screen on mobile" />
+  <img src="docs/screenshots/10-mobile-mushaf.png" width="240" alt="Mushaf on mobile" />
+  <img src="docs/screenshots/11-mobile-mushaf-dark.png" width="240" alt="Mushaf on mobile, dark theme" />
+</p>
+
+## Overview
+
+Quranan Arabiyan is one web application for two audiences. The academy side runs student, teacher and admin accounts, online class scheduling with attendance, monthly subscriptions with transfer-screenshot review, progress and memorization tracking, monthly reports and web push notifications. The reading side is open to everyone without an account: the full mushaf, tafsir, hadith, adhkar, duas, tasbih, the daily wird, prayer times, qibla and reciters.
 
 The interface is Arabic and right-to-left. The frontend is a React single-page app on Vercel, the API is Express on Render, and the data lives in MongoDB Atlas.
 
@@ -18,7 +56,8 @@ The interface is Arabic and right-to-left. The frontend is a React single-page a
 
 **Public reading section**
 
-- Full mushaf with page navigation, tafsir (Muyassar), hadith, adhkar, duas, tasbih, wird, qibla direction and prayer times.
+- Full mushaf with page navigation, word search, bookmarks, juz' navigation and sharing, plus tafsir (Muyassar) under each ayah.
+- Hadith with chapter browsing and explanations, adhkar for morning and evening, duas, tasbih, the daily wird, a Hijri and Gregorian calendar, qibla direction and prayer times.
 - Reciters with an audio player, and a daily dua.
 - Installable as a PWA with the reading data cached for offline use, plus light and dark themes.
 
@@ -53,6 +92,7 @@ The interface is Arabic and right-to-left. The frontend is a React single-page a
 | `frontend/src/pages` | Route-level screens (welcome, login, register, student, teacher, admin, mushaf, tafsir, hadith, adhkar, prayer, qibla, tasbih, wird, reciters) |
 | `frontend/src/components` | Shared UI: navigation, headers, tables, forms, payment review, reports |
 | `frontend/public` | Static reading data (Quran, tafsir, hadith, adhkar, duas), icons, manifest and service worker |
+| `docs/screenshots` | Screenshots used in this README |
 | `.github/workflows` | Scheduled backup workflow |
 
 ## Getting started
