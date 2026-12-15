@@ -78,7 +78,7 @@ The interface is Arabic and right-to-left. The frontend is a React single-page a
 | Media | Cloudinary for transfer screenshots |
 | Hosting | Vercel (frontend), Render (API) |
 | Automation | GitHub Actions (backup, daily reminder trigger) |
-| Local full stack | Docker Compose (MongoDB, API, built frontend) |
+| Single-server full stack | Docker Compose (MongoDB, API, nginx-served frontend) |
 
 ## Project structure
 
@@ -124,11 +124,30 @@ npm run dev               # http://localhost:5173
 One command starts MongoDB, the API and the built frontend:
 
 ```bash
-cp .env.example .env
-docker compose up --build
+cp .env.example .env      # then set the secrets listed below
+docker compose up -d --build
 # app on http://localhost:8080
-docker compose down       # add -v to drop the local database too
+docker compose logs -f    # follow the API log
+docker compose down       # add -v to drop the database too
 ```
+
+The frontend container serves the app with nginx and forwards `/api` to the API container, so the
+browser only talks to one origin and the same build works on `localhost`, an IP or a domain. The
+API is not published; only the frontend port is. MongoDB has no published port either and lives in
+the `mongo-data` volume, so the data survives `docker compose down`; only `down -v` removes it.
+
+Before the app is reachable by real students, set these in `.env`:
+
+| Setting | Why |
+| --- | --- |
+| `JWT_SECRET`, `ADMIN_PASSWORD`, `CRON_SECRET`, `BACKUP_SECRET` | the shipped defaults are public |
+| `PUBLIC_SITE_URL`, `CORS_ORIGINS` | notification links and allowed origins must be the real address |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | without them no push notification is sent |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | without them transfer screenshots and profile photos cannot be uploaded |
+| `VODAFONE_CASH_NUMBER`, `INSTAPAY_HANDLE` | the numbers students pay to |
+
+`HTTP_PORT` (8080 by default) is the published port, and `API_PORT` (5000) opens the API on
+loopback for debugging only.
 
 ## Environment variables
 
@@ -167,6 +186,17 @@ docker compose down       # add -v to drop the local database too
 | `VITE_API_URL` | Base URL of the API, baked in at build time |
 
 ## Deployment
+
+**One server instead of Vercel and Render.** `docker compose up -d --build` runs the whole app on a
+single machine, with nginx serving the frontend and proxying `/api` on the same origin. Point the
+domain at the server, put TLS in front (Caddy, or nginx with a certificate), set `HTTP_PORT=80`,
+`PUBLIC_SITE_URL` and `CORS_ORIGINS` to the domain, and the app answers on that domain. To take a
+database backup off the machine:
+
+```bash
+docker compose exec mongo mongodump --db quran_academy --archive=/tmp/quran-academy.gz
+docker compose cp mongo:/tmp/quran-academy.gz .
+```
 
 **Frontend on Vercel.** Root directory `frontend`, build command `npm run build`, output `dist`, and `VITE_API_URL` set in the project environment. `frontend/vercel.json` rewrites every route to `index.html` except the static reading data, icons, manifest and service worker, and serves the reading data with immutable cache headers.
 
