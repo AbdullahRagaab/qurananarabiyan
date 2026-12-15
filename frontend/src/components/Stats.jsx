@@ -84,7 +84,7 @@ function Chart({ days }) {
         <div className="st-scale" aria-hidden="true">
           {lines.map((v) => <span key={v}>{fmt(v)}</span>)}
         </div>
-        <div className="st-chart-body">
+        <div className="st-chart-body" style={{ '--cols': n }}>
           <div className="st-grid" aria-hidden="true">
             {lines.map((v) => <span key={v} />)}
           </div>
@@ -113,10 +113,12 @@ function Chart({ days }) {
               </button>
             ))}
           </div>
+          {/* The labels sit inside the plot body, so a short period keeps its bar directly above
+              its own date instead of in the middle of an empty chart. */}
+          <div className="st-days" aria-hidden="true">
+            {days.map((d, i) => <span key={d.date}>{i % labelEvery === 0 ? shortDay(d.date) : ''}</span>)}
+          </div>
         </div>
-      </div>
-      <div className="st-days" aria-hidden="true">
-        {days.map((d, i) => <span key={d.date}>{i % labelEvery === 0 ? shortDay(d.date) : ''}</span>)}
       </div>
     </div>
   );
