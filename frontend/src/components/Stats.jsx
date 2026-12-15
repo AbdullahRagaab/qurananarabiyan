@@ -114,7 +114,10 @@ function Chart({ days }) {
 // One step of the funnel: the figure, its share of the people who opened the site, and a bar
 // that makes the drop visible.
 function FunnelRow({ label, value, of, note }) {
-  const share = pct(value, of);
+  const share = Math.min(100, pct(value, of));
+  // Accounts and payments that predate the counting can outnumber the opens in the same window.
+  // Saying that plainly is better than printing a share above 100%.
+  const beyond = of > 0 && value > of;
   return (
     <div className="stats-funnel-row">
       <div className="stats-funnel-top">
@@ -123,8 +126,12 @@ function FunnelRow({ label, value, of, note }) {
       </div>
       <div className="stats-funnel-bar" aria-hidden="true"><i style={{ width: `${share}%` }} /></div>
       <div className="stats-funnel-note">
-        {of > 0 ? `٪${fmt(share)} ممن فتحوا الموقع` : 'لا زيارات في هذه المدة'}
-        {note ? ` · ${note}` : ''}
+        {of === 0
+          ? 'لا زيارات في هذه المدة'
+          : beyond
+            ? 'أكثر من عدد من فتحوا الموقع، لأن هذه السجلات سابقة لبدء العدّ'
+            : `٪${fmt(share)} ممن فتحوا الموقع`}
+        {note && !beyond ? ` · ${note}` : ''}
       </div>
     </div>
   );
