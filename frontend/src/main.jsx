@@ -6,6 +6,7 @@ import { AuthProvider } from './store';
 import './styles.css';
 import { registerServiceWorker, syncPush } from './push';
 import { getToken } from './api';
+import { initAnalytics } from './analytics';
 
 registerServiceWorker().then(() => {
   // If the phone already allows notifications, keep it subscribed with the current push key.
@@ -37,6 +38,9 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') checkForUpdate();
 });
 setInterval(checkForUpdate, 10 * 60 * 1000);
+
+// One open, one install: counted in the background, never in the way of the first screen.
+initAnalytics();
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
