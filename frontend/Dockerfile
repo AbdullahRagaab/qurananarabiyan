@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Frontend: Vite builds static files, nginx serves them. The API URL is a build-time value
+# Frontend: Vite builds static files, nginx serves them and proxies /api. The API URL is a build-time value
 # because Vite inlines import.meta.env into the bundle.
 FROM node:20-alpine AS build
 
@@ -9,7 +9,10 @@ COPY package.json package-lock.json ./
 RUN npm ci && npm cache clean --force
 
 COPY . .
-ARG VITE_API_URL=http://localhost:5000
+# Vite inlines this at build time. Empty is the right value for this image: nginx serves the
+# app and forwards /api to the API container, so the browser only ever talks to one origin.
+# Set it only when the API runs on another host.
+ARG VITE_API_URL=
 ENV VITE_API_URL=$VITE_API_URL
 RUN npm run build
 
