@@ -104,7 +104,9 @@ function Chart({ days }) {
                 onBlur={() => setPicked(null)}
                 onClick={() => setPicked(i)}
               >
-                <span className="st-bar" style={{ height: `${(d.visits / scaleTop) * 100}%` }} />
+                {/* A period with a day or two in it would otherwise stretch one bar across the
+                    whole chart. */}
+                <span className="st-bar" style={{ height: `${(d.visits / scaleTop) * 100}%`, maxWidth: 64 }} />
                 {d.installs > 0 && (
                   <span className="st-dot" style={{ bottom: `${(d.installs / scaleTop) * 100}%` }} />
                 )}
@@ -123,6 +125,9 @@ function Chart({ days }) {
 // The small shape of the same daily line, inside the visits card, so the biggest number on the
 // page is not a bare figure.
 function Spark({ days }) {
+  // One day is a single point, which reads as a stray triangle: no line until there is a
+  // second day to draw it between.
+  if (days.length < 2) return null;
   const n = days.length || 1;
   const top = Math.max(1, ...days.map((d) => d.visits));
   const pts = days.map((d, i) => `${100 - ((i + 0.5) / n) * 100},${100 - (d.visits / top) * 88}`);
