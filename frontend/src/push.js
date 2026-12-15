@@ -1,5 +1,5 @@
 // Web push helpers: service worker registration + VAPID subscription.
-import { api, getToken } from './api';
+import { api, getToken, BASE } from './api';
 
 export function isIOS() {
   return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -67,7 +67,7 @@ function sameKey(a, b) {
 
 async function serverPublicKey() {
   try {
-    const res = await fetch((import.meta.env.VITE_API_URL || 'http://localhost:5000') + '/api/notifications/public-key');
+    const res = await fetch(BASE + '/api/notifications/public-key');
     const data = await res.json();
     return data.publicKey || '';
   } catch (e) {

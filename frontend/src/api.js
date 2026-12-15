@@ -1,4 +1,7 @@
-const BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+// Same origin by default: nginx forwards /api to the API container, and the Vite dev server
+// proxies it locally, so the browser never needs the API's own address. A build can still
+// point somewhere else with VITE_API_URL.
+export const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 const TIMEOUT_MS = 25000;
 
 export function getToken() {
