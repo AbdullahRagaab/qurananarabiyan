@@ -299,6 +299,9 @@ export default function Stats() {
                   </div>
                 </div>
                 <Chart days={shown} />
+                {!chosen.days && countingStart && launch && countingStart > launch && (
+                  <p className="st-funnel-note">العدّ بدأ من {fullDay(countingStart)}، فما قبله بلا أرقام زيارة.</p>
+                )}
               </div>
 
               <div className="dash-card st-funnel-card">
