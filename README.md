@@ -16,24 +16,24 @@
 
 | Welcome | Welcome, dark theme |
 |:---:|:---:|
-| ![Welcome screen](docs/screenshots/12-welcome.png) | ![Welcome screen, dark theme](docs/screenshots/13-welcome-dark.png) |
+| ![Welcome screen](docs/screenshots/01-welcome.png) | ![Welcome screen, dark theme](docs/screenshots/02-welcome-dark.png) |
 
 | Mushaf | Mushaf, dark theme |
 |:---:|:---:|
-| ![Mushaf](docs/screenshots/15-mushaf.png) | ![Mushaf, dark theme](docs/screenshots/16-mushaf-dark.png) |
+| ![Mushaf](docs/screenshots/04-mushaf.png) | ![Mushaf, dark theme](docs/screenshots/05-mushaf-dark.png) |
 
 | Mushaf with tafsir | Reciters |
 |:---:|:---:|
-| ![Mushaf with tafsir](docs/screenshots/17-tafsir.png) | ![Reciters](docs/screenshots/18-reciters.png) |
+| ![Mushaf with tafsir](docs/screenshots/06-tafsir.png) | ![Reciters](docs/screenshots/07-reciters.png) |
 
 | Prayer times | Academy sign-in |
 |:---:|:---:|
-| ![Prayer times](docs/screenshots/19-prayer-times.png) | ![Academy sign-in](docs/screenshots/14-academy-login.png) |
+| ![Prayer times](docs/screenshots/08-prayer-times.png) | ![Academy sign-in](docs/screenshots/03-academy-login.png) |
 
 <p align="center">
-  <img src="docs/screenshots/20-mobile-welcome.png" width="240" alt="Welcome screen on mobile" />
-  <img src="docs/screenshots/21-mobile-mushaf.png" width="240" alt="Mushaf on mobile" />
-  <img src="docs/screenshots/22-mobile-mushaf-dark.png" width="240" alt="Mushaf on mobile, dark theme" />
+  <img src="docs/screenshots/09-mobile-welcome.png" width="240" alt="Welcome screen on mobile" />
+  <img src="docs/screenshots/10-mobile-mushaf.png" width="240" alt="Mushaf on mobile" />
+  <img src="docs/screenshots/11-mobile-mushaf-dark.png" width="240" alt="Mushaf on mobile, dark theme" />
 </p>
 
 ## Overview
