@@ -5,6 +5,7 @@ import ThemeToggle from '../ThemeToggle';
 import NavMenu from '../NavMenu';
 import { findRecord, hadithUrl, loadMeta, loadRoot, loadSearch, normalizeAr } from '../hadith';
 import { Skeleton } from '../components/Loading';
+import { useReadingFocus } from '../readingFocus';
 
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const arNum = (n) => String(n).replace(/\d/g, (d) => AR_DIGITS[d]);
@@ -20,11 +21,11 @@ function Credit() {
   );
 }
 
-function Shell({ title, children }) {
+function Shell({ title, children, onTap }) {
   return (
     <div className="layout">
       <PageHeader title={title || 'الأحاديث'} extra={[{ to: '/mushaf', label: 'المصحف' }, { to: '/tafsir', label: 'التفسير' }]} />
-      <main className="content">{children}</main>
+      <main className="content" onClick={onTap}>{children}</main>
     </div>
   );
 }
@@ -221,6 +222,8 @@ function HadithRoot() {
 
 function HadithDetail() {
   const { id } = useParams();
+  // One hadith on its own is reading; the index and a chapter's list are not.
+  const onReadingTap = useReadingFocus(true);
   const [rec, setRec] = useState(null);
   const [error, setError] = useState(false);
 
@@ -235,7 +238,7 @@ function HadithDetail() {
 
   const x = rec.record;
   return (
-    <Shell>
+    <Shell onTap={onReadingTap}>
       <div className="quran-nav">
         <Link className="btn small" to={`/hadith/r/${rec.rootId}`}>رجوع للباب</Link>
         <Link className="btn small" to="/hadith">كل الأبواب</Link>

@@ -30,6 +30,7 @@ import Tasbih from './pages/Tasbih';
 import MustChangePassword from './components/MustChangePassword';
 import ConfirmHost from './components/Confirm';
 import ToastHost from './components/Toast';
+import { readingFocusRoute } from './readingFocus';
 
 // المعلمون has no guest version: a guest who lands on the URL goes to the guest landing page.
 function SignedIn({ children }) {
@@ -249,6 +250,9 @@ export default function App() {
       window.scrollTo(0, 0);
     };
     toTop();
+    // The phone's reading mode belongs to the mushaf page alone; every other screen gets its
+    // header, bars and toolbar back.
+    readingFocusRoute(loc.pathname);
     // Put the cursor in the scrolling region itself, so PageDown, the arrows and the
     // space bar move the content on the first press instead of hitting a window that
     // no longer scrolls. Nothing is taken from a field the user is already in.

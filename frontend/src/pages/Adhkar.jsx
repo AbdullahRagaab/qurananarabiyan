@@ -5,6 +5,7 @@ import ThemeToggle from '../ThemeToggle';
 import NavMenu from '../NavMenu';
 import { arNum } from '../prayer';
 import { Skeleton } from '../components/Loading';
+import { useReadingFocus } from '../readingFocus';
 
 // أذكار الصباح والمساء - the text is copied verbatim from حصن المسلم through the free
 // hisnmuslim.com API (see /adhkar/v1.json). Nothing here is written or paraphrased by us,
@@ -48,6 +49,8 @@ export default function Adhkar() {
   const [error, setError] = useState(false);
   const [part, setPart] = useState('morning');
   const [counts, setCounts] = useState(() => readCounts('morning'));
+  // The adhkar list is the reading itself; the loading and error states are not.
+  const onReadingTap = useReadingFocus(!!data && !error);
 
   useEffect(() => {
     load().then(setData).catch(() => setError(true));
@@ -77,9 +80,9 @@ export default function Adhkar() {
   return (
     <div className="layout">
       <PageHeader title={'الأذكار'} extra={[{ to: '/wird', label: 'ورد اليوم' }]} />
-      <main className="content">
+      <main className="content" onClick={onReadingTap}>
         <div className="adhkar-page">
-          <div className="adhkar-tabs" role="tablist">
+          <div className="adhkar-tabs qa-reading-hide" role="tablist">
             <button type="button" role="tab" aria-selected={part === 'morning'} className={part === 'morning' ? 'on' : ''} onClick={() => setPart('morning')}>أذكار الصباح</button>
             <button type="button" role="tab" aria-selected={part === 'evening'} className={part === 'evening' ? 'on' : ''} onClick={() => setPart('evening')}>أذكار المساء</button>
           </div>
@@ -89,7 +92,7 @@ export default function Adhkar() {
 
           {data && (
             <>
-              <div className="card adhkar-head">
+              <div className="card adhkar-head qa-reading-hide">
                 <div className="adhkar-head-row">
                   <strong>{partTitle}</strong>
                   <span className="muted">{arNum(doneCount)} من {arNum(items.length)}</span>
@@ -119,7 +122,7 @@ export default function Adhkar() {
                 );
               })}
 
-              <p className="muted reciters-credit">
+              <p className="muted reciters-credit qa-reading-hide">
                 المصدر: <a href="https://www.hisnmuslim.com" target="_blank" rel="noreferrer">حصن المسلم</a> - سعيد بن علي بن وهف القحطاني، عبر واجهة hisnmuslim.com المجانية. النص والتكرار كما في المصدر بدون تعديل.
               </p>
             </>

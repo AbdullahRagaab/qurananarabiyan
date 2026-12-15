@@ -7,6 +7,7 @@ import { defaultReciter, lastReciter, playSurah, toggle, usePlayer } from '../pl
 import { Skeleton } from '../components/Loading';
 import MushafTools from '../components/MushafTools';
 import { getLastRead, setLastRead } from '../mushafIndex';
+import { useReadingFocus } from '../readingFocus';
 
 // Full Quran text (Tanzil Project, Uthmani). The file is an unmodified copy, cached by the
 // service worker so the reader works offline.
@@ -157,11 +158,11 @@ function OfflineButton() {
   );
 }
 
-function Shell({ children }) {
+function Shell({ children, onTap }) {
   return (
     <div className="layout">
       <PageHeader title={'المصحف'} extra={[{ to: '/tafsir', label: 'المصحف بالتفسير' }]} />
-      <main className="content">{children}</main>
+      <main className="content" onClick={onTap}>{children}</main>
     </div>
   );
 }
@@ -230,6 +231,7 @@ function SurahIndex({ data }) {
 }
 
 function SurahReader({ data, idx, reciter }) {
+  const onReadingTap = useReadingFocus();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const meta = data.meta.find((m) => m.i === idx);
@@ -302,7 +304,7 @@ function SurahReader({ data, idx, reciter }) {
   const reciterLabel = reciter ? 'تلاوة: ' + reciter.n : '';
 
   return (
-    <Shell>
+    <Shell onTap={onReadingTap}>
       <div className="quran-nav">
         <button className="btn small" disabled={idx <= 1} onClick={() => navigate(`/mushaf/${idx - 1}`)}>السورة السابقة</button>
         <Link className="btn small" to="/mushaf">الفهرس</Link>
