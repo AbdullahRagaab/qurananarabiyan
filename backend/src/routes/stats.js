@@ -13,6 +13,9 @@ const router = Router();
 const TZ = process.env.APP_TIMEZONE || 'Africa/Cairo';
 const WINDOWS = [7, 30, 90];
 const DAYS = Math.max(...WINDOWS);
+// A site older than the windows still gets a daily line: it reaches back to the launch day, up
+// to this many days, so one very old install cannot make the chart unreadable.
+const MAX_DAYS = 400;
 const PLATFORMS = ['android', 'ios', 'desktop', 'other'];
 
 const text = (v, max) => String(v ?? '').trim().slice(0, max);
@@ -116,8 +119,23 @@ router.get('/overview', authRequired, requireRole('admin'), async (req, res) => 
   try {
     const today = dayOf(new Date());
     const first = shiftDay(today, -(DAYS - 1));
-    const since = startOfDay(first);
-    const sinceAll = new Date(Date.now() - (DAYS + 1) * 86400000);
+
+    // The launch day: the first visit or install this database ever recorded. «منذ الانطلاق»
+    // reads from here to now, so the screen can say which day it starts on.
+    const [firstVisit, firstInstall] = await Promise.all([
+      Visit.findOne().sort({ createdAt: 1 }).select('createdAt').lean(),
+      Install.findOne().sort({ createdAt: 1 }).select('createdAt').lean(),
+    ]);
+    const firstAt = [firstVisit?.createdAt, firstInstall?.createdAt]
+      .filter(Boolean)
+      .map((d) => new Date(d))
+      .sort((a, b) => a - b)[0];
+    const launch = firstAt ? dayOf(firstAt) : today;
+
+    // The windows always get their full length; a site older than them gets its whole history.
+    const oldest = shiftDay(today, -(MAX_DAYS - 1));
+    const chartFirst = launch < first ? (launch < oldest ? oldest : launch) : first;
+    const since = startOfDay(chartFirst);
 
     const [installs, visits, visitors, installsToday, visitsToday, lastInstall, visitDays, installDays, installPlatforms, visitPlatforms] =
       await Promise.all([
@@ -128,11 +146,11 @@ router.get('/overview', authRequired, requireRole('admin'), async (req, res) => 
         Visit.countDocuments({ createdAt: { $gte: startOfDay(today) } }),
         Install.findOne().sort({ createdAt: -1 }).select('createdAt').lean(),
         Visit.aggregate([
-          { $match: { createdAt: { $gte: sinceAll } } },
+          { $match: { createdAt: { $gte: since } } },
           { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: TZ } }, n: { $sum: 1 } } },
         ]),
         Install.aggregate([
-          { $match: { createdAt: { $gte: sinceAll } } },
+          { $match: { createdAt: { $gte: since } } },
           { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: TZ } }, n: { $sum: 1 } } },
         ]),
         Install.aggregate([{ $group: { _id: '$platform', n: { $sum: 1 } } }]),
@@ -142,16 +160,18 @@ router.get('/overview', authRequired, requireRole('admin'), async (req, res) => 
     const visitMap = Object.fromEntries(visitDays.map((d) => [d._id, d.n]));
     const installMap = Object.fromEntries(installDays.map((d) => [d._id, d.n]));
     const days = [];
-    for (let i = 0; i < DAYS; i += 1) {
-      const key = shiftDay(first, i);
+    const dayCount = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${chartFirst}T00:00:00Z`)) / 86400000) + 1;
+    for (let i = 0; i < dayCount; i += 1) {
+      const key = shiftDay(chartFirst, i);
       days.push({ date: key, visits: visitMap[key] || 0, installs: installMap[key] || 0 });
     }
 
-    // One answer per period: opens, installs and distinct visitors inside that window.
+    // One answer per period: opens, installs and distinct visitors inside that window. «all» is
+    // the same answer read from the launch day, with no fixed length.
     const periods = {};
     await Promise.all(
-      WINDOWS.map(async (w) => {
-        const from = startOfDay(shiftDay(today, -(w - 1)));
+      [...WINDOWS, 'all'].map(async (w) => {
+        const from = w === 'all' ? startOfDay(launch) : startOfDay(shiftDay(today, -(w - 1)));
         const [v, i, u, registrations, pendingRegistrations, accounts, subscribers, sessions] = await Promise.all([
           Visit.countDocuments({ createdAt: { $gte: from } }),
           Install.countDocuments({ createdAt: { $gte: from } }),
@@ -194,6 +214,7 @@ router.get('/overview', authRequired, requireRole('admin'), async (req, res) => 
       },
       periods,
       days,
+      launch,
       platforms: byPlatform,
       lastInstallAt: lastInstall?.createdAt || null,
     });
@@ -204,3 +225,4 @@ router.get('/overview', authRequired, requireRole('admin'), async (req, res) => 
 });
 
 export default router;
+
