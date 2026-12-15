@@ -1,6 +1,8 @@
 {
   "name": "qurananarabiyan-frontend",
   "version": "1.0.0",
+  "author": "Abdullah Ragab",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {
