@@ -17,6 +17,7 @@ import backupRoutes from './routes/backup.js';
 import memorizationRoutes from './routes/memorization.js';
 import settingsRoutes from './routes/settings.js';
 import passwordResetRoutes from './routes/passwordResets.js';
+import statsRoutes from './routes/stats.js';
 import { initPush, pushConfigured, publicKey } from './config/push.js';
 import { cloudinaryConfigured } from './services/cloudinary.js';
 import { absolutePhotoUrl } from './services/photos.js';
@@ -97,6 +98,8 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/memorization', memorizationRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/password-resets', passwordResetRoutes);
+// Installs and site opens: the public writes the app sends while it opens, and the admin's numbers.
+app.use('/api/stats', statsRoutes);
 
 app.use((req, res) => res.status(404).json({ message: 'المسار غير موجود' }));
 

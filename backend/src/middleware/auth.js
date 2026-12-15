@@ -35,6 +35,26 @@ export function requireRole(...roles) {
   };
 }
 
+// Some writes come from a page that may or may not be signed in: a site open, an install. A
+// missing or stale token must never stop the count, so this reads the session when there is a
+// valid one and lets the request through either way. It never refuses and never redirects.
+export async function optionalAuth(req, res, next) {
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+  if (!token) return next();
+  try {
+    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    if (typeof payload.tv !== 'number') return next();
+    const user = await User.findById(payload.id).select('_id role active approval tokenVersion');
+    if (user && user.active && (!user.approval || user.approval === 'approved') && (user.tokenVersion || 0) === payload.tv) {
+      req.user = user;
+    }
+  } catch (e) {
+    /* an expired or broken token is simply nobody */
+  }
+  return next();
+}
+
 export function signToken(user) {
   return jwt.sign({ id: user._id, role: user.role, tv: user.tokenVersion || 0 }, process.env.JWT_SECRET, { expiresIn: '7d' });
 }
