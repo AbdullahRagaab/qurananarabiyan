@@ -213,3 +213,9 @@ npm run dev           # dev server
 npm run build         # production build
 npm run preview       # serve the build locally
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+The bundled Quran text (Tanzil, CC BY 3.0) and the Hisn al-Muslim data (MIT, Abdellah SELLAM) keep their own notices, in `frontend/public/quran/README.txt` and `frontend/public/dua/LICENSE-HisnElMuslim.txt`.
