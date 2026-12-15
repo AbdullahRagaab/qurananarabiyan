@@ -12,6 +12,7 @@ const PLATFORM_AR = { android: 'أندرويد', ios: 'آيفون', desktop: 'ك
 // top never move with this choice. «منذ الانطلاق» reads from the first day the site was live
 // until now, with no fixed length.
 const PERIODS = [
+  { key: '1', days: 1, label: 'اليوم', phrase: 'خلال اليوم' },
   { key: '7', days: 7, label: '٧ أيام', phrase: 'خلال آخر ٧ أيام' },
   { key: '30', days: 30, label: '٣٠ يومًا', phrase: 'خلال آخر ٣٠ يومًا' },
   { key: '90', days: 90, label: '٩٠ يومًا', phrase: 'خلال آخر ٩٠ يومًا' },
@@ -211,10 +212,10 @@ export default function Stats() {
     );
   }
 
-  const { totals, periods, days, platforms, lastInstallAt, launch } = data;
+  const { totals, periods, days, platforms, lastInstallAt, launch, countingStart } = data;
   const chosen = PERIODS.find((p) => p.key === periodKey) || PERIODS[PERIODS.length - 1];
   const window = periods[periodKey] || {};
-  const shown = chosen.days ? days.slice(-chosen.days) : days.filter((d) => !launch || d.date >= launch);
+  const shown = chosen.days ? days.slice(-chosen.days) : days.filter((d) => !countingStart || d.date >= countingStart);
   const empty = !totals.visits && !totals.installs;
   const deviceRows = platforms.filter((p) => p.installs > 0);
   const deviceTop = Math.max(1, ...platforms.map((p) => p.installs));
@@ -266,7 +267,8 @@ export default function Stats() {
               <Spark days={shown} />
               <div className="st-hero-foot">
                 <span>{chosen.phrase}: <b>{fmt(window.visits)}</b> زيارة</span>
-                <span>اليوم: <b>{fmt(totals.visitsToday)}</b></span>
+                {/* The period is already today, so the same figure twice would read as two numbers. */}
+                {periodKey !== '1' && <span>اليوم: <b>{fmt(totals.visitsToday)}</b></span>}
               </div>
             </div>
 
@@ -370,3 +372,4 @@ export default function Stats() {
     </div>
   );
 }
+
