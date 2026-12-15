@@ -4,6 +4,7 @@ import PageHeader from '../components/PageHeader';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Loading, { Skeleton } from '../components/Loading';
+import { useReadingFocus } from '../readingFocus';
 
 // Quran text (Tanzil, same unmodified file the plain reader uses) with Tafsir al-Muyassar under each verse.
 // Tafsir files: one unmodified QuranEnc.com file per surah, cached by the service worker for offline use.
@@ -53,11 +54,11 @@ function Credit() {
   );
 }
 
-function Shell({ children }) {
+function Shell({ children, onTap }) {
   return (
     <div className="layout">
       <PageHeader title={'المصحف بالتفسير'} extra={[{ to: '/mushaf', label: 'المصحف' }]} />
-      <main className="content">{children}</main>
+      <main className="content" onClick={onTap}>{children}</main>
     </div>
   );
 }
@@ -94,6 +95,8 @@ function OfflineButton() {
 
 export default function Tafsir() {
   const { n } = useParams();
+  // A surah's page is reading; the index above it is not.
+  const onReadingTap = useReadingFocus(!!n);
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [tafsir, setTafsir] = useState(null);
@@ -149,7 +152,7 @@ export default function Tafsir() {
   const allOpen = shown.every((v) => open[v.n]);
 
   return (
-    <Shell>
+    <Shell onTap={onReadingTap}>
       <div className="quran-nav">
         <button className="btn small" disabled={idx <= 1} onClick={() => navigate(`/tafsir/${idx - 1}`)}>السورة السابقة</button>
         <Link className="btn small" to="/tafsir">الفهرس</Link>

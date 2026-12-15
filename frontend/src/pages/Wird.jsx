@@ -1,4 +1,5 @@
 import PageHeader from '../components/PageHeader';
+import { useReadingFocus } from '../readingFocus';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ThemeToggle from '../ThemeToggle';
@@ -115,6 +116,8 @@ export default function Wird() {
   const [error, setError] = useState(false);
   const [done, setDone] = useState(isWirdDone);
   const [pages] = useState(todayPages);
+  // The two pages are the reading; the card above them carries the date and the tick box.
+  const onReadingTap = useReadingFocus(!!data);
 
   useEffect(() => {
     loadBase().then(setData).catch(() => setError(true));
@@ -135,8 +138,8 @@ export default function Wird() {
   return (
     <div className="layout">
       <PageHeader title={'ورد اليوم'} extra={[{ to: '/mushaf', label: 'المصحف' }]} />
-      <main className="content">
-        <div className="card">
+      <main className="content" onClick={onReadingTap}>
+        <div className="card qa-reading-hide">
           <h3 style={{ marginTop: 0 }}>صفحة {arNum(pages[0])} و{arNum(pages[1])} من {arNum(604)}</h3>
           <p className="muted small-note">الورد اليومي صفحتان كل يوم، بنفس ترتيب صفحات المصحف.</p>
           <label className="wird-check">
@@ -165,7 +168,7 @@ export default function Wird() {
           </div>
         ))}
 
-        <p className="muted quran-credit">
+        <p className="muted quran-credit qa-reading-hide">
           نص القرآن: <a href="https://tanzil.net" target="_blank" rel="noreferrer">مشروع تنزيل (Tanzil Project)</a>، ترخيص CC BY 3.0، بدون تعديل.
         </p>
       </main>

@@ -6,6 +6,8 @@
 // hide the frame live inside the phone breakpoint, so a wide window is never affected.
 // The state lasts for the reading session: moving to the next surah keeps it, a reload keeps
 // it, and leaving the reader clears it so every other screen gets its frame back.
+import { useCallback, useEffect } from 'react';
+
 const KEY = 'qa-reading-focus';
 const MOBILE = '(max-width: 767px)';
 
@@ -47,10 +49,58 @@ export function toggleReadingFocus() {
   setReadingFocus(!on);
 }
 
-// The reading view is the only screen this mode belongs to: any other route puts the frame
+// The reading screens are the only ones this mode belongs to: any other route puts the frame
 // back, so a link, the back button or the app's own bars never leave a screen without it.
+// A list, an index or a category page is not a reading screen.
+const READING_ROUTES = [
+  [/^\/mushaf\/\d+\/?$/, 'mushaf'],     // a surah in the mushaf
+  [/^\/tafsir\/\d+\/?$/, 'tafsir'],     // a surah with its tafsir
+  [/^\/adhkar\/?$/, 'adhkar'],           // the adhkar themselves
+  [/^\/wird\/?$/, 'wird'],               // the daily wird
+  [/^\/hadith\/h\/[^/]+\/?$/, 'hadith'], // one hadith, not the index or a chapter
+];
+
+// Which reading screen the reader is on. Moving inside one screen keeps the mode (next
+// surah, next hadith); arriving at another screen, or leaving, puts the frame back.
+let family = null;
+
 export function readingFocusRoute(pathname) {
-  if (!/^\/mushaf\/\d+\/?$/.test(pathname || '')) setReadingFocus(false);
+  const path = pathname || '';
+  const hit = READING_ROUTES.find(([re]) => re.test(path));
+  const next = hit ? hit[1] : null;
+  if (!next || next !== family) setReadingFocus(false);
+  family = next;
+}
+
+// What a tap may not touch: everything that does something of its own keeps its own press.
+// Anywhere else on the page is the page itself, and a tap there toggles the frame.
+const TAP_KEEP = [
+  'a', 'button', 'input', 'select', 'textarea', 'label', 'summary',
+  '[role="button"]', '[role="link"]', '[contenteditable="true"]',
+  '.mushaf-tools', '.player-bar', '.bottom-nav', '.quran-nav', '.quran-listen',
+  '.msheet', '.msheet-backdrop', '.bottom-sheet', '.bottom-sheet-backdrop',
+  '.modal', '.modal-backdrop', '.toast', '.mushaf-toast',
+].join(', ');
+
+// One handler for every reading screen: attach it to the container that holds the reading
+// surface. `enabled` is false while the screen is still an index, a list or a loading state,
+// and turning it off puts the frame back.
+export function useReadingFocus(enabled = true) {
+  useEffect(() => {
+    if (!enabled) setReadingFocus(false);
+  }, [enabled]);
+  return useCallback((e) => {
+    if (!enabled) return;
+    if (!onPhone()) return;
+    // A sheet or a dialog owns the screen; its backdrop is not the page either.
+    if (document.body.classList.contains('qa-overlay-open')) return;
+    const el = e.target;
+    if (el && el.closest && el.closest(TAP_KEEP)) return;
+    // A tap that ends a selection is the reader keeping a line, not a tap on the page.
+    const picked = typeof window.getSelection === 'function' ? String(window.getSelection()) : '';
+    if (picked.trim()) return;
+    toggleReadingFocus();
+  }, [enabled]);
 }
 
 // A rotation or a resize can cross the phone breakpoint: repaint so the class never sits on a
