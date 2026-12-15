@@ -88,7 +88,7 @@
 .st-key.bar { width: 10px; height: 10px; border-radius: 3px; background: linear-gradient(180deg, var(--green-light), var(--green)); }
 .st-key.line { width: 14px; height: 2px; border-radius: 2px; background: var(--gold); }
 
-.st-chart-wrap { display: flex; flex-direction: column; gap: 8px; }
+.st-chart-wrap { display: flex; flex-direction: column; gap: 8px; --chart-h: 206px; --col-max: 64px; }
 .st-readout {
   display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
   font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums;
@@ -97,13 +97,18 @@
 .st-plot { display: flex; gap: 10px; align-items: stretch; }
 .st-scale {
   display: flex; flex-direction: column; justify-content: space-between;
-  min-width: 22px; height: 206px; font-size: 11px; color: var(--muted);
+  min-width: 22px; height: var(--chart-h); font-size: 11px; color: var(--muted);
   text-align: end; font-variant-numeric: tabular-nums;
 }
-.st-chart-body { flex: 1 1 auto; min-width: 0; position: relative; }
-.st-grid { position: absolute; inset: 0; pointer-events: none; }
+.st-chart-body { flex: 1 1 auto; min-width: 0; position: relative; display: flex; flex-direction: column; gap: 6px; }
+.st-grid { position: absolute; top: 0; right: 0; left: 0; height: var(--chart-h); pointer-events: none; }
 .st-grid span { position: absolute; right: 0; left: 0; border-top: 1px solid var(--border); }
-.st-chart { position: relative; display: flex; align-items: flex-end; gap: 5px; height: 206px; }
+/* A short period keeps its columns at a readable width, centred, instead of stretching one bar
+   across the plot or pushing it against the axis labels. */
+.st-chart {
+  position: relative; display: flex; align-items: flex-end; gap: 5px; height: var(--chart-h);
+  width: 100%; max-width: calc(var(--cols, 30) * var(--col-max)); margin-inline: auto;
+}
 .st-col {
   position: relative; flex: 1 1 0; height: 100%; min-width: 0; padding: 0;
   border: 0; background: none; cursor: pointer; display: flex; align-items: flex-end;
@@ -127,7 +132,10 @@
   fill: none; stroke: var(--gold); stroke-width: 1.8; stroke-linejoin: round;
   stroke-linecap: round; opacity: .9;
 }
-.st-days { display: flex; gap: 5px; font-size: 10.5px; color: var(--muted); padding-inline-end: 32px; }
+.st-days {
+  display: flex; gap: 5px; font-size: 10.5px; color: var(--muted);
+  width: 100%; max-width: calc(var(--cols, 30) * var(--col-max)); margin-inline: auto;
+}
 .st-days span { flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; }
 
 /* ---------- funnel ---------- */
@@ -156,7 +164,6 @@
   .st-mini { padding: 13px 14px 12px; }
   .st-mini-num { font-size: 26px; }
   .st-mini-hint { font-size: 10.5px; }
-  .st-scale, .st-chart { height: 170px; }
-  .st-days { padding-inline-end: 30px; }
+  .st-chart-wrap { --chart-h: 170px; }
   .st-days span { font-size: 9.5px; }
 }
