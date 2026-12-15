@@ -6,14 +6,16 @@
 // hide the frame live inside the phone breakpoint, so a wide window is never affected.
 // The state lasts for the reading session: moving to the next surah keeps it, a reload keeps
 // it, and leaving the reader clears it so every other screen gets its frame back.
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 const KEY = 'qa-reading-focus';
+const KEY_FAMILY = 'qa-reading-focus-screen';
 const MOBILE = '(max-width: 767px)';
 
 const onPhone = () => typeof window !== 'undefined' && window.matchMedia(MOBILE).matches;
 
 let on = false;
+let family = null;
 try {
   on = window.sessionStorage.getItem(KEY) === '1';
 } catch (e) {
@@ -37,8 +39,13 @@ export function setReadingFocus(next) {
   }
   on = value;
   try {
-    if (on) window.sessionStorage.setItem(KEY, '1');
-    else window.sessionStorage.removeItem(KEY);
+    if (on) {
+      window.sessionStorage.setItem(KEY, '1');
+      window.sessionStorage.setItem(KEY_FAMILY, family || '');
+    } else {
+      window.sessionStorage.removeItem(KEY);
+      window.sessionStorage.removeItem(KEY_FAMILY);
+    }
   } catch (e) {
     // Same as above: the mode keeps working for this page.
   }
@@ -62,13 +69,21 @@ const READING_ROUTES = [
 
 // Which reading screen the reader is on. Moving inside one screen keeps the mode (next
 // surah, next hadith); arriving at another screen, or leaving, puts the frame back.
-let family = null;
+let first = true;
+
+function storedFamily() {
+  try { return window.sessionStorage.getItem(KEY_FAMILY); } catch (e) { return null; }
+}
 
 export function readingFocusRoute(pathname) {
   const path = pathname || '';
   const hit = READING_ROUTES.find(([re]) => re.test(path));
   const next = hit ? hit[1] : null;
-  if (!next || next !== family) setReadingFocus(false);
+  // The first check of a page load is a reload, not a move: a stored mode belongs to the
+  // screen that stored it, so it stays only when that same screen is the one loading.
+  const left = first ? (!next || next !== storedFamily()) : (!next || next !== family);
+  if (left) setReadingFocus(false);
+  first = false;
   family = next;
 }
 
@@ -86,8 +101,15 @@ const TAP_KEEP = [
 // surface. `enabled` is false while the screen is still an index, a list or a loading state,
 // and turning it off puts the frame back.
 export function useReadingFocus(enabled = true) {
+  // A screen that is still loading is not a reason to drop a mode stored by a reload: only a
+  // screen that was reading and stopped being reading puts the frame back.
+  const wasReading = useRef(false);
   useEffect(() => {
-    if (!enabled) setReadingFocus(false);
+    if (enabled) wasReading.current = true;
+    else if (wasReading.current) {
+      wasReading.current = false;
+      setReadingFocus(false);
+    }
   }, [enabled]);
   return useCallback((e) => {
     if (!enabled) return;
