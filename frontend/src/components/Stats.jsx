@@ -34,11 +34,12 @@ function shortDay(ymd) {
 // One figure that is an all-time total, with the figure for the chosen period written plainly
 // underneath. The label says «إجمالي» above the number, so the total can never be read as a
 // period number.
-function StatTile({ label, value, sub }) {
+function StatTile({ label, value, sub, hint }) {
   return (
     <div className="stats-tile">
       <span className="stats-tile-label">{label}</span>
       <b className={Number(value) ? 'stats-tile-num' : 'stats-tile-num zero'}>{fmt(value)}</b>
+      {hint && <span className="muted stats-note">{hint}</span>}
       {sub && <span className="stats-tile-sub">{sub}</span>}
     </div>
   );
@@ -191,7 +192,6 @@ export default function Stats() {
     <div className="dash stats-screen">
       <div className="dash-head">
         <h1 className="dash-h1">الإحصائيات</h1>
-        <span className="dash-date">{chosen.phrase}</span>
       </div>
 
       {empty ? (
@@ -212,11 +212,13 @@ export default function Stats() {
             <StatTile
               label="إجمالي الزيارات"
               value={totals.visits}
+              hint="كل فتح للموقع، مع التكرار"
               sub={`${chosen.phrase}: ${fmt(window.visits)}`}
             />
             <StatTile
               label="إجمالي الزوار المختلفين"
               value={totals.visitors}
+              hint="كل جهاز يُحسب مرة واحدة"
               sub={`${chosen.phrase}: ${fmt(window.visitors)}`}
             />
           </div>
