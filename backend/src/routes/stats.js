@@ -11,7 +11,7 @@ import { rateLimit } from '../middleware/rateLimit.js';
 // collections, no third-party analytics and no new service: everything stays in this database.
 const router = Router();
 const TZ = process.env.APP_TIMEZONE || 'Africa/Cairo';
-const WINDOWS = [7, 30, 90];
+const WINDOWS = [1, 7, 30, 90];
 const DAYS = Math.max(...WINDOWS);
 // A site older than the windows still gets a daily line: it reaches back to the launch day, up
 // to this many days, so one very old install cannot make the chart unreadable.
@@ -120,21 +120,36 @@ router.get('/overview', authRequired, requireRole('admin'), async (req, res) => 
     const today = dayOf(new Date());
     const first = shiftDay(today, -(DAYS - 1));
 
-    // The launch day: the first visit or install this database ever recorded. «منذ الانطلاق»
-    // reads from here to now, so the screen can say which day it starts on.
-    const [firstVisit, firstInstall] = await Promise.all([
+    // The launch day: the first record of anything this screen counts — a visit, an install, an
+    // account, a payment or a session. «منذ الانطلاق» reads from here, so the academy's own
+    // records from before the visit counter existed stay inside the range instead of reading as
+    // zero, and the range can never come out shorter than the 30-day window beside it.
+    const [firstVisit, firstInstall, firstAccount, firstPayment, firstSession] = await Promise.all([
       Visit.findOne().sort({ createdAt: 1 }).select('createdAt').lean(),
       Install.findOne().sort({ createdAt: 1 }).select('createdAt').lean(),
+      User.findOne({ role: { $in: ['student', 'teacher'] } }).sort({ createdAt: 1 }).select('createdAt').lean(),
+      Subscription.findOne().sort({ createdAt: 1 }).select('createdAt').lean(),
+      Session.findOne().sort({ date: 1 }).select('date').lean(),
     ]);
-    const firstAt = [firstVisit?.createdAt, firstInstall?.createdAt]
+    const firstAt = [firstVisit?.createdAt, firstInstall?.createdAt, firstAccount?.createdAt, firstPayment?.createdAt]
       .filter(Boolean)
       .map((d) => new Date(d))
       .sort((a, b) => a - b)[0];
-    const launch = firstAt ? dayOf(firstAt) : today;
+    const firstRecord = firstAt ? dayOf(firstAt) : today;
+    const launch = firstSession?.date && firstSession.date < firstRecord ? firstSession.date : firstRecord;
+
+    // The day the visit counter started. The chart draws a column per day of opens, so it starts
+    // here: a launch day whose visits were never recorded would otherwise draw a row of empty
+    // columns before the first real one.
+    const countedAt = [firstVisit?.createdAt, firstInstall?.createdAt]
+      .filter(Boolean)
+      .map((d) => new Date(d))
+      .sort((a, b) => a - b)[0];
+    const countingStart = countedAt ? dayOf(countedAt) : today;
 
     // The windows always get their full length; a site older than them gets its whole history.
     const oldest = shiftDay(today, -(MAX_DAYS - 1));
-    const chartFirst = launch < first ? (launch < oldest ? oldest : launch) : first;
+    const chartFirst = countingStart < first ? (countingStart < oldest ? oldest : countingStart) : first;
     const since = startOfDay(chartFirst);
 
     const [installs, visits, visitors, installsToday, visitsToday, lastInstall, visitDays, installDays, installPlatforms, visitPlatforms] =
@@ -215,6 +230,7 @@ router.get('/overview', authRequired, requireRole('admin'), async (req, res) => 
       periods,
       days,
       launch,
+      countingStart,
       platforms: byPlatform,
       lastInstallAt: lastInstall?.createdAt || null,
     });
@@ -225,4 +241,5 @@ router.get('/overview', authRequired, requireRole('admin'), async (req, res) => 
 });
 
 export default router;
+
 
