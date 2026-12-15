@@ -1,6 +1,9 @@
 import { Router } from 'express';
 import Visit from '../models/Visit.js';
 import Install from '../models/Install.js';
+import User from '../models/User.js';
+import Session from '../models/Session.js';
+import Subscription from '../models/Subscription.js';
 import { authRequired, optionalAuth, requireRole } from '../middleware/auth.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 
@@ -8,7 +11,8 @@ import { rateLimit } from '../middleware/rateLimit.js';
 // collections, no third-party analytics and no new service: everything stays in this database.
 const router = Router();
 const TZ = process.env.APP_TIMEZONE || 'Africa/Cairo';
-const DAYS = 30;
+const WINDOWS = [7, 30, 90];
+const DAYS = Math.max(...WINDOWS);
 const PLATFORMS = ['android', 'ios', 'desktop', 'other'];
 
 const text = (v, max) => String(v ?? '').trim().slice(0, max);
@@ -106,33 +110,33 @@ function startOfDay(ymd) {
 }
 
 // The admin's numbers. Nothing here is per-person: totals, distinct counts and a daily line.
+// The totals never move with the period chosen on the screen; the periods are answered for all
+// three windows at once, so switching between them needs no request.
 router.get('/overview', authRequired, requireRole('admin'), async (req, res) => {
   try {
     const today = dayOf(new Date());
     const first = shiftDay(today, -(DAYS - 1));
-    const since = new Date(Date.now() - (DAYS + 1) * 86400000);
+    const since = startOfDay(first);
+    const sinceAll = new Date(Date.now() - (DAYS + 1) * 86400000);
 
-    const [installs, installs30, installsToday, visits, visits30, visitsToday, visitorRows, visitorRows30, visitDays, installDays, installPlatforms, visitPlatforms, lastInstall] =
+    const [installs, visits, visitors, installsToday, visitsToday, lastInstall, visitDays, installDays, installPlatforms, visitPlatforms] =
       await Promise.all([
         Install.countDocuments(),
-        Install.countDocuments({ createdAt: { $gte: since } }),
-        Install.countDocuments({ createdAt: { $gte: startOfDay(today) } }),
         Visit.countDocuments(),
-        Visit.countDocuments({ createdAt: { $gte: since } }),
-        Visit.countDocuments({ createdAt: { $gte: startOfDay(today) } }),
         Visit.aggregate([{ $group: { _id: '$visitorId' } }, { $count: 'n' }]),
-        Visit.aggregate([{ $match: { createdAt: { $gte: since } } }, { $group: { _id: '$visitorId' } }, { $count: 'n' }]),
+        Install.countDocuments({ createdAt: { $gte: startOfDay(today) } }),
+        Visit.countDocuments({ createdAt: { $gte: startOfDay(today) } }),
+        Install.findOne().sort({ createdAt: -1 }).select('createdAt').lean(),
         Visit.aggregate([
-          { $match: { createdAt: { $gte: since } } },
+          { $match: { createdAt: { $gte: sinceAll } } },
           { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: TZ } }, n: { $sum: 1 } } },
         ]),
         Install.aggregate([
-          { $match: { createdAt: { $gte: since } } },
+          { $match: { createdAt: { $gte: sinceAll } } },
           { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: TZ } }, n: { $sum: 1 } } },
         ]),
         Install.aggregate([{ $group: { _id: '$platform', n: { $sum: 1 } } }]),
         Visit.aggregate([{ $group: { _id: '$platform', n: { $sum: 1 } } }]),
-        Install.findOne().sort({ createdAt: -1 }).select('createdAt').lean(),
       ]);
 
     const visitMap = Object.fromEntries(visitDays.map((d) => [d._id, d.n]));
@@ -143,6 +147,36 @@ router.get('/overview', authRequired, requireRole('admin'), async (req, res) => 
       days.push({ date: key, visits: visitMap[key] || 0, installs: installMap[key] || 0 });
     }
 
+    // One answer per period: opens, installs and distinct visitors inside that window.
+    const periods = {};
+    await Promise.all(
+      WINDOWS.map(async (w) => {
+        const from = startOfDay(shiftDay(today, -(w - 1)));
+        const [v, i, u, registrations, pendingRegistrations, accounts, subscribers, sessions] = await Promise.all([
+          Visit.countDocuments({ createdAt: { $gte: from } }),
+          Install.countDocuments({ createdAt: { $gte: from } }),
+          Visit.aggregate([{ $match: { createdAt: { $gte: from } } }, { $group: { _id: '$visitorId' } }, { $count: 'n' }]),
+          // The funnel reads the academy's own records: the accounts created in the window,
+          // and the students whose payment was confirmed in it. Nothing is counted twice.
+          User.countDocuments({ createdAt: { $gte: from }, role: 'student' }),
+          User.countDocuments({ createdAt: { $gte: from }, role: 'student', approval: 'pending' }),
+          User.countDocuments({ createdAt: { $gte: from }, role: { $in: ['student', 'teacher'] } }),
+          Subscription.distinct('student', { status: 'confirmed', createdAt: { $gte: from } }),
+          Session.countDocuments({ date: { $gte: dayOf(from), $lte: today }, status: { $ne: 'cancelled' } }),
+        ]);
+        periods[w] = {
+          visits: v,
+          installs: i,
+          visitors: u[0]?.n || 0,
+          registrations,
+          pendingRegistrations,
+          accounts,
+          subscribers: subscribers.length,
+          sessions,
+        };
+      })
+    );
+
     const byPlatform = PLATFORMS.map((name) => ({
       name,
       installs: installPlatforms.find((p) => p._id === name)?.n || 0,
@@ -150,16 +184,15 @@ router.get('/overview', authRequired, requireRole('admin'), async (req, res) => 
     }));
 
     res.json({
+      // All-time figures. They do not change with the period on the screen.
       totals: {
         installs,
-        installs30,
-        installsToday,
         visits,
-        visits30,
+        visitors: visitors[0]?.n || 0,
+        installsToday,
         visitsToday,
-        visitors: visitorRows[0]?.n || 0,
-        visitors30: visitorRows30[0]?.n || 0,
       },
+      periods,
       days,
       platforms: byPlatform,
       lastInstallAt: lastInstall?.createdAt || null,
