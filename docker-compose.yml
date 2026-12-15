@@ -1,15 +1,19 @@
-# One command brings up the whole app locally: MongoDB, the API, and the built frontend.
-# Nothing here is used by the live deployment (Vercel serves frontend/, Render runs backend/).
+# The whole app on one machine: MongoDB, the API, and the built frontend served by nginx.
+# `docker compose up -d --build` brings it up; the app is then on http://localhost:8080.
 #
-# LOCAL TESTING ONLY. Both published ports are bound to 127.0.0.1, so nothing here is reachable
-# from the network, and the defaults below are development placeholders. To run this anywhere
-# reachable, change the port bindings and set your own ADMIN_PASSWORD and JWT_SECRET first.
+# The Vercel + Render deployment does not use this file. This is the single-server setup, and
+# it is meant to be reachable: the frontend port is published on the network, the API is not.
+# Every value can be overridden in .env (copy .env.example first). The defaults are only safe
+# for a first local run: a real deployment needs its own JWT_SECRET, ADMIN_PASSWORD,
+# CRON_SECRET, BACKUP_SECRET, VAPID keys, Cloudinary keys and PUBLIC_SITE_URL.
+
 name: quran-academy
 
 services:
   mongo:
     image: mongo:7
     restart: unless-stopped
+    # No published port: only the two containers below can reach the database.
     volumes:
       - mongo-data:/data/db
     healthcheck:
@@ -23,21 +27,62 @@ services:
     build:
       context: ./backend
     restart: unless-stopped
+    init: true
     environment:
-      PORT: 5000
       NODE_ENV: production
+      PORT: 5000
+      # Compose service name, not localhost: each container has its own loopback.
       MONGO_URI: mongodb://mongo:27017/quran_academy
       JWT_SECRET: ${JWT_SECRET:-local-dev-secret-change-me}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Africa/Cairo}
+      # The address people open in the browser. Used in notification links and share URLs.
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:8080}
+      # Origins allowed to call the API. Same-origin calls through nginx need no entry, but set
+      # it to the real address so a second domain, or the old one, keeps working.
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
       ADMIN_NAME: ${ADMIN_NAME:-مدير الأكاديمية}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin1234}
-      APP_TIMEZONE: ${APP_TIMEZONE:-Africa/Cairo}
-      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:8080}
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+      ADMIN_PHONE: ${ADMIN_PHONE:-}
+      # Payment details shown on the subscription page.
+      VODAFONE_CASH_NUMBER: ${VODAFONE_CASH_NUMBER:-}
+      INSTAPAY_HANDLE: ${INSTAPAY_HANDLE:-}
+      PLAN_PRICES: ${PLAN_PRICES:-}
+      # Web push. Without these the app runs but sends no notification.
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:admin@example.com}
+      # Cloudinary. Without these, receipts and profile photos cannot be uploaded.
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      # Signs photo URLs. Falls back to JWT_SECRET when empty.
+      PHOTO_SECRET: ${PHOTO_SECRET:-}
+      # Email, only if SMTP is used.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-قرآناً عربياً}
+      MAIL_REPLY_TO: ${MAIL_REPLY_TO:-}
+      # Reminders stay manual: an external cron calls POST /api/reminders/run.
+      REMINDER_AUTO: ${REMINDER_AUTO:-off}
+      REMINDER_HOURS: ${REMINDER_HOURS:-24}
+      REMINDER_TICK_MINUTES: ${REMINDER_TICK_MINUTES:-10}
+      CRON_SECRET: ${CRON_SECRET:-}
+      BACKUP_SECRET: ${BACKUP_SECRET:-}
+      # Academy rules.
+      REVISION_DAYS: ${REVISION_DAYS:-14}
+      OVERDUE_ALERT_DAYS: ${OVERDUE_ALERT_DAYS:-}
+      FEE_GRACE_DAY: ${FEE_GRACE_DAY:-3}
+      FEE_REMIND_DAYS: ${FEE_REMIND_DAYS:-4}
+      FEE_MAX_REMINDERS: ${FEE_MAX_REMINDERS:-4}
+      JITSI_DOMAIN: ${JITSI_DOMAIN:-meet.jit.si}
     ports:
-      # The browser on this machine calls the API directly, so the port is published, but only
-      # on loopback: another machine on the same network cannot reach it.
-      - "127.0.0.1:5000:5000"
+      # Loopback only. The browser reaches the API through the frontend container's /api proxy,
+      # so this port exists for debugging with curl and nothing else.
+      - "127.0.0.1:${API_PORT:-5000}:5000"
     depends_on:
       mongo:
         condition: service_healthy
@@ -46,10 +91,15 @@ services:
     build:
       context: ./frontend
       args:
-        VITE_API_URL: ${VITE_API_URL:-http://localhost:5000}
+        # Empty means "same origin": nginx serves the app and forwards /api to the backend, so
+        # the build works on localhost, an IP or a domain without being rebuilt for each one.
+        VITE_API_URL: ${VITE_API_URL:-}
     restart: unless-stopped
+    init: true
     ports:
-      - "127.0.0.1:8080:80"
+      # Published on the network so a phone or a domain can reach the app. Put TLS in front
+      # (Caddy, or nginx with a certificate) before taking real payments.
+      - "${HTTP_PORT:-8080}:80"
     depends_on:
       backend:
         condition: service_healthy
