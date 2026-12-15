@@ -2847,3 +2847,69 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
   .tasbih-done, .tasbih-done-mark { animation: none; }
   .tasbih-fill { transition: none; }
 }
+
+/* ---------- الإحصائيات: تثبيت التطبيق وزيارات الموقع ---------- */
+.dash.stats-screen { max-width: 980px; }
+.stats-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.stats-tile {
+  display: flex; flex-direction: column; gap: 4px; min-height: 118px;
+  padding: 16px 18px 14px; background: var(--card); color: var(--text);
+  border: 1px solid var(--border); border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(20, 83, 45, .06);
+}
+.stats-tile.primary {
+  border-color: var(--stat-border);
+  box-shadow: inset 0 3px 0 var(--green), 0 1px 2px rgba(20, 83, 45, .06);
+}
+[data-theme='dark'] .stats-tile.primary { box-shadow: inset 0 3px 0 var(--green-light), 0 1px 2px rgba(0, 0, 0, .25); }
+.stats-tile-label { font-size: 14px; font-weight: 700; color: var(--text); }
+.stats-tile-num {
+  font-size: 34px; font-weight: 700; line-height: 1.1; color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.stats-tile.primary .stats-tile-num { color: var(--heading); }
+.stats-tile-num.zero { color: var(--muted); opacity: .5; }
+.stats-tile-sub { margin-top: auto; font-size: 12.5px; color: var(--muted); }
+
+.stats-legend { display: flex; gap: 16px; font-size: 12.5px; color: var(--muted); }
+.stats-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.stats-key { display: inline-block; flex: none; }
+.stats-key.bar { width: 10px; height: 10px; border-radius: 3px; background: linear-gradient(180deg, var(--green-light), var(--green)); }
+.stats-key.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+
+.stats-chart-wrap { display: flex; flex-direction: column; gap: 6px; }
+/* The chart is one row of day columns. In a right-to-left page the first column lands on the
+   right, so the oldest day is where the eye starts and today is at the left edge. */
+.stats-chart {
+  display: flex; align-items: flex-end; gap: 3px; height: 168px; padding-top: 6px;
+  background-image: repeating-linear-gradient(to top, var(--border) 0 1px, transparent 1px 25%);
+  background-position: bottom;
+}
+.stats-col { position: relative; flex: 1 1 0; height: 100%; display: flex; align-items: flex-end; min-width: 0; }
+.stats-bar {
+  width: 100%; min-height: 0; border-radius: 4px 4px 0 0;
+  background: linear-gradient(180deg, var(--green-light), var(--green));
+  transition: opacity .15s ease;
+}
+.stats-col:hover .stats-bar { opacity: .78; }
+.stats-dot {
+  position: absolute; left: 50%; width: 7px; height: 7px; margin-bottom: -3px;
+  transform: translateX(-50%); border-radius: 50%;
+  background: var(--gold); box-shadow: 0 0 0 2px var(--card);
+}
+.stats-axis { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); }
+
+.stats-devices { display: flex; flex-direction: column; gap: 10px; }
+.stats-device { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text); }
+.stats-device-name { flex: none; min-width: 62px; color: var(--muted); }
+.stats-device-bar { flex: 1 1 auto; height: 8px; border-radius: 999px; background: var(--track); overflow: hidden; }
+.stats-device-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--green-light), var(--green)); }
+.stats-device b { flex: none; font-variant-numeric: tabular-nums; }
+.stats-note { margin: 0; font-size: 12px; line-height: 1.7; }
+.stats-empty { gap: 6px; }
+.stats-empty b { font-size: 15px; }
+
+@media (min-width: 768px) {
+  .stats-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .stats-chart { height: 190px; }
+}

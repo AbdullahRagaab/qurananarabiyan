@@ -1,0 +1,173 @@
+import { Router } from 'express';
+import Visit from '../models/Visit.js';
+import Install from '../models/Install.js';
+import { authRequired, optionalAuth, requireRole } from '../middleware/auth.js';
+import { rateLimit } from '../middleware/rateLimit.js';
+
+// How many people installed the app and how many opened the site. Two questions, two
+// collections, no third-party analytics and no new service: everything stays in this database.
+const router = Router();
+const TZ = process.env.APP_TIMEZONE || 'Africa/Cairo';
+const DAYS = 30;
+const PLATFORMS = ['android', 'ios', 'desktop', 'other'];
+
+const text = (v, max) => String(v ?? '').trim().slice(0, max);
+const platform = (v) => (PLATFORMS.includes(v) ? v : 'other');
+
+// The page sends these while it is opening, so the answer goes out first and the row is
+// written after it: a slow database can never hold up the app. Both routes are public,
+// because a visitor who has not signed in is exactly who they count.
+const writeLimit = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 300,
+  key: (req) => `stats:${req.ip}`,
+  message: '',
+});
+
+router.post('/visit', writeLimit, optionalAuth, (req, res) => {
+  res.status(204).end();
+  const b = req.body || {};
+  Visit.create({
+    visitorId: text(b.visitorId, 64) || 'unknown',
+    path: text(b.path, 200) || '/',
+    referrer: text(b.referrer, 300),
+    standalone: !!b.standalone,
+    platform: platform(b.platform),
+    user: req.user ? req.user._id : null,
+  }).catch((e) => console.error('[stats] visit', e.message));
+});
+
+router.post('/install', writeLimit, optionalAuth, (req, res) => {
+  res.status(204).end();
+  const b = req.body || {};
+  const deviceId = text(b.deviceId, 64);
+  if (!deviceId) return;
+  Install.updateOne(
+    { deviceId },
+    {
+      $setOnInsert: {
+        deviceId,
+        source: b.source === 'standalone' ? 'standalone' : 'event',
+        platform: platform(b.platform),
+        user: req.user ? req.user._id : null,
+        createdAt: new Date(),
+      },
+    },
+    { upsert: true }
+  ).catch((e) => {
+    // Two launches of the same new device can race the unique index. One row is still right.
+    if (e.code !== 11000) console.error('[stats] install', e.message);
+  });
+});
+
+// A day key in the academy's own timezone, so "today" on the screen is today in Cairo and a
+// late-night visit does not fall into tomorrow.
+const dayOf = (date) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+
+function shiftDay(ymd, delta) {
+  const [y, m, d] = ymd.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d) + delta * 86400000).toISOString().slice(0, 10);
+}
+
+// Midnight of a day in the academy's timezone, as a real instant. The server itself runs on
+// UTC, so "today" cannot be read off the process clock.
+function tzOffsetMs(date) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: TZ,
+      hour12: false,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    })
+      .formatToParts(date)
+      .map((p) => [p.type, p.value])
+  );
+  const asUtc = Date.UTC(
+    Number(parts.year),
+    Number(parts.month) - 1,
+    Number(parts.day),
+    Number(parts.hour) % 24,
+    Number(parts.minute),
+    Number(parts.second)
+  );
+  return asUtc - date.getTime();
+}
+
+function startOfDay(ymd) {
+  const guess = new Date(`${ymd}T00:00:00Z`).getTime();
+  let t = guess - tzOffsetMs(new Date(guess));
+  t = guess - tzOffsetMs(new Date(t));
+  return new Date(t);
+}
+
+// The admin's numbers. Nothing here is per-person: totals, distinct counts and a daily line.
+router.get('/overview', authRequired, requireRole('admin'), async (req, res) => {
+  try {
+    const today = dayOf(new Date());
+    const first = shiftDay(today, -(DAYS - 1));
+    const since = new Date(Date.now() - (DAYS + 1) * 86400000);
+
+    const [installs, installs30, installsToday, visits, visits30, visitsToday, visitorRows, visitorRows30, visitDays, installDays, installPlatforms, visitPlatforms, lastInstall] =
+      await Promise.all([
+        Install.countDocuments(),
+        Install.countDocuments({ createdAt: { $gte: since } }),
+        Install.countDocuments({ createdAt: { $gte: startOfDay(today) } }),
+        Visit.countDocuments(),
+        Visit.countDocuments({ createdAt: { $gte: since } }),
+        Visit.countDocuments({ createdAt: { $gte: startOfDay(today) } }),
+        Visit.aggregate([{ $group: { _id: '$visitorId' } }, { $count: 'n' }]),
+        Visit.aggregate([{ $match: { createdAt: { $gte: since } } }, { $group: { _id: '$visitorId' } }, { $count: 'n' }]),
+        Visit.aggregate([
+          { $match: { createdAt: { $gte: since } } },
+          { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: TZ } }, n: { $sum: 1 } } },
+        ]),
+        Install.aggregate([
+          { $match: { createdAt: { $gte: since } } },
+          { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: TZ } }, n: { $sum: 1 } } },
+        ]),
+        Install.aggregate([{ $group: { _id: '$platform', n: { $sum: 1 } } }]),
+        Visit.aggregate([{ $group: { _id: '$platform', n: { $sum: 1 } } }]),
+        Install.findOne().sort({ createdAt: -1 }).select('createdAt').lean(),
+      ]);
+
+    const visitMap = Object.fromEntries(visitDays.map((d) => [d._id, d.n]));
+    const installMap = Object.fromEntries(installDays.map((d) => [d._id, d.n]));
+    const days = [];
+    for (let i = 0; i < DAYS; i += 1) {
+      const key = shiftDay(first, i);
+      days.push({ date: key, visits: visitMap[key] || 0, installs: installMap[key] || 0 });
+    }
+
+    const byPlatform = PLATFORMS.map((name) => ({
+      name,
+      installs: installPlatforms.find((p) => p._id === name)?.n || 0,
+      visits: visitPlatforms.find((p) => p._id === name)?.n || 0,
+    }));
+
+    res.json({
+      totals: {
+        installs,
+        installs30,
+        installsToday,
+        visits,
+        visits30,
+        visitsToday,
+        visitors: visitorRows[0]?.n || 0,
+        visitors30: visitorRows30[0]?.n || 0,
+      },
+      days,
+      platforms: byPlatform,
+      lastInstallAt: lastInstall?.createdAt || null,
+    });
+  } catch (e) {
+    console.error('[stats] overview', e.message);
+    res.status(500).json({ message: 'حدث خطأ' });
+  }
+});
+
+export default router;

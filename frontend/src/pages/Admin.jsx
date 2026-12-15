@@ -3,6 +3,7 @@ import { api } from '../api';
 import Tabs from '../components/Tabs';
 import { sameTab } from '../nav';
 import PasswordResets from '../components/PasswordResets';
+import Stats from '../components/Stats';
 import { askConfirm } from '../components/Confirm';
 import { toast } from '../components/Toast';
 import SessionList from '../components/SessionList';
@@ -1805,6 +1806,7 @@ export default function Admin() {
   return (
     <Tabs tabs={[
       { label: 'الرئيسية', content: <Dashboard /> },
+      { label: 'الإحصائيات', content: <Stats /> },
       { label: pendingCount ? `الطلبات (${pendingCount})` : 'الطلبات', content: <Registrations onChange={setPendingCount} /> },
       { label: resetCount ? `كلمات السر (${resetCount})` : 'كلمات السر', content: <PasswordResets onChange={setResetCount} /> },
       { label: 'المدفوعات', content: <Payments /> },
