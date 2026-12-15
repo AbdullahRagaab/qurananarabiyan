@@ -7,6 +7,7 @@ import { defaultReciter, lastReciter, playSurah, toggle, usePlayer } from '../pl
 import { Skeleton } from '../components/Loading';
 import MushafTools from '../components/MushafTools';
 import { getLastRead, setLastRead } from '../mushafIndex';
+import { toggleReadingFocus } from '../readingFocus';
 
 // Full Quran text (Tanzil Project, Uthmani). The file is an unmodified copy, cached by the
 // service worker so the reader works offline.
@@ -157,14 +158,24 @@ function OfflineButton() {
   );
 }
 
-function Shell({ children }) {
+function Shell({ children, onTap }) {
   return (
     <div className="layout">
       <PageHeader title={'المصحف'} extra={[{ to: '/tafsir', label: 'المصحف بالتفسير' }]} />
-      <main className="content">{children}</main>
+      <main className="content" onClick={onTap}>{children}</main>
     </div>
   );
 }
+
+// What a tap may not touch: everything that does something of its own keeps its own press.
+// Anywhere else on the page is the page itself, and a tap there toggles the frame.
+const TAP_KEEP = [
+  'a', 'button', 'input', 'select', 'textarea', 'label', 'summary',
+  '[role="button"]', '[role="link"]', '[contenteditable="true"]',
+  '.mushaf-tools', '.player-bar', '.bottom-nav', '.quran-nav', '.quran-listen',
+  '.msheet', '.msheet-backdrop', '.bottom-sheet', '.bottom-sheet-backdrop',
+  '.modal', '.modal-backdrop', '.toast', '.mushaf-toast',
+].join(', ');
 
 export default function Quran() {
   const { n } = useParams();
@@ -272,6 +283,18 @@ function SurahReader({ data, idx, reciter }) {
     return () => clearTimeout(timer);
   }, [target, idx]);
 
+  function onReadingTap(e) {
+    if (!window.matchMedia('(max-width: 767px)').matches) return;
+    // A sheet or a dialog owns the screen; its backdrop is not the page either.
+    if (document.body.classList.contains('qa-overlay-open')) return;
+    const el = e.target;
+    if (el && el.closest && el.closest(TAP_KEEP)) return;
+    // A tap that ends a selection is the reader keeping a line, not a tap on the page.
+    const picked = typeof window.getSelection === 'function' ? String(window.getSelection()) : '';
+    if (picked.trim()) return;
+    toggleReadingFocus();
+  }
+
   // Where the reader stopped, kept on this device so the next visit can pick it up.
   useEffect(() => {
     if (!meta) return undefined;
@@ -302,7 +325,7 @@ function SurahReader({ data, idx, reciter }) {
   const reciterLabel = reciter ? 'تلاوة: ' + reciter.n : '';
 
   return (
-    <Shell>
+    <Shell onTap={onReadingTap}>
       <div className="quran-nav">
         <button className="btn small" disabled={idx <= 1} onClick={() => navigate(`/mushaf/${idx - 1}`)}>السورة السابقة</button>
         <Link className="btn small" to="/mushaf">الفهرس</Link>

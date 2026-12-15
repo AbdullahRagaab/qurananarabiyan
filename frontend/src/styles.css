@@ -1449,6 +1449,31 @@ input, select, textarea { min-height: 44px; }
   }
 }
 
+/* ---------- phone reading focus ---------- */
+/* One tap on the mushaf page puts the frame away and leaves the page: the header, the app's
+   bottom bar, the mushaf toolbar, the player, the banners and the page's own rows. A second
+   tap brings every one of them back. The class is only ever set on a phone, so a wide window
+   never sees this. */
+@media (max-width: 767px) {
+  body.qa-reading-focus .topbar,
+  body.qa-reading-focus .bottom-nav,
+  body.qa-reading-focus .mushaf-tools,
+  body.qa-reading-focus .player-bar,
+  body.qa-reading-focus .mushaf-toast,
+  body.qa-reading-focus .install-bar,
+  body.qa-reading-focus .install-row-wrap,
+  body.qa-reading-focus .offline-strip,
+  body.qa-reading-focus .quran-nav,
+  body.qa-reading-focus .quran-listen,
+  body.qa-reading-focus .quran-credit,
+  body.qa-reading-focus .mushaf-tools-gap { display: none !important; }
+  /* Nothing is left under the page, so the bars' reserves go with them and the page keeps the
+     whole screen. */
+  body.qa-reading-focus.qa-has-bottom-nav,
+  body.qa-reading-focus.qa-has-bottom-nav.qa-has-player { padding-bottom: 0 !important; }
+  body.qa-reading-focus .content { padding-top: 8px; padding-bottom: 14px; }
+}
+
 @media (min-width: 768px) {
   .mushaf-tools {
     position: fixed; inset-inline: 0; bottom: 0;
