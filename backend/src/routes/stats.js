@@ -1,6 +1,9 @@
 import { Router } from 'express';
 import Visit from '../models/Visit.js';
 import Install from '../models/Install.js';
+import User from '../models/User.js';
+import Session from '../models/Session.js';
+import Subscription from '../models/Subscription.js';
 import { authRequired, optionalAuth, requireRole } from '../middleware/auth.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 
@@ -149,12 +152,28 @@ router.get('/overview', authRequired, requireRole('admin'), async (req, res) => 
     await Promise.all(
       WINDOWS.map(async (w) => {
         const from = startOfDay(shiftDay(today, -(w - 1)));
-        const [v, i, u] = await Promise.all([
+        const [v, i, u, registrations, pendingRegistrations, accounts, subscribers, sessions] = await Promise.all([
           Visit.countDocuments({ createdAt: { $gte: from } }),
           Install.countDocuments({ createdAt: { $gte: from } }),
           Visit.aggregate([{ $match: { createdAt: { $gte: from } } }, { $group: { _id: '$visitorId' } }, { $count: 'n' }]),
+          // The funnel reads the academy's own records: the accounts created in the window,
+          // and the students whose payment was confirmed in it. Nothing is counted twice.
+          User.countDocuments({ createdAt: { $gte: from }, role: 'student' }),
+          User.countDocuments({ createdAt: { $gte: from }, role: 'student', approval: 'pending' }),
+          User.countDocuments({ createdAt: { $gte: from }, role: { $in: ['student', 'teacher'] } }),
+          Subscription.distinct('student', { status: 'confirmed', createdAt: { $gte: from } }),
+          Session.countDocuments({ date: { $gte: dayOf(from), $lte: today }, status: { $ne: 'cancelled' } }),
         ]);
-        periods[w] = { visits: v, installs: i, visitors: u[0]?.n || 0 };
+        periods[w] = {
+          visits: v,
+          installs: i,
+          visitors: u[0]?.n || 0,
+          registrations,
+          pendingRegistrations,
+          accounts,
+          subscribers: subscribers.length,
+          sessions,
+        };
       })
     );
 
