@@ -14,33 +14,43 @@
 
 ## Screenshots
 
-| Welcome | Welcome, dark theme |
-|:---:|:---:|
-| ![Welcome screen](docs/screenshots/01-welcome.png) | ![Welcome screen, dark theme](docs/screenshots/02-welcome-dark.png) |
+Every screenshot below was taken on invented demo data, not on real students or teachers.
 
-| Mushaf | Mushaf, dark theme |
+### The Quran reader
+
+| Welcome | Mushaf |
 |:---:|:---:|
-| ![Mushaf](docs/screenshots/04-mushaf.png) | ![Mushaf, dark theme](docs/screenshots/05-mushaf-dark.png) |
+| ![Welcome screen](docs/screenshots/01-welcome.png) | ![Mushaf](docs/screenshots/04-mushaf.png) |
 
 | Mushaf with tafsir | Reciters |
 |:---:|:---:|
 | ![Mushaf with tafsir](docs/screenshots/06-tafsir.png) | ![Reciters](docs/screenshots/07-reciters.png) |
 
-| Prayer times | Academy sign-in |
+| Prayer times | Mushaf, dark theme |
 |:---:|:---:|
-| ![Prayer times](docs/screenshots/08-prayer-times.png) | ![Academy sign-in](docs/screenshots/03-academy-login.png) |
+| ![Prayer times](docs/screenshots/08-prayer-times.png) | ![Mushaf, dark theme](docs/screenshots/05-mushaf-dark.png) |
 
-<p align="center">
-  <img src="docs/screenshots/09-mobile-welcome.png" width="240" alt="Welcome screen on mobile" />
-  <img src="docs/screenshots/10-mobile-mushaf.png" width="240" alt="Mushaf on mobile" />
-  <img src="docs/screenshots/11-mobile-mushaf-dark.png" width="240" alt="Mushaf on mobile, dark theme" />
+<p>
+  <img src="docs/screenshots/09-mobile-welcome.png" width="240" alt="Welcome screen on a phone" />
+  <img src="docs/screenshots/10-mobile-mushaf.png" width="240" alt="Mushaf on a phone" />
+  <img src="docs/screenshots/18-mobile-student-classes.png" width="240" alt="Student home on a phone" />
 </p>
 
-### Admin side
+### The academy
 
-These three were taken on one invented demo record, not on real students.
+| Academy sign-in | Student: classes and join links |
+|:---:|:---:|
+| ![Academy sign-in](docs/screenshots/03-academy-login.png) | ![Student classes](docs/screenshots/15-student-classes.png) |
 
-| Accounts, one demo record | Admin home | Visits and installs |
+| Student: classes, dark theme | Teacher: classes and attendance |
+|:---:|:---:|
+| ![Student classes, dark theme](docs/screenshots/16-student-classes-dark.png) | ![Teacher classes](docs/screenshots/17-teacher-classes.png) |
+
+### Admin
+
+These three were taken on the same invented demo record, not on real students.
+
+| Accounts, one demo record | Admin home | Statistics |
 |:---:|:---:|:---:|
 | ![Accounts](docs/screenshots/12-admin-users.png) | ![Admin home](docs/screenshots/13-admin-dashboard.png) | ![Statistics](docs/screenshots/14-admin-stats.png) |
 
