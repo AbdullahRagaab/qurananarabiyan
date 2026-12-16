@@ -2,16 +2,40 @@ import { useEffect, useState } from 'react';
 import PageHeader from '../components/PageHeader';
 import { arDigits } from '../helpers';
 
-// الأذكار الأربعة والهدفان (٣٣ و٩٩). العدّ محفوظ لكل ذكر على حدة، فمن بدّل الذكر ثم
+// الأذكار الاثنا عشر والهدفان (٣٣ و٩٩). العدّ محفوظ لكل ذكر على حدة، فمن بدّل الذكر ثم
 // رجع إليه وجد عدده كما تركه.
+// text: ما يُكتب في وجه الدائرة (مشكولًا للأربعة القديمة)، وname: ما يظهر في الاختيار.
 const DHIKR = [
-  { id: 'subhan', text: 'سُبْحَانَ الله', name: 'سبحان الله' },
-  { id: 'hamd', text: 'الْحَمْدُ لِلَّه', name: 'الحمد لله' },
-  { id: 'akbar', text: 'اللهُ أَكْبَر', name: 'الله أكبر' },
-  { id: 'tahlil', text: 'لَا إِلَهَ إِلَّا الله', name: 'لا إله إلا الله' },
+  { id: 'subhan', name: 'سبحان الله', text: 'سُبْحَانَ الله' },
+  { id: 'hamd', name: 'الحمد لله', text: 'الْحَمْدُ لِلَّه' },
+  { id: 'akbar', name: 'الله أكبر', text: 'اللهُ أَكْبَر' },
+  { id: 'tahlil', name: 'لا إله إلا الله', text: 'لَا إِلَهَ إِلَّا الله' },
+  { id: 'bihamdih', name: 'سبحان الله وبحمده، سبحان الله العظيم' },
+  { id: 'baqiyat', name: 'سبحان الله والحمد لله ولا إله إلا الله والله أكبر' },
+  { id: 'tahlil_full', name: 'لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير' },
+  { id: 'istighfar', name: 'أستغفر الله وأتوب إليه' },
+  { id: 'rabbighfir', name: 'ربي اغفر لي وتب عليّ' },
+  { id: 'salah', name: 'اللهم صلِّ على محمد' },
+  { id: 'hawqala', name: 'لا حول ولا قوة إلا بالله' },
+  { id: 'hasbi', name: 'حسبي الله ونعم الوكيل' },
 ];
+
+// الأربعة التي تبقى صفًا واحدًا على الشاشة لتبديلها بلمسة واحدة، والباقي في لوحة الاختيار.
+const QUICK = ['subhan', 'hamd', 'akbar', 'tahlil'];
+
+// الاختيار مرتبًا بالنوع، والذكر الطويل يأخذ سطرًا كاملًا في اللوحة.
+const GROUPS = [
+  { title: 'التسبيح والتحميد', ids: ['subhan', 'hamd', 'bihamdih', 'baqiyat'] },
+  { title: 'التهليل والتكبير', ids: ['akbar', 'tahlil', 'tahlil_full'] },
+  { title: 'الاستغفار والصلاة على النبي', ids: ['istighfar', 'rabbighfir', 'salah'] },
+  { title: 'الحوقلة والتوكل', ids: ['hawqala', 'hasbi'] },
+];
+const WIDE = ['bihamdih', 'baqiyat', 'tahlil_full', 'salah'];
+
 const TARGETS = [33, 99];
 const KEY = 'qa-tasbih';
+
+const dhikrById = (id) => DHIKR.find((d) => d.id === id) || DHIKR[0];
 
 const blank = () => ({ dhikr: 'subhan', target: 33, counts: {} });
 
@@ -38,15 +62,27 @@ const CIRC = 2 * Math.PI * R;
 
 export default function Tasbih() {
   const [state, setState] = useState(load);
+  const [sheet, setSheet] = useState(false);
 
   useEffect(() => {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* التخزين ممتلئ أو ممنوع */ }
   }, [state]);
 
-  const current = DHIKR.find((d) => d.id === state.dhikr) || DHIKR[0];
+  // الإسكيب يغلق اللوحة، والتركيز يرجع للزر الذي فتحها.
+  useEffect(() => {
+    if (!sheet) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setSheet(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sheet]);
+
+  const current = dhikrById(state.dhikr);
   const count = Math.min(state.counts[state.dhikr] || 0, state.target);
   const done = count >= state.target;
   const progress = Math.min(1, count / state.target);
+  // الذكر الطويل يحتاج سطرين أو ثلاثة داخل الدائرة، فيصغر خطّه قليلًا مع بقاء العدّ واضحًا.
+  const word = current.text || current.name;
+  const longWord = word.length > 24;
 
   const tap = () => {
     if (done) return;
@@ -57,8 +93,10 @@ export default function Tasbih() {
   };
 
   const reset = () => setState((s) => ({ ...s, counts: { ...s.counts, [s.dhikr]: 0 } }));
-  const pickDhikr = (id) => setState((s) => ({ ...s, dhikr: id }));
+  const pickDhikr = (id) => { setState((s) => ({ ...s, dhikr: id })); setSheet(false); };
   const pickTarget = (t) => setState((s) => ({ ...s, target: t }));
+
+  const quickIsCurrent = QUICK.includes(state.dhikr);
 
   return (
     <div className="layout">
@@ -66,24 +104,52 @@ export default function Tasbih() {
       <main className="content">
         <div className="tasbih">
           <div className="tasbih-dhikr" role="tablist" aria-label="اختر الذكر">
-            {DHIKR.map((d) => (
+            {!quickIsCurrent && (
               <button
-                key={d.id}
                 type="button"
                 role="tab"
-                aria-selected={d.id === state.dhikr}
-                className={d.id === state.dhikr ? 'tasbih-chip on' : 'tasbih-chip'}
-                onClick={() => pickDhikr(d.id)}
+                aria-selected="true"
+                className="tasbih-chip on"
+                onClick={() => setSheet(true)}
               >
-                {d.name}
+                <span className="tasbih-chip-text">{current.name}</span>
               </button>
-            ))}
+            )}
+            {QUICK.map((id) => {
+              const d = dhikrById(id);
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={id === state.dhikr}
+                  className={id === state.dhikr ? 'tasbih-chip on' : 'tasbih-chip'}
+                  onClick={() => pickDhikr(id)}
+                >
+                  {d.name}
+                </button>
+              );
+            })}
           </div>
+
+          <button type="button" className="tasbih-all" onClick={() => setSheet(true)} aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="4" y="4" width="6.4" height="6.4" rx="1.6" />
+              <rect x="13.6" y="4" width="6.4" height="6.4" rx="1.6" />
+              <rect x="4" y="13.6" width="6.4" height="6.4" rx="1.6" />
+              <rect x="13.6" y="13.6" width="6.4" height="6.4" rx="1.6" />
+            </svg>
+            <span>كل الأذكار</span>
+            <span className="n">{arDigits(DHIKR.length)}</span>
+            <span className="chev" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6" /></svg>
+            </span>
+          </button>
 
           <div className="tasbih-stage">
             <button
               type="button"
-              className={done ? 'tasbih-dial done' : 'tasbih-dial'}
+              className={[done ? 'tasbih-dial done' : 'tasbih-dial', longWord ? 'long' : ''].filter(Boolean).join(' ')}
               onClick={tap}
               aria-label={`${current.name}: ${count} من ${state.target}`}
               disabled={done}
@@ -100,7 +166,7 @@ export default function Tasbih() {
                 />
               </svg>
               <span className="tasbih-face">
-                <span className="tasbih-word">{current.text}</span>
+                <span className="tasbih-word">{word}</span>
                 <span className="tasbih-count" aria-live="polite">{arDigits(count)}</span>
                 <span className="tasbih-of">من {arDigits(state.target)}</span>
               </span>
@@ -140,6 +206,49 @@ export default function Tasbih() {
           </div>
         </div>
       </main>
+
+      {sheet && (
+        <div className="tasbih-sheet-wrap" dir="rtl">
+          <div className="tasbih-sheet-backdrop" onClick={() => setSheet(false)} aria-hidden="true" />
+          <div className="tasbih-sheet" role="dialog" aria-modal="true" aria-label="اختر الذكر">
+            <div className="tasbih-sheet-handle" aria-hidden="true" />
+            <div className="tasbih-sheet-head">
+              <div>
+                <h2>اختر الذكر</h2>
+                <p className="tasbih-sheet-sub">{arDigits(DHIKR.length)} ذكرًا</p>
+              </div>
+              <button type="button" className="tasbih-sheet-x" aria-label="إغلاق" onClick={() => setSheet(false)}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 6.4l11.2 11.2M17.6 6.4L6.4 17.6" /></svg>
+              </button>
+            </div>
+            {GROUPS.map((g) => (
+              <div key={g.title}>
+                <p className="tasbih-grp">{g.title}</p>
+                <div className="tasbih-grid">
+                  {g.ids.map((id) => {
+                    const d = dhikrById(id);
+                    const on = id === state.dhikr;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={on}
+                        className={['tasbih-item', WIDE.includes(id) ? 'span2' : '', on ? 'on' : ''].filter(Boolean).join(' ')}
+                        onClick={() => pickDhikr(id)}
+                      >
+                        <span>{d.name}</span>
+                        <span className="tick" aria-hidden="true">
+                          <svg viewBox="0 0 24 24"><path d="M5 12.6l4.3 4.3L19 7.4" /></svg>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
