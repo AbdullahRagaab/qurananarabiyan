@@ -2,7 +2,7 @@
   "name": "qurananarabiyan-backend",
   "version": "1.0.0",
   "author": "Abdullah Ragab",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "description": "قرآناً عربياً (Quran Academy) management system - backend API",
   "type": "module",
   "main": "src/index.js",
