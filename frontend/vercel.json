@@ -1,7 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/((?!assets/|data/|adhkar/|icon-192\\.png|icon-512\\.png|manifest\\.webmanifest|sw\\.js|quran/|dua/|tafsir/muyassar/|tafsir/README\\.txt|hadith/v1/).*)",
+      "source": "/((?!assets/|data/|adhkar/|icon-192\\.png|icon-512\\.png|manifest\\.webmanifest|sw\\.js|robots\\.txt|sitemap\\.xml|quran/|dua/|tafsir/muyassar/|tafsir/README\\.txt|hadith/v1/).*)",
       "destination": "/index.html"
     }
   ],

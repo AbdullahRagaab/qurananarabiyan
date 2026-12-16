@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /home
+Disallow: /login
+Disallow: /register
+Disallow: /teachers
+
+Sitemap: https://qurananarabiyan.vercel.app/sitemap.xml

@@ -29,8 +29,9 @@ const env = {
   ADMIN_PASSWORD: 'adminpass1',
   ADMIN_NAME: 'Admin Test',
   CORS_ORIGINS: 'http://localhost:5173',
-  VAPID_PUBLIC_KEY: 'BBRuTliQ5KxUxQ8z-kOvltpgE5IgrJRJOog31cUP7fmmoiNOzQw98d4E1YTsRZgUChz9e9NiK7mvI4q5vEP6wsY',
-  VAPID_PRIVATE_KEY: 'YqQ8EgeZlqnpu2akmMuibcggkLTiBY8WRJNx8CEI7Rs',
+  // Throwaway VAPID keys generated for this test file only. No deployment uses them.
+  VAPID_PUBLIC_KEY: 'BCBmJeNysbq33q4JKJuGjgLAQrAmqT435RmUBC2RGaEjE8VOLXzyDlQWT9G6cUvWiz-zeD1bmR84ZGLAUMqW11A',
+  VAPID_PRIVATE_KEY: 'rbqGHdTmeD4wwriH2PFXqwTmchjoAiW1V4uor8Q2X-g',
   VAPID_SUBJECT: 'mailto:test@test.local',
   PUBLIC_SITE_URL: 'http://localhost:5173',
   APP_TIMEZONE: 'Africa/Cairo',

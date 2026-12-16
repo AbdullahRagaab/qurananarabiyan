@@ -58,14 +58,6 @@ services:
       CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
       # Signs photo URLs. Falls back to JWT_SECRET when empty.
       PHOTO_SECRET: ${PHOTO_SECRET:-}
-      # Email, only if SMTP is used.
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASS: ${SMTP_PASS:-}
-      MAIL_FROM: ${MAIL_FROM:-}
-      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-قرآناً عربياً}
-      MAIL_REPLY_TO: ${MAIL_REPLY_TO:-}
       # Reminders stay manual: an external cron calls POST /api/reminders/run.
       REMINDER_AUTO: ${REMINDER_AUTO:-off}
       REMINDER_HOURS: ${REMINDER_HOURS:-24}
@@ -78,7 +70,6 @@ services:
       FEE_GRACE_DAY: ${FEE_GRACE_DAY:-3}
       FEE_REMIND_DAYS: ${FEE_REMIND_DAYS:-4}
       FEE_MAX_REMINDERS: ${FEE_MAX_REMINDERS:-4}
-      JITSI_DOMAIN: ${JITSI_DOMAIN:-meet.jit.si}
     ports:
       # Loopback only. The browser reaches the API through the frontend container's /api proxy,
       # so this port exists for debugging with curl and nothing else.

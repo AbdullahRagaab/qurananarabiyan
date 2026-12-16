@@ -1,6 +1,24 @@
+# Environment files. Real values never go in the repo; .env.example is the template.
 /.env
-backend/node_modules
+/.env.local
+/.env.production
+/.env.*.local
 backend/.env
-frontend/node_modules
-frontend/dist
+backend/.env.local
+backend/.env.production
+backend/.env.*.local
 frontend/.env
+frontend/.env.local
+frontend/.env.production
+frontend/.env.*.local
+
+# Dependencies, build output and test artifacts
+node_modules/
+backend/dist/
+frontend/dist/
+coverage/
+
+# Tool, editor and OS files
+.vercel/
+.DS_Store
+*.log
