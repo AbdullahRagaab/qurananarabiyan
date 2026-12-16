@@ -2848,6 +2848,69 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
   .tasbih-fill { transition: none; }
 }
 
+/* ---------- السبحة: اختيار الذكر ----------
+   الأربعة الأكثر استخدامًا تبقى صفًا واحدًا للتبديل بلمسة واحدة، والباقي في لوحة تُفتح من
+   زر «كل الأذكار»؛ فاثنا عشر ذكرًا لا تتسع لصف واحد على الموبايل. */
+.tasbih-dhikr { width: 100%; flex-wrap: nowrap; overflow-x: auto; justify-content: safe center; scrollbar-width: none; padding: 2px 0; }
+.tasbih-dhikr::-webkit-scrollbar { display: none; }
+.tasbih-dhikr .tasbih-chip { flex: 0 0 auto; white-space: nowrap; }
+.tasbih-chip-text { display: block; max-width: 58vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.tasbih-all {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; max-width: 420px; padding: 10px 12px;
+  font-family: inherit; font-size: 13.5px; font-weight: 700;
+  border-radius: 14px; border: 1.5px solid var(--stat-border);
+  background: var(--soft-green); color: var(--soft-green-text); cursor: pointer;
+}
+.tasbih-all > svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.9; }
+.tasbih-all .n { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--green); color: #fff; font-size: 11.5px; font-weight: 700; line-height: 1; }
+.tasbih-all .chev { margin-inline-start: auto; display: flex; color: var(--green); opacity: .75; }
+.tasbih-all .chev svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+[data-theme='dark'] .tasbih-all .n { background: var(--green-light); color: #06210f; }
+[data-theme='dark'] .tasbih-all .chev { color: var(--green-light); }
+
+/* الذكر الطويل: خط أصغر ليأخذ سطرين أو ثلاثة داخل الدائرة بدل أن يخرج عنها. */
+.tasbih-dial.long .tasbih-word { font-size: 14px; line-height: 1.75; }
+.tasbih-dial.long .tasbih-count { font-size: clamp(38px, 12vw, 52px); }
+
+/* لوحة الاختيار */
+.tasbih-sheet-wrap { position: fixed; inset: 0; z-index: var(--z-sheet-backdrop, 200); }
+.tasbih-sheet-backdrop { position: absolute; inset: 0; background: rgba(8, 24, 15, .45); }
+.tasbih-sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: var(--z-sheet, 210);
+  background: var(--card); border-radius: 24px 24px 0 0;
+  box-shadow: 0 -14px 44px rgba(6, 24, 14, .28);
+  padding: 6px 14px calc(16px + env(safe-area-inset-bottom));
+  max-height: 94vh; overflow: auto; animation: tasbih-sheet-in .22s ease both;
+}
+[data-theme='dark'] .tasbih-sheet-backdrop { background: rgba(0, 0, 0, .6); }
+[data-theme='dark'] .tasbih-sheet { box-shadow: 0 -14px 44px rgba(0, 0, 0, .65); }
+@keyframes tasbih-sheet-in { from { transform: translateY(14px); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tasbih-sheet { animation: none; } }
+.tasbih-sheet-handle { width: 42px; height: 4.5px; border-radius: 99px; background: var(--choice-border); margin: 6px auto 2px; }
+.tasbih-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 2px 0; }
+.tasbih-sheet-head h2 { margin: 0; font-size: 17.5px; font-weight: 700; color: var(--text); }
+.tasbih-sheet-sub { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+.tasbih-sheet-x { width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--choice-border); background: var(--surface); color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.tasbih-sheet-x svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.tasbih-grp { margin: 11px 2px 6px; font-size: 12px; font-weight: 700; color: var(--muted); display: flex; align-items: center; gap: 7px; }
+.tasbih-grp::before { content: ''; width: 3px; height: 12px; border-radius: 2px; background: var(--stat-border); }
+.tasbih-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.tasbih-item {
+  position: relative; display: flex; align-items: center; min-height: 46px; padding: 10px 12px;
+  text-align: right; font-family: inherit; font-size: 14.5px; line-height: 1.5;
+  border-radius: 14px; border: 1.5px solid var(--choice-border);
+  background: var(--surface); color: var(--text); cursor: pointer;
+}
+.tasbih-item.span2 { grid-column: 1 / -1; }
+.tasbih-item.on { border-color: var(--green); background: var(--soft-green); color: var(--soft-green-text); font-weight: 700; box-shadow: 0 4px 14px rgba(20, 83, 45, .13); }
+[data-theme='dark'] .tasbih-item.on { border-color: var(--green-light); box-shadow: none; }
+.tasbih-item .tick { display: none; position: absolute; top: 8px; left: 8px; width: 18px; height: 18px; border-radius: 50%; background: var(--green); color: #fff; align-items: center; justify-content: center; }
+.tasbih-item .tick svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.tasbih-item.on .tick { display: flex; }
+[data-theme='dark'] .tasbih-item.on .tick { background: var(--green-light); color: #06210f; }
+
 /* ---------- الإحصائيات: تثبيت التطبيق وزيارات الموقع ---------- */
 .dash.stats-screen { max-width: 980px; }
 .stats-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
