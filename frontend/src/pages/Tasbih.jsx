@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import PageHeader from '../components/PageHeader';
 import { arDigits } from '../helpers';
+import { setOverlay, useBackClose } from '../overlay';
 
 // الأذكار الاثنا عشر والهدفان (٣٣ و٩٩). العدّ محفوظ لكل ذكر على حدة، فمن بدّل الذكر ثم
 // رجع إليه وجد عدده كما تركه.
@@ -68,13 +69,11 @@ export default function Tasbih() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* التخزين ممتلئ أو ممنوع */ }
   }, [state]);
 
-  // الإسكيب يغلق اللوحة، والتركيز يرجع للزر الذي فتحها.
-  useEffect(() => {
-    if (!sheet) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') setSheet(false); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [sheet]);
+  // اللوحة تُغلق بزر الرجوع في الهاتف (وزر الإسكيب) قبل أن تترك الصفحة: لكل لوحة مدخل في
+  // سجل التنقل، فرجعة واحدة تغلقها وتبقى في السبحة، والتي بعدها تخرج كالعادة. وأثناء فتحها
+  // تتنحى أشرطة الصفحة كما في بقية اللوحات.
+  useEffect(() => { setOverlay('tasbih-sheet', sheet); return () => setOverlay('tasbih-sheet', false); }, [sheet]);
+  useBackClose(sheet, () => setSheet(false));
 
   const current = dhikrById(state.dhikr);
   const count = Math.min(state.counts[state.dhikr] || 0, state.target);
