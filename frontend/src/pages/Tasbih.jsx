@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import PageHeader from '../components/PageHeader';
 import { arDigits } from '../helpers';
+import { setOverlay, useBackClose } from '../overlay';
 
 // الأذكار الاثنا عشر والهدفان (٣٣ و٩٩). العدّ محفوظ لكل ذكر على حدة، فمن بدّل الذكر ثم
 // رجع إليه وجد عدده كما تركه.
@@ -44,7 +45,9 @@ function load() {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (!raw || typeof raw !== 'object') return blank();
-    const dhikr = DHIKR.some((d) => d.id === raw.dhikr) ? raw.dhikr : 'subhan';
+    // لا ذكر مختار (null) حالة محفوظة كغيرها: من ألغى اختياره يجده ملغيًا بعد إعادة الفتح،
+    // وعدّ كل ذكر يبقى في counts فيعود كما تركه عند اختياره من جديد.
+    const dhikr = raw.dhikr === null ? null : (DHIKR.some((d) => d.id === raw.dhikr) ? raw.dhikr : 'subhan');
     const target = TARGETS.includes(Number(raw.target)) ? Number(raw.target) : 33;
     const counts = {};
     DHIKR.forEach((d) => {
@@ -68,32 +71,33 @@ export default function Tasbih() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* التخزين ممتلئ أو ممنوع */ }
   }, [state]);
 
-  // الإسكيب يغلق اللوحة، والتركيز يرجع للزر الذي فتحها.
-  useEffect(() => {
-    if (!sheet) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') setSheet(false); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [sheet]);
+  // اللوحة تُغلق بزر الرجوع في الهاتف (وزر الإسكيب) قبل أن تترك الصفحة: لكل لوحة مدخل في
+  // سجل التنقل، فرجعة واحدة تغلقها وتبقى في السبحة، والتي بعدها تخرج كالعادة. وأثناء فتحها
+  // تتنحى أشرطة الصفحة كما في بقية اللوحات.
+  useEffect(() => { setOverlay('tasbih-sheet', sheet); return () => setOverlay('tasbih-sheet', false); }, [sheet]);
+  useBackClose(sheet, () => setSheet(false));
 
-  const current = dhikrById(state.dhikr);
-  const count = Math.min(state.counts[state.dhikr] || 0, state.target);
-  const done = count >= state.target;
-  const progress = Math.min(1, count / state.target);
+  const current = state.dhikr ? dhikrById(state.dhikr) : null;
+  const count = current ? Math.min(state.counts[state.dhikr] || 0, state.target) : 0;
+  const done = !!current && count >= state.target;
+  const progress = current ? Math.min(1, count / state.target) : 0;
   // الذكر الطويل يحتاج سطرين أو ثلاثة داخل الدائرة، فيصغر خطّه قليلًا مع بقاء العدّ واضحًا.
-  const word = current.text || current.name;
+  const word = current ? current.text || current.name : '';
   const longWord = word.length > 24;
 
   const tap = () => {
-    if (done) return;
+    if (!current || done) return;
     const next = count + 1;
     setState((s) => ({ ...s, counts: { ...s.counts, [s.dhikr]: next } }));
     // A short tap of feedback on the phone, where the eye is on the ring, not the number.
     if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) { /* ignore */ } }
   };
 
-  const reset = () => setState((s) => ({ ...s, counts: { ...s.counts, [s.dhikr]: 0 } }));
-  const pickDhikr = (id) => { setState((s) => ({ ...s, dhikr: id })); setSheet(false); };
+  const reset = () => { if (current) setState((s) => ({ ...s, counts: { ...s.counts, [s.dhikr]: 0 } })); };
+  // من الشريحة أو من اللوحة: الاختيار، ولمن اختاره بالفعل الإلغاء (علامة × في اللوحة وعلى الشريحة).
+  const selectDhikr = (id) => { setState((s) => ({ ...s, dhikr: id })); setSheet(false); };
+  const toggleDhikr = (id) => { setState((s) => ({ ...s, dhikr: s.dhikr === id ? null : id })); setSheet(false); };
+  const clearDhikr = () => setState((s) => ({ ...s, dhikr: null }));
   const pickTarget = (t) => setState((s) => ({ ...s, target: t }));
 
   const quickIsCurrent = QUICK.includes(state.dhikr);
@@ -104,30 +108,42 @@ export default function Tasbih() {
       <main className="content">
         <div className="tasbih">
           <div className="tasbih-dhikr" role="tablist" aria-label="اختر الذكر">
-            {!quickIsCurrent && (
-              <button
-                type="button"
-                role="tab"
-                aria-selected="true"
-                className="tasbih-chip on"
-                onClick={() => setSheet(true)}
-              >
-                <span className="tasbih-chip-text">{current.name}</span>
-              </button>
+            {current && !quickIsCurrent && (
+              <span className="tasbih-chipwrap on">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="true"
+                  className="tasbih-chip on"
+                  onClick={() => setSheet(true)}
+                >
+                  <span className="tasbih-chip-text">{current.name}</span>
+                </button>
+                <button type="button" className="tasbih-chip-x" aria-label="إلغاء اختيار الذكر" onClick={clearDhikr}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 6.4l11.2 11.2M17.6 6.4L6.4 17.6" /></svg>
+                </button>
+              </span>
             )}
             {QUICK.map((id) => {
               const d = dhikrById(id);
+              const on = id === state.dhikr;
               return (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={id === state.dhikr}
-                  className={id === state.dhikr ? 'tasbih-chip on' : 'tasbih-chip'}
-                  onClick={() => pickDhikr(id)}
-                >
-                  {d.name}
-                </button>
+                <span key={id} className={on ? 'tasbih-chipwrap on' : 'tasbih-chipwrap'}>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={on}
+                    className={on ? 'tasbih-chip on' : 'tasbih-chip'}
+                    onClick={() => selectDhikr(id)}
+                  >
+                    <span className="tasbih-chip-text">{d.name}</span>
+                  </button>
+                  {on && (
+                    <button type="button" className="tasbih-chip-x" aria-label="إلغاء اختيار الذكر" onClick={clearDhikr}>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 6.4l11.2 11.2M17.6 6.4L6.4 17.6" /></svg>
+                    </button>
+                  )}
+                </span>
               );
             })}
           </div>
@@ -149,9 +165,9 @@ export default function Tasbih() {
           <div className="tasbih-stage">
             <button
               type="button"
-              className={[done ? 'tasbih-dial done' : 'tasbih-dial', longWord ? 'long' : ''].filter(Boolean).join(' ')}
+              className={[done ? 'tasbih-dial done' : 'tasbih-dial', !current ? 'empty' : '', longWord ? 'long' : ''].filter(Boolean).join(' ')}
               onClick={tap}
-              aria-label={`${current.name}: ${count} من ${state.target}`}
+              aria-label={current ? `${current.name}: ${count} من ${state.target}` : 'لم يُختر ذكر بعد'}
               disabled={done}
             >
               <svg viewBox="0 0 200 200" className="tasbih-ring" aria-hidden="true">
@@ -166,9 +182,9 @@ export default function Tasbih() {
                 />
               </svg>
               <span className="tasbih-face">
-                <span className="tasbih-word">{word}</span>
+                {current && <span className="tasbih-word">{word}</span>}
                 <span className="tasbih-count" aria-live="polite">{arDigits(count)}</span>
-                <span className="tasbih-of">من {arDigits(state.target)}</span>
+                {current && <span className="tasbih-of">من {arDigits(state.target)}</span>}
               </span>
             </button>
           </div>
@@ -183,7 +199,7 @@ export default function Tasbih() {
               <button type="button" className="btn primary" onClick={reset}>ابدأ من جديد</button>
             </div>
           ) : (
-            <p className="tasbih-hint">اضغط الدائرة لكل تسبيحة.</p>
+            <p className="tasbih-hint">{current ? 'اضغط الدائرة لكل تسبيحة.' : 'اختر ذكرًا لتبدأ العدّ.'}</p>
           )}
 
           <div className="tasbih-foot">
@@ -233,12 +249,13 @@ export default function Tasbih() {
                         key={id}
                         type="button"
                         aria-pressed={on}
+                        aria-label={on ? `${d.name}، محدد. اضغط لإلغاء الاختيار` : undefined}
                         className={['tasbih-item', WIDE.includes(id) ? 'span2' : '', on ? 'on' : ''].filter(Boolean).join(' ')}
-                        onClick={() => pickDhikr(id)}
+                        onClick={() => toggleDhikr(id)}
                       >
                         <span>{d.name}</span>
                         <span className="tick" aria-hidden="true">
-                          <svg viewBox="0 0 24 24"><path d="M5 12.6l4.3 4.3L19 7.4" /></svg>
+                          <svg viewBox="0 0 24 24"><path d="M6.4 6.4l11.2 11.2M17.6 6.4L6.4 17.6" /></svg>
                         </span>
                       </button>
                     );

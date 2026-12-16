@@ -2827,6 +2827,11 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
 .tasbih-dial.done .tasbih-count { color: var(--gold); }
 .tasbih-of { font-size: 13px; color: var(--muted); }
 
+/* لا ذكر مختار: وجه فارغ وعدّ صفر، والنقر لا يزيد شيئًا حتى يُختار ذكر. */
+.tasbih-dial.empty { cursor: default; }
+.tasbih-dial.empty:active { transform: none; }
+.tasbih-dial.empty .tasbih-count { color: var(--muted); opacity: .5; }
+
 .tasbih-hint { margin: 0; color: var(--muted); font-size: 14px; }
 .tasbih-foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center; }
 .tasbih-targets { display: flex; gap: 8px; }
@@ -2855,6 +2860,20 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
 .tasbih-dhikr::-webkit-scrollbar { display: none; }
 .tasbih-dhikr .tasbih-chip { flex: 0 0 auto; white-space: nowrap; }
 .tasbih-chip-text { display: block; max-width: 58vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* الذكر المختار يحمل × تُلغي اختياره. الشريحة زر، فلا يُوضع زر داخل زر: الشريحة داخل غلاف
+   والـ× زر مستقل على طرفها. */
+.tasbih-chipwrap { position: relative; display: inline-flex; flex: 0 0 auto; }
+.tasbih-chipwrap.on .tasbih-chip { padding-inline-end: 34px; }
+.tasbih-chip-x {
+  position: absolute; inset-inline-end: 5px; top: 50%; transform: translateY(-50%);
+  width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, .22); color: #fff; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.tasbih-chip-x svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
+[data-theme='dark'] .tasbih-chip-x { background: rgba(6, 33, 15, .16); color: #06210f; }
 
 .tasbih-all {
   display: flex; align-items: center; justify-content: center; gap: 8px;
