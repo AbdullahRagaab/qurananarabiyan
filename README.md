@@ -151,6 +151,10 @@ loopback for debugging only.
 
 ## Environment variables
 
+Every value in `.env.example` is a placeholder for a first local run. Replace all of them with
+your own before the app is reachable from anywhere: the JWT secret, the admin password, the
+cron and backup keys, the VAPID keys and the Cloudinary credentials are not usable as shipped.
+
 ### Backend
 
 | Variable | Required | Description |
@@ -246,6 +250,6 @@ npm run preview       # serve the build locally
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Proprietary. Copyright (c) 2026 Abdullah Ragab. All rights reserved. See [LICENSE](LICENSE).
 
 The bundled Quran text (Tanzil, CC BY 3.0) and the Hisn al-Muslim data (MIT, Abdellah SELLAM) keep their own notices, in `frontend/public/quran/README.txt` and `frontend/public/dua/LICENSE-HisnElMuslim.txt`.
