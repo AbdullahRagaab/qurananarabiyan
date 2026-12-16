@@ -36,6 +36,14 @@
   <img src="docs/screenshots/11-mobile-mushaf-dark.png" width="240" alt="Mushaf on mobile, dark theme" />
 </p>
 
+### Admin side
+
+These three were taken on one invented demo record, not on real students.
+
+| Accounts, one demo record | Admin home | Visits and installs |
+|:---:|:---:|:---:|
+| ![Accounts](docs/screenshots/12-admin-users.png) | ![Admin home](docs/screenshots/13-admin-dashboard.png) | ![Statistics](docs/screenshots/14-admin-stats.png) |
+
 ## Overview
 
 Quranan Arabiyan is one web application for two audiences. The academy side runs student, teacher and admin accounts, online class scheduling with attendance, monthly subscriptions with transfer-screenshot review, progress and memorization tracking, monthly reports and web push notifications. The reading side is open to everyone without an account: the full mushaf, tafsir, hadith, adhkar, duas, tasbih, the daily wird, prayer times, qibla and reciters.
