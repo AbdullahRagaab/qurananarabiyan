@@ -226,10 +226,14 @@ export default function MushafPage() {
     const rows = [...el.children].filter((r) => r.dataset.l && r.children.length);
     if (!rows.length) return;
     const rowH = el.clientHeight / 15;
-    // The height the band and the basmalas take before the text lines share what is left.
+    // The height the band and the basmalas take before the text lines share what is left, with
+    // the space they hold off the lines above and below them.
     let extraH = 0;
     for (const r of [...el.children]) {
-      if (!r.dataset.l) extraH += r.getBoundingClientRect().height;
+      if (r.dataset.l) continue;
+      const cs = getComputedStyle(r);
+      extraH += r.getBoundingClientRect().height
+        + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
     }
     // A box that has not been laid out yet says nothing about the type size: try again on the
     // next frame instead of fitting the page to nothing.
@@ -262,7 +266,9 @@ export default function MushafPage() {
     // stops growing and the block is centred in the page instead of being pushed to its edges.
     const rowMax = rowH * 1.6;
     const share = (el.clientHeight - extraH) / Math.max(1, rows.length);
-    const row = Math.max(rowH * 0.9, Math.min(rowMax, share));
+    // The floor only keeps a line readable when a page carries several surah bands; it is low
+    // enough that the rows never outgrow the box the bands left them.
+    const row = Math.max(rowH * 0.8, Math.min(rowMax, share));
     el.style.setProperty('--mpage-row', Math.round(row * 100) / 100 + 'px');
 
     // A line whose words already reach most of the page is spread to both edges, the way the
@@ -328,7 +334,7 @@ export default function MushafPage() {
     return (
       <Shell>
         <div className="mpage-stage" ref={stageRef}>
-          <div className="mpaper is-empty" style={{ width: paperW || undefined, height: paperH || undefined }} />
+          <div className="mpaper is-empty" style={{ width: paperW || undefined, height: paperH || undefined, '--mpage-w': paperW || undefined }} />
         </div>
       </Shell>
     );
@@ -412,7 +418,7 @@ export default function MushafPage() {
       >
         <div
           className="mpaper"
-          style={{ width: paperW || undefined, height: paperH || undefined }}
+          style={{ width: paperW || undefined, height: paperH || undefined, '--mpage-w': paperW || undefined }}
           onClick={onReadingTap}
         >
           {topHead && <div className="mpage-band is-top">{band(topHead.s)}</div>}

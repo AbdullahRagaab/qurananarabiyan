@@ -3056,6 +3056,7 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
   --mpage-frame: #c3a24a;
   --mpage-rule: #dccfa6;
   --mpage-band: #14532d;
+  --mpage-band-tint: rgba(195, 162, 74, .17);
 }
 [data-theme='dark'] {
   --mpage-paper: #151f19;
@@ -3063,6 +3064,7 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
   --mpage-frame: #8a7136;
   --mpage-rule: #2c3a31;
   --mpage-band: #9be8b8;
+  --mpage-band-tint: rgba(155, 232, 184, .10);
 }
 
 /* The page never scrolls and never pushes the frame: the reading area is exactly the height the
@@ -3118,22 +3120,35 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
   box-shadow: inset 0 0 0 3px var(--mpage-paper), inset 0 0 0 4px var(--mpage-rule), 0 10px 26px rgba(0, 0, 0, .5);
 }
 
-/* ---------- the surah band: a title over a gold rule ---------- */
+/* ---------- the surah band: a tinted block between two gold rules ----------
+   A surah has to break the page: the name sits in its own tinted band, framed top and bottom by
+   a double gold rule and held off the lines above and below, so it never reads as another line
+   of text. */
+/* The band is set against the paper's own width, not against the page's type size: a dense page
+   that has to shrink its lines must not shrink the surah break with them. */
 .mpage-band {
   flex: 0 0 auto;
-  min-height: 3.45em;
+  min-height: calc(var(--mpage-w, 358) * .176px);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 0;
-  padding-bottom: 2px;
-  border-bottom: 1px solid var(--mpage-frame);
+  margin: calc(var(--mpage-w, 358) * .010px) 0;
+  padding: calc(var(--mpage-w, 358) * .010px) .6em calc(var(--mpage-w, 358) * .007px);
+  border-block: 3px double var(--mpage-frame);
+  background: var(--mpage-band-tint);
   font-family: 'Amiri', serif;
   color: var(--mpage-band);
 }
 /* Above the block, when the page gives the surah one free line: the band takes its own height
    instead of a line of the text. */
-.mpage-band.is-top { flex: 0 0 auto; padding: 0 0 4px; margin-bottom: 2px; }
-.mpage-band-name { font-weight: 700; font-size: 1.28em; line-height: 1.2; white-space: nowrap; }
-.mpage-band-sub { font-size: .7em; line-height: 1.15; opacity: .72; white-space: nowrap; }
+.mpage-band.is-top { flex: 0 0 auto; margin: 0 0 calc(var(--mpage-w, 358) * .010px); }
+.mpage-band-name {
+  font-weight: 700; font-size: calc(var(--mpage-w, 358) * .0573px);
+  line-height: 1.25; white-space: nowrap;
+}
+.mpage-band-sub {
+  font-size: calc(var(--mpage-w, 358) * .0305px);
+  line-height: 1.1; opacity: .75; white-space: nowrap;
+}
 
 /* ---------- the fifteen lines ---------- */
 .mpage-lines {
@@ -3180,7 +3195,7 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
 .mpage-ayah:active { background: rgba(195, 162, 74, .22); }
 .mpage-basmala {
   flex: 0 0 auto;
-  min-height: 2.3em;
+  min-height: calc(var(--mpage-w, 358) * .098px);
   display: flex; align-items: center; justify-content: center;
   font-family: 'QA Mushaf', 'Amiri Quran', serif;
   font-size: .92em;
