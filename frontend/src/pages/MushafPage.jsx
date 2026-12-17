@@ -12,7 +12,7 @@ import { setOverlay, useBackClose } from '../overlay';
 // The printed page: fifteen lines laid out exactly as the Madani mushaf prints them, one page
 // on the screen at a time. Nothing scrolls inside a page; a swipe in any direction, the two
 // buttons, or the arrow keys turn to the next or the previous page.
-const RATIO = 1.45; // height / width of a printed mushaf page
+const RATIO = 1.95; // height / width of the page on a phone, as in the approved mockup
 const TOTAL = 604;
 
 // A line of the printed page as the words and the ayah medallions it is made of.
@@ -110,7 +110,7 @@ export default function MushafPage() {
   const [data, setData] = useState(null);
   const [quran, setQuran] = useState(null);
   const [failed, setFailed] = useState(false);
-  const [zoom, setZoom] = useState(1);
+  const [tools, setTools] = useState(false);
   const [sheet, setSheet] = useState(null);
   const [hit, setHit] = useState(0);
   const [box, setBox] = useState({ w: 0, h: 0 });
@@ -121,6 +121,7 @@ export default function MushafPage() {
   const stageRef = useRef(null);
   const linesRef = useRef(null);
   const drag = useRef(null);
+  const fitTries = useRef(0);
 
   const pageNo = Math.min(TOTAL, Math.max(1, Number(p) || getLastPage() || 1));
   const page = data ? data.page(pageNo) : null;
@@ -132,6 +133,20 @@ export default function MushafPage() {
     loadMushafPages().then((d) => { if (live) setData(d); }).catch(() => { if (live) setFailed(true); });
     return () => { live = false; };
   }, []);
+
+  // The paper needs the height: on a phone the app's own bottom bar steps aside while a page is
+  // open, exactly as the approved mockup has it. The header still carries the menu and خروج, and
+  // the mushaf tools stay at the bottom.
+  useEffect(() => {
+    document.body.classList.add('qa-mpage');
+    return () => document.body.classList.remove('qa-mpage');
+  }, []);
+
+  // The mushaf tools step aside while the page is read, and slide back in on their own button.
+  useEffect(() => {
+    document.body.classList.toggle('qa-mpage-tools-open', tools);
+    return () => document.body.classList.remove('qa-mpage-tools-open');
+  }, [tools]);
 
   // The verse text behind the ayah sheet and the search, the same file the readers use.
   useEffect(() => {
@@ -197,45 +212,56 @@ export default function MushafPage() {
     };
   }, [data]);
 
-  const paperW = box.w > 0 ? Math.min(box.w, box.h / RATIO, 560) : 0;
+  const paperW = box.w > 0 ? Math.min(box.w, box.h / RATIO, 430) : 0;
   const paperH = paperW * RATIO;
 
-  // One type size for the whole page: the largest that keeps every line on its own line and
-  // every line inside the page's height. A printed page has no ragged wrapping, so the size
-  // is found by measuring, not guessed.
+  // The type size. A printed mushaf uses one size on every page, so the page takes the printed
+  // page's density (about 16.5px at a 390px screen, scaled to the paper) and then only ever
+  // shrinks: never below what the widest line of this page can take, and never below what the
+  // face's real ink height allows inside one line, so nothing is clipped and no line wraps.
   useEffect(() => {
     const el = linesRef.current;
     if (!el || !page) return;
-    const rows = [...el.children];
+    const rows = [...el.children].filter((r) => r.dataset.l && r.children.length);
     if (!rows.length) return;
     const rowH = el.clientHeight / 15;
-    let lo = 8;
-    let hi = 44;
-    for (let i = 0; i < 7; i += 1) {
+    // A box that has not been laid out yet says nothing about the type size: try again on the
+    // next frame instead of fitting the page to nothing.
+    if (rowH < 12 || el.clientWidth < 100) {
+      if (fitTries.current < 4) { fitTries.current += 1; requestAnimationFrame(() => setFontsReady((v) => v + 1)); }
+      return;
+    }
+    fitTries.current = 0;
+    const natural = (r) => {
+      const boxes = [...r.children].map((c) => c.getBoundingClientRect());
+      if (!boxes.length) return 0;
+      return Math.max(...boxes.map((b) => b.right)) - Math.min(...boxes.map((b) => b.left));
+    };
+    // The widest line must still fit the page's width without wrapping.
+    let lo = 7;
+    let hi = 34;
+    for (let i = 0; i < 8; i += 1) {
       const mid = (lo + hi) / 2;
       el.style.fontSize = mid + 'px';
-      const over = rows.some((r) => r.scrollWidth > r.clientWidth + 1);
-      if (over) hi = mid; else lo = mid;
+      if (rows.some((r) => natural(r) > r.clientWidth - 3)) hi = mid; else lo = mid;
     }
-    el.style.fontSize = '';
-    const byHeight = rowH * 0.74;
-    const size = Math.max(8, Math.min(lo, byHeight, 32));
-    setFont(size);
-    // Which lines already reach the page's edge: only those are spread to it, so a short line
-    // keeps the mushaf's own word spacing instead of being stretched across the page.
+    // The face paints its Quranic marks far outside its em box: measured on this text, a line's
+    // ink reaches about 2.6 times the type size, which is the height one line really needs. One
+    // size for every page, the way a printed mushaf is set, so a short page is not enlarged.
+    const size = Math.max(9, Math.min(lo, rowH / 2.62, 26));
     el.style.fontSize = size + 'px';
+    setFont(Math.floor(size * 100) / 100);
+
+    // A line whose words already reach most of the page is spread to both edges, the way the
+    // printed page and the approved mockup set it; a short line keeps the mushaf's own word
+    // spacing and starts at the right edge.
     const full = new Set();
     for (const r of rows) {
-      if (!r.dataset.l || !r.children.length) continue;
-      // The width the line takes with the mushaf's own word spacing, before anything is spread:
-      // the distance between the outermost words as they sit centred.
-      const boxes = [...r.children].map((c) => c.getBoundingClientRect());
-      const natural = Math.max(...boxes.map((b) => b.right)) - Math.min(...boxes.map((b) => b.left));
-      if (natural >= r.clientWidth * 0.97) full.add(Number(r.dataset.l));
+      if (natural(r) >= r.clientWidth * 0.75) full.add(Number(r.dataset.l));
     }
     el.style.fontSize = '';
     setFullRows(full);
-  }, [page, paperW, paperH, zoom, fontsReady]);
+  }, [page, paperW, paperH, fontsReady]);
 
   // Turning the page with the arrow keys, the way the swipes go.
   useEffect(() => {
@@ -263,8 +289,6 @@ export default function MushafPage() {
     const ax = Math.abs(dx);
     const ay = Math.abs(dy);
     if (Math.max(ax, ay) < 40) return;
-    // An enlarged page pans; it only turns from its own buttons, so a pan never loses the place.
-    if (zoom > 1) return;
     if (ax >= ay) turn(dx < 0 ? 1 : -1);
     else turn(dy < 0 ? 1 : -1);
   }
@@ -287,7 +311,6 @@ export default function MushafPage() {
   if (!page) {
     return (
       <Shell>
-        <div className="mpage-bar" aria-hidden="true" />
         <div className="mpage-stage" ref={stageRef}>
           <div className="mpaper is-empty" style={{ width: paperW || undefined, height: paperH || undefined }} />
         </div>
@@ -298,29 +321,32 @@ export default function MushafPage() {
   const rows = [];
   const heads = new Map((page.heads || []).map((h) => [h.l, h]));
   const texts = new Map(page.lines);
+  // A surah that starts at the top of the page with one free line keeps its band above the
+  // fifteen counted lines, so the band never takes a line the text needs.
+  const topHead = heads.get(1) && heads.get(1).b === 1 ? heads.get(1) : null;
+  if (topHead) heads.delete(1);
+
+  const band = (s) => {
+    const surah = data.surah(s);
+    return (
+      <>
+        <span className="mpage-band-name">سُورَةُ {surah?.name}</span>
+        <span className="mpage-band-sub">{surah?.place === 'makkah' ? 'مكية' : 'مدنية'} · {arNum(surah?.ayahs || 0)} آية</span>
+      </>
+    );
+  };
+
   for (let l = 1; l <= 15; l += 1) {
+    if (l === 1 && topHead) {
+      rows.push(<div className="mpage-basmala" key="b0">{data.basmala}</div>);
+      continue;
+    }
     const head = heads.get(l);
     if (head) {
-      const surah = data.surah(head.s);
-      const label = (
-        <>
-          <span className="mpage-band-name">سُورَةُ {surah?.name}</span>
-          <span className="mpage-band-sub">{surah?.place === 'makkah' ? 'مكية' : 'مدنية'} · {arNum(surah?.ayahs || 0)} آية</span>
-        </>
-      );
-      if (head.b === 1) {
-        rows.push(
-          <div className="mpage-band is-inline" key={'h' + l}>
-            {label}
-            <span className="mpage-band-basmala">{data.basmala}</span>
-          </div>,
-        );
-      } else {
-        rows.push(<div className="mpage-band" key={'h' + l}>{label}</div>);
-        if (head.b === 2) {
-          rows.push(<div className="mpage-basmala" key={'b' + l}>{data.basmala}</div>);
-          l += 1;
-        }
+      rows.push(<div className="mpage-band" key={'h' + l}>{band(head.s)}</div>);
+      if (head.b === 2) {
+        rows.push(<div className="mpage-basmala" key={'b' + l}>{data.basmala}</div>);
+        l += 1;
       }
       continue;
     }
@@ -356,14 +382,8 @@ export default function MushafPage() {
 
   return (
     <Shell>
-      <div className="mpage-bar qa-reading-hide">
-        <button type="button" className="btn small" onClick={() => turn(-1)} disabled={pageNo <= 1}>السابقة</button>
-        <span className="mpage-where">{surahLine}</span>
-        <button type="button" className="btn small" onClick={() => turn(1)} disabled={pageNo >= TOTAL}>التالية</button>
-      </div>
-
       <div
-        className={'mpage-stage' + (zoom > 1 ? ' is-zoomed' : '')}
+        className="mpage-stage"
         ref={stageRef}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
@@ -371,9 +391,10 @@ export default function MushafPage() {
       >
         <div
           className="mpaper"
-          style={{ width: paperW * zoom || undefined, height: paperH * zoom || undefined }}
+          style={{ width: paperW || undefined, height: paperH || undefined }}
           onClick={onReadingTap}
         >
+          {topHead && <div className="mpage-band is-top">{band(topHead.s)}</div>}
           <div className="mpage-lines" ref={linesRef} style={{ fontSize: font + 'px' }} dir="rtl" lang="ar">
             {rows}
           </div>
@@ -385,10 +406,16 @@ export default function MushafPage() {
         </div>
       </div>
 
-      <div className="mpage-under qa-reading-hide">
-        <button type="button" className="btn small" onClick={() => setZoom((z) => Math.max(1, Math.round((z - 0.15) * 100) / 100))} disabled={zoom <= 1}>تصغير</button>
-        <button type="button" className="btn small" onClick={() => setZoom((z) => Math.min(1.9, Math.round((z + 0.15) * 100) / 100))} disabled={zoom >= 1.9}>تكبير</button>
-        <Link className="btn small" to={`/mushaf/${firstSurah}?ayah=${firstAyah}`}>وضع الآيات</Link>
+      <div className="mpage-turn qa-reading-hide" title={surahLine}>
+        <button type="button" className="btn small" onClick={() => turn(-1)} disabled={pageNo <= 1}>
+          <span aria-hidden="true">›</span> السابقة
+        </button>
+        <button type="button" className="mpage-tools-btn" aria-expanded={tools} onClick={() => setTools((v) => !v)}>
+          {tools ? 'إخفاء الأدوات' : 'أدوات المصحف'}
+        </button>
+        <button type="button" className="btn small" onClick={() => turn(1)} disabled={pageNo >= TOTAL}>
+          التالية <span aria-hidden="true">‹</span>
+        </button>
       </div>
 
       <div className="mushaf-tools-gap" aria-hidden="true" />
