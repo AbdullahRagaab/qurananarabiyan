@@ -119,8 +119,6 @@ export default function MushafPage() {
   const [hit, setHit] = useState(0);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [font, setFont] = useState(16);
-  const [fullRows, setFullRows] = useState(null);
-  const [edgeRows, setEdgeRows] = useState(null);
   const [fontsReady, setFontsReady] = useState(0);
 
   const stageRef = useRef(null);
@@ -245,32 +243,10 @@ export default function MushafPage() {
       return;
     }
     fitTries.current = 0;
-    // The width of each line as the text itself sets it: the page's own justification is taken
-    // off for the measurement, so a line stretched to the frame is not mistaken for a long line.
-    const widths = (size) => {
-      el.style.fontSize = size + 'px';
-      const saved = rows.map((r) => [r.className, r.getAttribute('style')]);
-      for (const r of rows) {
-        r.classList.remove('is-full');
-        r.classList.remove('is-edge');
-        r.style.justifyContent = 'flex-start';
-      }
-      const out = rows.map((r) => {
-        const boxes = [...r.children].map((c) => c.getBoundingClientRect());
-        if (!boxes.length) return 0;
-        return Math.max(...boxes.map((b) => b.right)) - Math.min(...boxes.map((b) => b.left));
-      });
-      rows.forEach((r, i) => {
-        r.className = saved[i][0];
-        if (saved[i][1] === null) r.removeAttribute('style'); else r.setAttribute('style', saved[i][1]);
-      });
-      return out;
-    };
     // One size for the whole mushaf. The widest line in the book needs 21.6px of page width for
     // every 1px of type, measured over all 604 pages with this face, so the page's own text width
     // divides down to the size that holds on every page.
     const size = Math.min(Math.max(TYPE_FLOOR, el.clientWidth / 21.6), 26);
-    const natural = widths(size);
     el.style.fontSize = size + 'px';
     setFont(Math.round(size * 100) / 100);
 
@@ -282,19 +258,6 @@ export default function MushafPage() {
     const share = (el.clientHeight - extraH) / Math.max(1, rows.length);
     const row = Math.max(rowH * 0.8, Math.min(rowMax, share));
     el.style.setProperty('--mpage-row', Math.round(row * 100) / 100 + 'px');
-
-    // A line whose words already reach most of the page is spread to both edges, the way the
-    // printed page and the approved mockup set it; a short line keeps the mushaf's own word
-    // spacing and starts at the right edge.
-    const full = new Set();
-    const edge = new Set();
-    rows.forEach((r, i) => {
-      const ratio = natural[i] / r.clientWidth;
-      if (ratio >= 0.9) full.add(Number(r.dataset.l));
-      else if (ratio >= 0.75) edge.add(Number(r.dataset.l));
-    });
-    setFullRows(full);
-    setEdgeRows(edge);
   }, [page, paperW, paperH, fontsReady]);
 
   // Turning the page with the arrow keys, the way the swipes go.
@@ -352,7 +315,6 @@ export default function MushafPage() {
     );
   }
 
-  const rows = [];
   const heads = new Map((page.heads || []).map((h) => [h.l, h]));
   const texts = new Map(page.lines);
   // A surah that starts at the top of the page with one free line keeps its band above the
@@ -370,34 +332,49 @@ export default function MushafPage() {
     );
   };
 
+  // What the page carries, row by row: a surah band and a basmala take rows of their own.
+  const plan = [];
   for (let l = 1; l <= 15; l += 1) {
     if (l === 1 && topHead) {
-      rows.push(<div className="mpage-basmala" key="b0"><span>{data.basmala}</span></div>);
+      plan.push({ kind: 'basmala', key: 'b0' });
       continue;
     }
     const head = heads.get(l);
     if (head) {
-      rows.push(<div className="mpage-band" key={'h' + l}>{band(head.s)}</div>);
+      plan.push({ kind: 'band', key: 'h' + l, s: head.s });
       if (head.b === 2) {
-        rows.push(<div className="mpage-basmala" key={'b' + l}><span>{data.basmala}</span></div>);
+        plan.push({ kind: 'basmala', key: 'b' + l });
         l += 1;
       }
       continue;
     }
     const text = texts.get(l);
-    // A line the page leaves free is not drawn: the lines it does carry then share the whole
-    // height of the page, the way the printed page spreads a short surah, and the type size
-    // (measured against the fifteen-line page) does not change.
     if (!text) continue;
-    const items = lineItems(text);
+    plan.push({ kind: 'line', key: 'l' + l, l, text });
+  }
+  // A page its surah fills to the last line is set the way the printed page sets it: every line
+  // runs from edge to edge, and only the line that ends a surah is left short. A page whose surah
+  // ends early keeps the centred block the printed page gives it.
+  const fullPage = plan.length >= 15;
+
+  const rows = plan.map((row) => {
+    if (row.kind === 'band') {
+      return <div className="mpage-band" key={row.key}>{band(row.s)}</div>;
+    }
+    if (row.kind === 'basmala') {
+      return <div className="mpage-basmala" key={row.key}><span>{data.basmala}</span></div>;
+    }
+    const items = lineItems(row.text);
+    const lastAyah = [...items].reverse().find((it) => !it.w);
+    const endsSurah = Boolean(lastAyah) && data.surah(lastAyah.s)?.ayahs === lastAyah.a;
     const isHit = hit && items.some((it) => it.a === hit);
-    rows.push(
+    return (
       <div
         className={'mpage-line'
-          + (fullRows && fullRows.has(l) ? ' is-full' : (edgeRows && edgeRows.has(l) ? ' is-edge' : ''))
+          + (fullPage && !endsSurah ? ' is-full' : '')
           + (isHit ? ' is-hit' : '')}
-        data-l={l}
-        key={'l' + l}
+        data-l={row.l}
+        key={row.key}
       >
         {items.map((it, i) => (it.w
           ? <span className="mpage-w" key={i}>{it.w}</span>
@@ -414,7 +391,7 @@ export default function MushafPage() {
           )))}
       </div>,
     );
-  }
+  });
 
   const firstSurah = Number(page.first.split(':')[0]);
   const firstAyah = Number(page.first.split(':')[1]);

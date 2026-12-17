@@ -3105,7 +3105,7 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
   flex: 0 0 auto;
   align-self: flex-start;
   display: flex; flex-direction: column; gap: 4px;
-  padding: 12px 14px 6px;
+  padding: 10px 9px 5px;
   background: var(--mpage-paper);
   color: var(--mpage-ink);
   border: 1px solid var(--mpage-frame);
@@ -3175,7 +3175,6 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
    short line (the last line of a surah, a whole short surah) is centred, as the printed page
    centres it. */
 .mpage-line.is-full { justify-content: space-between; }
-.mpage-line.is-edge { justify-content: flex-start; }
 .mpage-line.is-hit { background: rgba(20, 83, 45, .10); }
 [data-theme='dark'] .mpage-line.is-hit { background: rgba(126, 226, 162, .14); }
 .mpage-w { display: inline-block; }
