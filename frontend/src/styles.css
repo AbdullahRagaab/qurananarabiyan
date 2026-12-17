@@ -3036,3 +3036,149 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
 @media (min-width: 768px) {
   .stats-chart { height: 210px; }
 }
+
+/* ---------- the printed mushaf page (15 lines) ---------- */
+/* One page of the Madani mushaf on the screen at a time: fifteen lines that never wrap, a cream
+   paper with a gold frame, the surah band and its basmala, and the juz, the page number and the
+   hizb in the footer. Nothing scrolls inside a page: a swipe in any direction, the two buttons
+   or the arrow keys turn to the next page or the one before it. */
+@font-face {
+  font-family: 'QA Mushaf';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/amiri-quran-arabic.woff2') format('woff2');
+}
+
+:root {
+  --mpage-paper: #fbf6e8;
+  --mpage-ink: #1d1a12;
+  --mpage-frame: #c3a24a;
+  --mpage-rule: #ddd0a8;
+  --mpage-band: #f2e8cc;
+}
+[data-theme='dark'] {
+  --mpage-paper: #151f19;
+  --mpage-ink: #e9e3d2;
+  --mpage-frame: #8a7136;
+  --mpage-rule: #2c3a31;
+  --mpage-band: #1d2a22;
+}
+
+.mpage-content { display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+@media (max-width: 767px) {
+  /* The mushaf bar floats over the bottom of the screen, so the paper stops above it. */
+  body.qa-mushaf-tools .mpage-content { padding-bottom: calc(var(--nav-h-real, var(--nav-h)) + var(--mt-h) + 12px); }
+}
+@media (min-width: 768px) {
+  .mpage-content { padding-bottom: 92px; }
+}
+
+.mpage-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mpage-where {
+  flex: 1 1 auto; min-width: 0; text-align: center;
+  font-size: 13px; color: var(--muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mpage-under { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+
+/* The turning surface: the page never scrolls, so every drag on it is a page turn. */
+.mpage-stage {
+  flex: 1 1 auto; min-height: 0;
+  display: flex; justify-content: center; align-items: flex-start;
+  overflow: hidden; touch-action: none; overscroll-behavior: contain;
+}
+.mpage-stage.is-zoomed { overflow: auto; touch-action: pan-x pan-y; }
+
+.mpaper {
+  position: relative;
+  flex: 0 0 auto;
+  align-self: flex-start;
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 14px 16px 8px;
+  background: var(--mpage-paper);
+  color: var(--mpage-ink);
+  border: 1px solid var(--mpage-frame);
+  border-radius: 4px;
+  box-shadow:
+    inset 0 0 0 3px var(--mpage-paper),
+    inset 0 0 0 4px var(--mpage-frame),
+    0 8px 22px rgba(24, 40, 28, .12);
+  overflow: hidden;
+}
+[data-theme='dark'] .mpaper { box-shadow: inset 0 0 0 3px var(--mpage-paper), inset 0 0 0 4px var(--mpage-frame), 0 8px 22px rgba(0, 0, 0, .45); }
+
+/* The fifteen lines. The type size is set on this box by the page view, measured so that no
+   line ever wraps and every line fits the page's height. */
+.mpage-lines {
+  flex: 1 1 auto; min-height: 0;
+  display: flex; flex-direction: column;
+  font-family: 'QA Mushaf', 'Amiri Quran', 'Scheherazade New', 'Noto Naskh Arabic', serif;
+  font-size: 16px;
+  line-height: 1;
+  direction: rtl;
+}
+.mpage-line {
+  flex: 1 1 0; min-height: 0;
+  display: flex; align-items: center; justify-content: flex-start;
+  gap: .1em;
+  white-space: nowrap; overflow: hidden;
+  border-radius: 4px;
+  transition: background-color .4s ease;
+}
+/* Every line starts at the page's right edge, the way a printed page does. A line whose words
+   already reach the left edge too is spread to it, so a full page is flush on both sides and a
+   shorter line keeps the mushaf's own word spacing. */
+.mpage-line.is-full { justify-content: space-between; }
+.mpage-line.is-hit { background: rgba(20, 83, 45, .10); }
+[data-theme='dark'] .mpage-line.is-hit { background: rgba(126, 226, 162, .14); }
+.mpage-w { display: inline-block; }
+.mpage-ayah {
+  flex: 0 0 auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 1.55em; height: 1.55em; padding: 0 .1em;
+  border: 1px solid var(--mpage-frame); border-radius: 999px;
+  background: transparent; color: var(--mpage-ink);
+  font-family: 'Amiri', serif; font-size: .58em; line-height: 1;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.mpage-ayah:active { background: rgba(195, 162, 74, .22); }
+
+/* The surah band, and the basmala under it (or beside it, when the printed page gives the
+   surah's opening one line only). */
+.mpage-band {
+  flex: 1 1 0; min-height: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border-block: 1px solid var(--mpage-frame);
+  background: var(--mpage-band);
+  border-radius: 3px;
+  font-family: 'Amiri', serif;
+  overflow: hidden;
+}
+.mpage-band-name { font-weight: 700; font-size: .82em; }
+.mpage-band-sub { font-size: .55em; opacity: .75; }
+.mpage-band.is-inline { flex-direction: row; gap: .7em; padding: 0 .4em; }
+.mpage-band-basmala { font-family: 'QA Mushaf', 'Amiri Quran', serif; font-size: .6em; }
+.mpage-basmala {
+  flex: 1 1 0; min-height: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'QA Mushaf', 'Amiri Quran', serif;
+  font-size: .92em;
+  overflow: hidden;
+}
+
+.mpage-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding-top: 3px;
+  border-top: 1px solid var(--mpage-rule);
+  font-family: 'Amiri', serif; font-size: 11px;
+  color: var(--mpage-ink); opacity: .82;
+}
+.mpage-pageno {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 26px; height: 20px; padding: 0 7px;
+  border: 1px solid var(--mpage-frame); border-radius: 999px;
+  opacity: 1;
+}
+
+.mpage-sheet-verse { font-size: 22px; line-height: 2; margin: 0 0 10px; }

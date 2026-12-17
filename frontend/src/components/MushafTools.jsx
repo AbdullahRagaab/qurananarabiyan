@@ -93,7 +93,9 @@ function Sheet({ title, onClose, children, wide = false }) {
   );
 }
 
-export default function MushafTools({ data, surah, surahName, onGo, getAyah }) {
+// `page` and `onGoPage` are set by the printed-page view: the same tools then keep the
+// bookmark on the page itself, and the page and juz lists lead to pages, not to surahs.
+export default function MushafTools({ data, surah, surahName, onGo, getAyah, page = null, onGoPage = null }) {
   const [panel, setPanel] = useState(null);
   const [pages, setPages] = useState(null);
   const [bookmark, setBookmark] = useState(() => getBookmark());
@@ -136,8 +138,8 @@ export default function MushafTools({ data, surah, surahName, onGo, getAyah }) {
 
   const keep = () => {
     const place = here();
-    const page = pages ? pageOf(pages, place.surah, place.ayah) : null;
-    setBookmark(saveBookmark({ ...place, page }));
+    const at = page || (pages ? pageOf(pages, place.surah, place.ayah) : null);
+    setBookmark(saveBookmark({ ...place, page: at }));
     say('تم حفظ العلامة عند ' + surahName + '، الآية ' + arNum(place.ayah));
   };
 
@@ -287,7 +289,7 @@ export default function MushafTools({ data, surah, surahName, onGo, getAyah }) {
                 key={j.juz}
                 type="button"
                 className="mjuz"
-                onClick={() => { onGo(j.surah, j.ayah); setPanel(null); }}
+                onClick={() => { if (onGoPage) onGoPage(j.page); else onGo(j.surah, j.ayah); setPanel(null); }}
               >
                 <span className="mjuz-n">الجزء {arNum(j.juz)}</span>
                 <span className="mjuz-s">{data.meta[j.surah - 1].name} · الآية {arNum(j.ayah)}</span>
@@ -306,9 +308,9 @@ export default function MushafTools({ data, surah, surahName, onGo, getAyah }) {
               <button
                 key={i}
                 type="button"
-                className={'mpage' + (s === surah ? ' on' : '')}
+                className={'mpage' + ((onGoPage ? page === i + 1 : s === surah) ? ' on' : '')}
                 title={data.meta[s - 1].name + ' · الآية ' + a}
-                onClick={() => { onGo(s, a); setPanel(null); }}
+                onClick={() => { if (onGoPage) onGoPage(i + 1); else onGo(s, a); setPanel(null); }}
               >
                 {arNum(i + 1)}
               </button>

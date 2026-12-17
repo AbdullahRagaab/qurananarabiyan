@@ -3,67 +3,14 @@ import NavMenu from '../NavMenu';
 import PageHeader from '../components/PageHeader';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { defaultReciter, lastReciter, playSurah, toggle, usePlayer } from '../player';
+import { defaultReciter, lastReciter } from '../player';
 import { Skeleton } from '../components/Loading';
 import MushafTools from '../components/MushafTools';
 import { getLastRead, setLastRead } from '../mushafIndex';
+import { getLastPage, loadMushafPages } from '../mushafPage';
+import PlaySurah from '../components/PlaySurah';
+import { TOTAL_BYTES, loadQuran, mb, savedQuran } from '../quranText';
 import { useReadingFocus } from '../readingFocus';
-
-// Full Quran text (Tanzil Project, Uthmani). The file is an unmodified copy, cached by the
-// service worker so the reader works offline.
-const TEXT_URL = '/quran/quran-uthmani.txt';
-const META_URL = '/quran/surahs.json';
-
-let cache = null;
-async function loadQuran() {
-  if (cache) return cache;
-  const [txt, meta] = await Promise.all([
-    fetch(TEXT_URL).then((r) => { if (!r.ok) throw new Error('x'); return r.text(); }),
-    fetch(META_URL).then((r) => { if (!r.ok) throw new Error('x'); return r.json(); }),
-  ]);
-  const verses = {};
-  for (const line of txt.split('\n')) {
-    if (!line || line.startsWith('#')) continue;
-    const p = line.split('|');
-    if (p.length < 3) continue;
-    (verses[p[0]] ||= []).push({ n: Number(p[1]), t: p.slice(2).join('|').trim() });
-  }
-  cache = { meta, verses };
-  return cache;
-}
-
-// Plays the surah in the reciter the student picked last (القراء), and stops it again:
-// the same button follows the player, so it can always end the recitation it started.
-function PlaySurah({ n, className = 'icon-btn', children = '\u25b6', label, title, stopLabel = '\u23f8 إيقاف التلاوة', resumeLabel = '\u25b6 استكمال التلاوة' }) {
-  const [busy, setBusy] = useState(false);
-  const p = usePlayer();
-  const mine = !!p.reciter && p.open && p.surah === n;
-  const playing = mine && p.playing;
-  async function go(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    if (mine) { toggle(); return; }
-    if (busy) return;
-    setBusy(true);
-    try {
-      const reciter = lastReciter() || (await defaultReciter());
-      await playSurah(reciter, n);
-    } finally {
-      setBusy(false);
-    }
-  }
-  const aria = mine ? (playing ? 'إيقاف التلاوة' : 'استكمال التلاوة') : (title || 'تشغيل التلاوة');
-  let content;
-  if (busy || (mine && p.loading)) content = '\u2026';
-  else if (!mine) content = label || children;
-  else if (playing) content = label ? stopLabel : '\u23f8';
-  else content = label ? resumeLabel : '\u25b6';
-  return (
-    <button type="button" className={className} aria-label={aria} title={aria} onClick={go}>
-      {content}
-    </button>
-  );
-}
 
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const arNum = (n) => String(n).replace(/\d/g, (d) => AR_DIGITS[d]);
@@ -77,30 +24,12 @@ function Credit() {
 }
 
 
-const TOTAL_BYTES = 1370878; // size of the text file, for the progress counter
-const mb = (b) => (b / 1048576).toFixed(2);
-
-// Checks that BOTH files are really stored on the device (not just fetched) and that the text is whole.
-async function checkSaved() {
-  if (!('caches' in window)) return null;
-  const [a, b] = await Promise.all([caches.match(TEXT_URL), caches.match(META_URL)]);
-  if (!a || !b) return null;
-  const txt = await a.clone().text();
-  let ayas = 0, surahs = new Set();
-  for (const line of txt.split('\n')) {
-    if (!line || line.startsWith('#')) continue;
-    const p = line.split('|');
-    if (p.length >= 3) { ayas++; surahs.add(p[0]); }
-  }
-  return ayas === 6236 && surahs.size === 114 ? { ayas, surahs: surahs.size } : null;
-}
-
 function OfflineButton() {
   const [state, setState] = useState('checking'); // checking | idle | busy | done | fail
   const [bytes, setBytes] = useState(0);
   const [info, setInfo] = useState(null);
   useEffect(() => {
-    checkSaved().then((r) => { if (r) { setInfo(r); setState('done'); } else setState('idle'); }).catch(() => setState('idle'));
+    savedQuran().then((r) => { if (r) { setInfo(r); setState('done'); } else setState('idle'); }).catch(() => setState('idle'));
   }, []);
   async function go() {
     setState('busy'); setBytes(0);
@@ -119,7 +48,7 @@ function OfflineButton() {
       if (!m.ok) throw new Error('x');
       await m.arrayBuffer();
       await new Promise((r) => setTimeout(r, 400)); // let the service worker finish storing
-      const r = await checkSaved();
+      const r = await savedQuran();
       if (!r) throw new Error('not stored');
       setInfo(r); setState('done');
     } catch {
@@ -189,8 +118,15 @@ export default function Quran() {
 function SurahIndex({ data }) {
   const [q, setQ] = useState('');
   const [last] = useState(() => getLastRead());
+  const lastPage = getLastPage();
 
   useEffect(() => { window.scrollTo(0, 0); }, []);
+  // The printed-page layout (604 pages, 1.5 MB) is fetched quietly while the index is open, so
+  // the page view opens at once instead of waiting for it the first time.
+  useEffect(() => {
+    const timer = setTimeout(() => { loadMushafPages().catch(() => {}); }, 800);
+    return () => clearTimeout(timer);
+  }, []);
 
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -201,6 +137,14 @@ function SurahIndex({ data }) {
   return (
     <Shell>
       <OfflineButton />
+      <Link className="card quran-continue" to={`/mushaf/page/${lastPage || 1}`}>
+        <span className="badge role">مصحف</span>
+        <span className="grow">
+          <span className="reciter-name">المصحف بالصفحات</span>
+          <span className="reciter-sub">صفحة واحدة في كل مرة، ١٥ سطرًا كما في المصحف المطبوع</span>
+        </span>
+        <span className="chev">‹</span>
+      </Link>
       {last && (
         <Link className="card quran-continue" to={`/mushaf/${last.surah}?ayah=${last.ayah}`}>
           <span className="badge role">متابعة</span>
@@ -296,6 +240,16 @@ function SurahReader({ data, idx, reciter }) {
 
   if (!meta || !verses) return <Shell><div className="error">السورة غير موجودة.</div><Link to="/mushaf">رجوع للفهرس</Link></Shell>;
 
+  // The printed page the reader is on, opened from here.
+  async function openPages() {
+    try {
+      const d = await loadMushafPages();
+      navigate(`/mushaf/page/${d.pageOf(idx, readAyah())}`);
+    } catch (e) {
+      navigate('/mushaf/page/1');
+    }
+  }
+
   // In the Tanzil file the basmala is written at the start of verse 1 of each surah (except Al-Fatiha,
   // where it is verse 1 itself). Show it as a header line; the verse text itself is not changed.
   const basmala = data.verses['1'][0].t;
@@ -313,6 +267,7 @@ function SurahReader({ data, idx, reciter }) {
       <div className="quran-listen">
         <PlaySurah n={idx} className="btn small primary" label={'▶ تلاوة السورة'} title={'تشغيل سورة ' + meta.name} />
         <Link className="btn small" to="/reciters">تغيير القارئ</Link>
+        <button className="btn small" title="افتح الصفحة المطبوعة التي تقرأ فيها الآن" onClick={openPages}>وضع الصفحات</button>
         <span className="muted">{reciterLabel}</span>
       </div>
       <div className="card quran-page" dir="rtl" lang="ar">

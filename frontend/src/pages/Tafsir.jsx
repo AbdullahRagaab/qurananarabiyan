@@ -2,7 +2,7 @@ import ThemeToggle from '../ThemeToggle';
 import NavMenu from '../NavMenu';
 import PageHeader from '../components/PageHeader';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import Loading, { Skeleton } from '../components/Loading';
 import { useReadingFocus } from '../readingFocus';
 
@@ -95,6 +95,7 @@ function OfflineButton() {
 
 export default function Tafsir() {
   const { n } = useParams();
+  const [params] = useSearchParams();
   // A surah's page is reading; the index above it is not.
   const onReadingTap = useReadingFocus(!!n);
   const navigate = useNavigate();
@@ -111,6 +112,19 @@ export default function Tafsir() {
     setTafsir(null); setTError(false); setOpen({});
     if (n) loadTafsir(n).then(setTafsir).catch(() => setTError(true));
   }, [n]);
+
+  // A link from the printed page carries the ayah it came from: that verse opens its tafsir
+  // and the page moves to it, so the reader lands on the verse he tapped, not at the top.
+  useEffect(() => {
+    const ayah = Number(params.get('ayah'));
+    if (!n || !ayah) return undefined;
+    setOpen((o) => ({ ...o, [ayah]: true }));
+    const timer = setTimeout(() => {
+      const el = document.querySelector(`.tafsir-verse[data-ayah="${ayah}"]`);
+      if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [n, params]);
 
   const list = useMemo(() => {
     if (!data) return [];
