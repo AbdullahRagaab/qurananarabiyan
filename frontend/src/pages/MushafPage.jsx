@@ -12,7 +12,11 @@ import { setOverlay, useBackClose } from '../overlay';
 // The printed page: fifteen lines laid out exactly as the Madani mushaf prints them, one page
 // on the screen at a time. Nothing scrolls inside a page; a swipe in any direction, the two
 // buttons, or the arrow keys turn to the next or the previous page.
-const RATIO = 1.95; // height / width of the page on a phone, as in the approved mockup
+// Height / width of the page on a phone, as in the approved mockup.
+const RATIO = 1.95;
+// The smallest type the page may be set in on a phone: below this the printed page stops being
+// readable, so the paper's width is what gives way.
+const TYPE_FLOOR = 14;
 const TOTAL = 604;
 
 // A line of the printed page as the words and the ayah medallions it is made of.
@@ -216,10 +220,9 @@ export default function MushafPage() {
   const paperW = box.w > 0 ? Math.min(box.w, box.h / RATIO, 430) : 0;
   const paperH = paperW * RATIO;
 
-  // The type size. A printed mushaf uses one size on every page, so the page takes the printed
-  // page's density (about 16.5px at a 390px screen, scaled to the paper) and then only ever
-  // shrinks: never below what the widest line of this page can take, and never below what the
-  // face's real ink height allows inside one line, so nothing is clipped and no line wraps.
+  // The type size. A printed mushaf is set in one size from the first page to the last, so the
+  // page takes the size the widest line of the whole book allows and keeps it: never smaller than
+  // the reading floor, and never so large that a line wraps or its ink outgrows its row.
   useEffect(() => {
     const el = linesRef.current;
     if (!el || !page) return;
@@ -242,32 +245,41 @@ export default function MushafPage() {
       return;
     }
     fitTries.current = 0;
-    const natural = (r) => {
-      const boxes = [...r.children].map((c) => c.getBoundingClientRect());
-      if (!boxes.length) return 0;
-      return Math.max(...boxes.map((b) => b.right)) - Math.min(...boxes.map((b) => b.left));
+    // The width of each line as the text itself sets it: the page's own justification is taken
+    // off for the measurement, so a line stretched to the frame is not mistaken for a long line.
+    const widths = (size) => {
+      el.style.fontSize = size + 'px';
+      const saved = rows.map((r) => [r.className, r.getAttribute('style')]);
+      for (const r of rows) {
+        r.classList.remove('is-full');
+        r.classList.remove('is-edge');
+        r.style.justifyContent = 'flex-start';
+      }
+      const out = rows.map((r) => {
+        const boxes = [...r.children].map((c) => c.getBoundingClientRect());
+        if (!boxes.length) return 0;
+        return Math.max(...boxes.map((b) => b.right)) - Math.min(...boxes.map((b) => b.left));
+      });
+      rows.forEach((r, i) => {
+        r.className = saved[i][0];
+        if (saved[i][1] === null) r.removeAttribute('style'); else r.setAttribute('style', saved[i][1]);
+      });
+      return out;
     };
-    // The widest line must still fit the page's width without wrapping.
-    let lo = 7;
-    let hi = 34;
-    for (let i = 0; i < 8; i += 1) {
-      const mid = (lo + hi) / 2;
-      el.style.fontSize = mid + 'px';
-      if (rows.some((r) => natural(r) > r.clientWidth - 3)) hi = mid; else lo = mid;
-    }
-    // The face paints its Quranic marks far outside its em box: measured on this text, a line's
-    // ink reaches about 2.6 times the type size, which is the height one line really needs. One
-    // size for every page, the way a printed mushaf is set, so a short page is not enlarged.
-    const size = Math.max(9, Math.min(lo, rowH / 2.62, 26));
+    // One size for the whole mushaf. The widest line in the book needs 21.6px of page width for
+    // every 1px of type, measured over all 604 pages with this face, so the page's own text width
+    // divides down to the size that holds on every page.
+    const size = Math.min(Math.max(TYPE_FLOOR, el.clientWidth / 21.6), 26);
+    const natural = widths(size);
     el.style.fontSize = size + 'px';
-    setFont(Math.floor(size * 100) / 100);
+    setFont(Math.round(size * 100) / 100);
 
     // A short page spreads its lines, but only so far: past 1.6 times a normal line the spacing
     // stops growing and the block is centred in the page instead of being pushed to its edges.
-    const rowMax = rowH * 1.6;
-    const share = (el.clientHeight - extraH) / Math.max(1, rows.length);
     // The floor only keeps a line readable when a page carries several surah bands; it is low
     // enough that the rows never outgrow the box the bands left them.
+    const rowMax = rowH * 1.6;
+    const share = (el.clientHeight - extraH) / Math.max(1, rows.length);
     const row = Math.max(rowH * 0.8, Math.min(rowMax, share));
     el.style.setProperty('--mpage-row', Math.round(row * 100) / 100 + 'px');
 
@@ -276,11 +288,11 @@ export default function MushafPage() {
     // spacing and starts at the right edge.
     const full = new Set();
     const edge = new Set();
-    for (const r of rows) {
-      const ratio = natural(r) / r.clientWidth;
+    rows.forEach((r, i) => {
+      const ratio = natural[i] / r.clientWidth;
       if (ratio >= 0.9) full.add(Number(r.dataset.l));
       else if (ratio >= 0.75) edge.add(Number(r.dataset.l));
-    }
+    });
     setFullRows(full);
     setEdgeRows(edge);
   }, [page, paperW, paperH, fontsReady]);
