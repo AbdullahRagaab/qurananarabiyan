@@ -226,6 +226,11 @@ export default function MushafPage() {
     const rows = [...el.children].filter((r) => r.dataset.l && r.children.length);
     if (!rows.length) return;
     const rowH = el.clientHeight / 15;
+    // The height the band and the basmalas take before the text lines share what is left.
+    let extraH = 0;
+    for (const r of [...el.children]) {
+      if (!r.dataset.l) extraH += r.getBoundingClientRect().height;
+    }
     // A box that has not been laid out yet says nothing about the type size: try again on the
     // next frame instead of fitting the page to nothing.
     if (rowH < 12 || el.clientWidth < 100) {
@@ -253,6 +258,13 @@ export default function MushafPage() {
     el.style.fontSize = size + 'px';
     setFont(Math.floor(size * 100) / 100);
 
+    // A short page spreads its lines, but only so far: past 1.6 times a normal line the spacing
+    // stops growing and the block is centred in the page instead of being pushed to its edges.
+    const rowMax = rowH * 1.6;
+    const share = (el.clientHeight - extraH) / Math.max(1, rows.length);
+    const row = Math.max(rowH * 0.9, Math.min(rowMax, share));
+    el.style.setProperty('--mpage-row', Math.round(row * 100) / 100 + 'px');
+
     // A line whose words already reach most of the page is spread to both edges, the way the
     // printed page and the approved mockup set it; a short line keeps the mushaf's own word
     // spacing and starts at the right edge.
@@ -263,7 +275,6 @@ export default function MushafPage() {
       if (ratio >= 0.9) full.add(Number(r.dataset.l));
       else if (ratio >= 0.75) edge.add(Number(r.dataset.l));
     }
-    el.style.fontSize = '';
     setFullRows(full);
     setEdgeRows(edge);
   }, [page, paperW, paperH, fontsReady]);
@@ -343,14 +354,14 @@ export default function MushafPage() {
 
   for (let l = 1; l <= 15; l += 1) {
     if (l === 1 && topHead) {
-      rows.push(<div className="mpage-basmala" key="b0">{data.basmala}</div>);
+      rows.push(<div className="mpage-basmala" key="b0"><span>{data.basmala}</span></div>);
       continue;
     }
     const head = heads.get(l);
     if (head) {
       rows.push(<div className="mpage-band" key={'h' + l}>{band(head.s)}</div>);
       if (head.b === 2) {
-        rows.push(<div className="mpage-basmala" key={'b' + l}>{data.basmala}</div>);
+        rows.push(<div className="mpage-basmala" key={'b' + l}><span>{data.basmala}</span></div>);
         l += 1;
       }
       continue;
