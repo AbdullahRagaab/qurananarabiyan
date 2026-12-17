@@ -116,6 +116,7 @@ export default function MushafPage() {
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [font, setFont] = useState(16);
   const [fullRows, setFullRows] = useState(null);
+  const [edgeRows, setEdgeRows] = useState(null);
   const [fontsReady, setFontsReady] = useState(0);
 
   const stageRef = useRef(null);
@@ -256,11 +257,15 @@ export default function MushafPage() {
     // printed page and the approved mockup set it; a short line keeps the mushaf's own word
     // spacing and starts at the right edge.
     const full = new Set();
+    const edge = new Set();
     for (const r of rows) {
-      if (natural(r) >= r.clientWidth * 0.75) full.add(Number(r.dataset.l));
+      const ratio = natural(r) / r.clientWidth;
+      if (ratio >= 0.9) full.add(Number(r.dataset.l));
+      else if (ratio >= 0.75) edge.add(Number(r.dataset.l));
     }
     el.style.fontSize = '';
     setFullRows(full);
+    setEdgeRows(edge);
   }, [page, paperW, paperH, fontsReady]);
 
   // Turning the page with the arrow keys, the way the swipes go.
@@ -351,12 +356,17 @@ export default function MushafPage() {
       continue;
     }
     const text = texts.get(l);
-    if (!text) { rows.push(<div className="mpage-line is-empty" data-l={l} key={'l' + l} />); continue; }
+    // A line the page leaves free is not drawn: the lines it does carry then share the whole
+    // height of the page, the way the printed page spreads a short surah, and the type size
+    // (measured against the fifteen-line page) does not change.
+    if (!text) continue;
     const items = lineItems(text);
     const isHit = hit && items.some((it) => it.a === hit);
     rows.push(
       <div
-        className={'mpage-line' + (fullRows && fullRows.has(l) ? ' is-full' : '') + (isHit ? ' is-hit' : '')}
+        className={'mpage-line'
+          + (fullRows && fullRows.has(l) ? ' is-full' : (edgeRows && edgeRows.has(l) ? ' is-edge' : ''))
+          + (isHit ? ' is-hit' : '')}
         data-l={l}
         key={'l' + l}
       >

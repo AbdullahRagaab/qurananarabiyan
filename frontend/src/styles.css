@@ -3120,7 +3120,8 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
 
 /* ---------- the surah band: a title over a gold rule ---------- */
 .mpage-band {
-  flex: 1 1 0; min-height: 0;
+  flex: 0 0 auto;
+  min-height: 1.5em;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 0;
   padding-bottom: 2px;
@@ -3148,16 +3149,18 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
    chosen so that ink still fits inside one line of the page. */
 .mpage-line {
   flex: 1 1 0; min-height: 0;
-  display: flex; align-items: center; justify-content: flex-start;
+  display: flex; align-items: center; justify-content: center;
   gap: .1em;
   white-space: nowrap;
   border-radius: 4px;
   transition: background-color .4s ease;
 }
-/* Every line starts at the page's right edge, the way a printed page does. A line whose words
-   already reach the left edge too is spread to it, so a full page is flush on both sides and a
-   shorter line keeps the mushaf's own word spacing. */
+/* How a line sits in its place: a line whose words reach both edges is spread to them, a line
+   that nearly reaches the left edge starts at the right edge the way a printed page does, and a
+   short line (the last line of a surah, a whole short surah) is centred, as the printed page
+   centres it. */
 .mpage-line.is-full { justify-content: space-between; }
+.mpage-line.is-edge { justify-content: flex-start; }
 .mpage-line.is-hit { background: rgba(20, 83, 45, .10); }
 [data-theme='dark'] .mpage-line.is-hit { background: rgba(126, 226, 162, .14); }
 .mpage-w { display: inline-block; }
@@ -3176,7 +3179,8 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
 }
 .mpage-ayah:active { background: rgba(195, 162, 74, .22); }
 .mpage-basmala {
-  flex: 1 1 0; min-height: 0;
+  flex: 0 0 auto;
+  min-height: 1.4em;
   display: flex; align-items: center; justify-content: center;
   font-family: 'QA Mushaf', 'Amiri Quran', serif;
   font-size: .92em;
