@@ -5,7 +5,7 @@ import MushafTools from '../components/MushafTools';
 import PlaySurah from '../components/PlaySurah';
 import { loadQuran } from '../quranText';
 import { arNum, ayahUrl, setLastRead } from '../mushafIndex';
-import { getLastPage, loadMushafPages, loadMushafPagesV2, setLastPage } from '../mushafPage';
+import { getLastPage, loadMushafPages, loadMushafPage, setLastPage } from '../mushafPage';
 import { ensureFont, ensureBasmalaFont, fontFamily, BISMA_CODES, isPageCached, cachedCount, TOTAL as QCF_TOTAL } from '../qcfFonts';
 import OfflineSheet from '../components/MushafOffline';
 import SurahBand from '../components/SurahBand';
@@ -125,7 +125,7 @@ export default function MushafPage() {
   const [fontsReady, setFontsReady] = useState(0);
   // The printed page: the page's own font, its own glyph positions. Until that font is on the
   // device the same page is drawn in the text face, so the reader never waits on an empty page.
-  const [v2, setV2] = useState(null);
+  const [v2Page, setV2Page] = useState(null);
   const [qcf, setQcf] = useState('loading');
   const [offline, setOffline] = useState(false);
   const [storedPages, setStoredPages] = useState(null);
@@ -138,7 +138,6 @@ export default function MushafPage() {
 
   const pageNo = Math.min(TOTAL, Math.max(1, Number(p) || getLastPage() || 1));
   const page = data ? data.page(pageNo) : null;
-  const v2Page = v2 ? v2.page(pageNo) : null;
   const useQcf = qcf === 'ready' && Boolean(v2Page);
 
   // The page data comes on its own, with nothing shown while it does: the frame is already
@@ -149,12 +148,14 @@ export default function MushafPage() {
     return () => { live = false; };
   }, []);
 
-  // The page's printed layout: which glyphs sit on which of the fifteen lines.
+  // This page's printed layout, asked for when the page opens. If it cannot be had, the page
+  // falls back to the text face below and says nothing about it: the reader still reads.
   useEffect(() => {
     let live = true;
-    loadMushafPagesV2().then((d) => { if (live) setV2(d); }).catch(() => { if (live) setV2(null); });
+    setV2Page(null);
+    loadMushafPage(pageNo).then((d) => { if (live) setV2Page(d); }).catch(() => { if (live) setV2Page(null); });
     return () => { live = false; };
-  }, []);
+  }, [pageNo]);
 
   // This page's own font, fetched the moment the page opens and kept by the browser afterwards.
   useEffect(() => {
@@ -308,7 +309,7 @@ export default function MushafPage() {
     const share = (el.clientHeight - extraH) / Math.max(1, rows.length);
     const row = Math.max(rowH * 0.8, Math.min(rowMax, share));
     el.style.setProperty('--mpage-row', Math.round(row * 100) / 100 + 'px');
-  }, [page, paperW, paperH, fontsReady, qcf, v2]);
+  }, [page, paperW, paperH, fontsReady, qcf, v2Page]);
 
   // Turning the page with the arrow keys, the way the swipes go.
   useEffect(() => {

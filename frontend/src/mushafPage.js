@@ -93,28 +93,16 @@ export function setLastPage(n) {
   try { localStorage.setItem(LAST_PAGE_KEY, String(n)); } catch (e) { /* private mode */ }
 }
 
-// The printed page with its own font: the QCF v2 layout gives, for every page, which glyphs sit
-// on each of the fifteen lines. Same pages as above, but each word is the code the King Fahd
-// Complex font for that page draws, so the page is set in the print's own letters.
-const V2_URL = '/quran/mushaf-pages-v2.json';
-let v2cache = null;
-let v2pending = null;
+// The printed page with its own font: the fifteen lines of one page, each word the glyph the
+// King Fahd Complex page font draws for it. The page is assembled on our own server, which holds
+// the Quran Foundation credentials; the browser never sees them. One page, one request.
+const PAGE_API = '/api/mushaf/page';
+const pageCache = new Map();
 
-export function loadMushafPagesV2() {
-  if (v2cache) return Promise.resolve(v2cache);
-  if (v2pending) return v2pending;
-  v2pending = fetch(V2_URL)
-    .then((r) => { if (!r.ok) throw new Error('pages-v2'); return r.json(); })
-    .then((d) => {
-      v2cache = { total: d.pages.length, page: (n) => d.pages[n - 1] || null };
-      v2pending = null;
-      return v2cache;
-    })
-    .catch((e) => { v2pending = null; throw e; });
-  return v2pending;
-}
-
-export async function mushafPagesV2Saved() {
-  if (!('caches' in window)) return !!v2cache;
-  return !!(await caches.match(V2_URL));
+export function loadMushafPage(n) {
+  if (pageCache.has(n)) return Promise.resolve(pageCache.get(n));
+  return fetch(`${PAGE_API}?n=${n}`, { headers: { accept: 'application/json' } })
+    .then((r) => { if (!r.ok) throw new Error('page ' + r.status); return r.json(); })
+    .then((d) => { pageCache.set(n, d); return d; })
+    .catch((e) => { pageCache.delete(n); throw e; });
 }
