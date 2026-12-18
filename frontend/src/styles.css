@@ -3090,7 +3090,7 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
   body.qa-mpage .mushaf-tools { bottom: 0; }
   body.qa-mpage.qa-has-player .player-bar { bottom: var(--mt-h); }
   /* The tools are there when they are asked for, and the page keeps the height when they are not. */
-  body.qa-mpage:not(.qa-mpage-tools-open) .mushaf-tools { display: none; }
+
   body.qa-mpage .mpage-content { padding-bottom: calc(var(--mt-h) + 12px); }
   body.qa-mpage:not(.qa-mpage-tools-open) .mpage-content { padding-bottom: 10px; }
 }
@@ -3310,3 +3310,6 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
 
 /* The reading view owns the screen at every width: the app's own bottom bar has no place in it. */
 body.qa-mpage .bottom-nav { display: none !important; }
+
+/* The tools are opened by a tap on the page, at every width: closed unless the reader asked. */
+body.qa-mpage:not(.qa-mpage-tools-open) .mushaf-tools { display: none; }
