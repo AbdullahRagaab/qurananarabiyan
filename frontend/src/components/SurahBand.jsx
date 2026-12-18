@@ -73,9 +73,14 @@ export default function SurahBand({ name, place, ayahs }) {
       const w = band.getBoundingClientRect().width;
       if (!w) return;
       const k = w / 370;
-      fitByInk(nameRef.current, 112 * k, 30 * k);
-      fitByInk(medARef.current, 40 * k, 17 * k);
-      fitByInk(medBRef.current, 40 * k, 17 * k);
+      // Both axes come from the band as it is actually laid out: the band's height is the page's
+      // row pitch now, not a fixed fraction of its width, so a name fitted only to the width
+      // grew taller than the cartouche and spilled over its border.
+      const h = band.getBoundingClientRect().height;
+      const ky = h / H;
+      fitByInk(nameRef.current, 112 * k, 26 * ky);
+      fitByInk(medARef.current, 40 * k, 17 * ky);
+      fitByInk(medBRef.current, 40 * k, 17 * ky);
     };
     let ro = null;
     if (typeof ResizeObserver === 'function') { ro = new ResizeObserver(run); ro.observe(band); }
