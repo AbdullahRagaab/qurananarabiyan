@@ -569,7 +569,7 @@ export default function MushafPage() {
     <Shell>
       <div
         className="mpage-stage"
-        onClick={() => setBar((v) => !v)}
+        onClick={() => setTools((v) => !v)}
         ref={stageRef}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
@@ -601,7 +601,7 @@ export default function MushafPage() {
         </div>
       </div>
 
-      <div className={"mpage-turn qa-reading-hide" + (bar ? ' is-open' : '')} title={surahLine}>
+      <div className={"mpage-turn qa-reading-hide" + ((bar || tools) ? ' is-open' : '')} title={surahLine}>
         <button type="button" className="btn small" onClick={() => turn(-1)} disabled={pageNo <= 1}>
           <span aria-hidden="true">›</span> السابقة
         </button>
