@@ -7,6 +7,7 @@ import Teachers from './pages/Teachers';
 import Register from './pages/Register';
 import Quran from './pages/Quran';
 import MushafPage from './pages/MushafPage';
+import { Privacy, Terms } from './pages/Legal';
 import Tafsir from './pages/Tafsir';
 import Student from './pages/Student';
 import Teacher from './pages/Teacher';
@@ -315,6 +316,8 @@ export default function App() {
               view stays reachable at /mushaf/:n and a link can point at either. */}
           <Route path="/mushaf/page" element={<NoQuranForStudent><MushafPage /></NoQuranForStudent>} />
           <Route path="/mushaf/page/:p" element={<NoQuranForStudent><MushafPage /></NoQuranForStudent>} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/terms" element={<Terms />} />
           <Route path="/tafsir" element={<NoQuranForStudent><Tafsir /></NoQuranForStudent>} />
           <Route path="/tafsir/:n" element={<NoQuranForStudent><Tafsir /></NoQuranForStudent>} />
           <Route path="/hadith" element={<Hadith />} />

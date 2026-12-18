@@ -3251,3 +3251,12 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
 }
 
 .mpage-sheet-verse { font-size: 22px; line-height: 2; margin: 0 0 10px; }
+
+/* ---------- الخصوصية والشروط ---------- */
+.legal { max-width: 46rem; margin: 0 auto; padding: 8px 4px 40px; line-height: 1.9; }
+.legal h1 { font-size: 1.35rem; margin: 4px 0 10px; }
+.legal h2 { font-size: 1.05rem; margin: 18px 0 6px; }
+.legal ul { padding-inline-start: 20px; margin: 6px 0; }
+.legal li { margin: 3px 0; }
+.legal hr { margin: 22px 0 12px; border: 0; border-top: 1px solid var(--line, #dccfa6); }
+.legal a { text-decoration: underline; }
