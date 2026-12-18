@@ -358,6 +358,25 @@ export default function MushafPage() {
     // a basmala each take one slot like any line of text.
     const pitch = Math.max(12, Math.floor(el.clientHeight / 15));
     el.style.setProperty('--mpage-row', pitch + 'px');
+
+    // كل سطر يُمدّ إلى عرض الصفحة كما في المطبوع: مقياس أفقي بسيط للسطر، لا يغيّر حجم الحرف ولا
+    // تباعد الأسطر، ويُترك السطر الذي لا يحتاج أكثر من واحد بالمئة كما هو.
+    requestAnimationFrame(() => {
+      const box = el.clientWidth;
+      for (const r of [...el.children]) {
+        const inner = r.firstElementChild;
+        if (!r.dataset.l || !inner) continue;
+        inner.style.display = 'inline-block';
+        inner.style.transform = '';
+        const w = inner.getBoundingClientRect().width;
+        if (!w || !box) continue;
+        const k = Math.min(1.06, box / w);
+        if (k > 1.01) {
+          inner.style.transformOrigin = 'right center';
+          inner.style.transform = `scaleX(${k})`;
+        }
+      }
+    });
   }, [page, paperW, paperH, fontsReady, qcf, v2Page]);
 
   // Turning the page with the arrow keys, the way the swipes go.
