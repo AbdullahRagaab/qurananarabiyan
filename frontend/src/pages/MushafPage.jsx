@@ -182,8 +182,12 @@ export default function MushafPage() {
   useEffect(() => {
     let live = true;
     // No 'loading' here: the page on screen stays whole while the next one is being prepared.
-    Promise.all([loadMushafPage(pageNo), ensureFont(pageNo)])
-      .then(([d, ok]) => { if (live && ok && d) { setReady({ n: pageNo, data: d }); setQcf('ready'); } })
+    // The layout decides what the page is; the font only decides how it is drawn. Waiting for
+    // both before showing the page made a font that could not be fetched hold the whole page on
+    // the text face, so the font is asked for separately and never gates the layout.
+    ensureFont(pageNo).catch(() => {});
+    loadMushafPage(pageNo)
+      .then((d) => { if (live && d) { setReady({ n: pageNo, data: d }); setQcf('ready'); } })
       .catch(() => { if (live) setQcf('failed'); });
     return () => { live = false; };
   }, [pageNo]);
@@ -322,13 +326,28 @@ export default function MushafPage() {
     // page does not set its few lines larger than a full one.
     let size;
     if (qcf === 'ready' && v2Page) {
-      size = Math.min(60, el.clientWidth / 16.364);
+      // Taken from the paper's own width, not from a box that may still be mid-layout: the paper
+      // is 20 px wider than the lines inside it (9 px each side and a 1 px frame).
+      size = Math.min(60, (paperW > 0 ? paperW - 20 : el.clientWidth) / 16.364);
     } else {
       size = Math.min(Math.max(TYPE_FLOOR, el.clientWidth / 21.6), 26);
     }
     size = Math.round(size * 100) / 100;
     el.style.fontSize = size + 'px';
     setFont(size);
+    // The box is measured again whenever it changes width. The first measurement can be taken
+    // before the paper has settled to its full size, and a page fitted to a box that is 100 px
+    // too narrow sets the whole book too small.
+    if (el.__fitRO) el.__fitRO.disconnect();
+    let lastW = el.clientWidth;
+    const ro = new ResizeObserver(() => {
+      if (Math.abs(el.clientWidth - lastW) > 2) {
+        lastW = el.clientWidth;
+        setFontsReady((v) => v + 1);
+      }
+    });
+    ro.observe(el);
+    el.__fitRO = ro;
 
     // Fifteen slots at one pitch, identical on every page, filled from the top: a short page is a
     // short page with blank paper under it, never lines spread out to fill the height. A band and
