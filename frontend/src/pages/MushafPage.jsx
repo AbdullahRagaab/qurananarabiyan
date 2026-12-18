@@ -430,7 +430,9 @@ export default function MushafPage() {
     const surah = data.surah(s);
     return (
       <SurahBand
-        key={key}
+        // A new key when the page's type size changes, so the name is fitted again against the
+        // band at its new size instead of keeping a fit taken at the old one.
+        key={key + '-' + Math.round(font)}
         name={surah?.name}
         place={surah?.place === 'makkah' ? 'مكية' : 'مدنية'}
         ayahs={arNum(surah?.ayahs || 0) + ' آية'}
