@@ -614,7 +614,6 @@ export default function MushafPage() {
       </div>
 
 
-      {tools && <div className="mpage-offline mpage-offline-tools">{offlineLine}</div>}
       <div className="mushaf-tools-gap" aria-hidden="true" />
       {quran && (
         <MushafTools
