@@ -66,14 +66,19 @@ export default function SurahBand({ name, place, ayahs }) {
   // Fitted against the band's own width, so the same band holds at every page size.
   useEffect(() => {
     const band = nameRef.current && nameRef.current.parentElement;
-    const w = band ? band.getBoundingClientRect().width : 0;
-    if (!w) return;
-    const k = w / 370;
+    if (!band) return undefined;
+    // Measured again whenever the band changes size: on the first paint it can still be zero
+    // wide, and a name fitted to nothing is a name that spills out of its cartouche.
     const run = () => {
+      const w = band.getBoundingClientRect().width;
+      if (!w) return;
+      const k = w / 370;
       fitByInk(nameRef.current, 112 * k, 30 * k);
       fitByInk(medARef.current, 40 * k, 17 * k);
       fitByInk(medBRef.current, 40 * k, 17 * k);
     };
+    let ro = null;
+    if (typeof ResizeObserver === 'function') { ro = new ResizeObserver(run); ro.observe(band); }
     // The face must be on the device before it is measured: a canvas that measures before the
     // font lands measures the fallback, and the fallback's ink is far taller than this one's.
     run();
@@ -81,6 +86,7 @@ export default function SurahBand({ name, place, ayahs }) {
       document.fonts.load(`40px 'KFGQPC HAFS'`).then(run).catch(() => {});
     }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
+    return () => { if (ro) ro.disconnect(); };
   }, [name, place, ayahs]);
   return (
     <div className="mpage-band">
