@@ -356,8 +356,12 @@ export default function MushafPage() {
     );
   }
 
-  const heads = new Map((page.heads || []).map((h) => [h.l, h]));
-  const texts = new Map(page.lines);
+  // The rows come from the same layout the glyphs come from. While the page's own font is there
+  // that is the runtime layout, whose bands and basmalas already sit on their own lines; the older
+  // fifteen-line file is only the fallback for the text face.
+  const layout = useQcf && v2Page ? v2Page : page;
+  const heads = new Map((layout.heads || []).map((h) => [h.l, h]));
+  const texts = new Map(layout.lines);
   // A surah that starts at the top of the page with one free line keeps its band above the
   // fifteen counted lines, so the band never takes a line the text needs.
   const topHead = heads.get(1) && heads.get(1).b === 1 ? heads.get(1) : null;
@@ -378,10 +382,6 @@ export default function MushafPage() {
   // What the page carries, row by row: a surah band and a basmala take rows of their own.
   const plan = [];
   for (let l = 1; l <= 15; l += 1) {
-    if (l === 1 && topHead) {
-      plan.push({ kind: 'basmala', key: 'b0' });
-      continue;
-    }
     const head = heads.get(l);
     if (head) {
       plan.push({ kind: 'band', key: 'h' + l, s: head.s });
