@@ -3294,3 +3294,16 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
 .mpage-full .mpage-stage { padding: 0; }
 .mpage-full .mpaper { border-radius: 0; box-shadow: none; }
 .mpage-full .mushaf-tools-gap { display: none; }
+
+/* A row of the page is exactly one pitch tall: the face may paint its marks a little above and
+   below that box, but the box itself never grows, so fifteen of them always end above the foot. */
+.mpage-full .mpage-line,
+.mpage-full .mpage-band,
+.mpage-full .mpage-basmala {
+  height: var(--mpage-row);
+  max-height: var(--mpage-row);
+  overflow: visible;
+  line-height: 1;
+  margin: 0;
+  padding: 0;
+}
