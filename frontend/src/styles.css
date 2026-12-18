@@ -3135,7 +3135,9 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
 .mpage-band {
   flex: 0 0 auto;
   position: relative;
-  height: calc(var(--mpage-w, 358) * .146px);
+  /* A band is one slot of the grid, so it is exactly one row tall: taller than the pitch was
+     what pushed the page's content past the bottom of the paper. */
+  height: var(--mpage-row, calc(var(--mpage-w, 358) * .146px));
   display: flex; align-items: center; justify-content: center;
   margin: calc(var(--mpage-w, 358) * .008px) 0;
   color: var(--mpage-ink);
@@ -3206,7 +3208,7 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
 .mpage-ayah:active { background: rgba(195, 162, 74, .22); }
 .mpage-basmala {
   flex: 0 0 auto;
-  min-height: calc(var(--mpage-w, 358) * .098px);
+  min-height: 0;
   display: flex; align-items: center; justify-content: center;
   font-family: 'QA Mushaf', 'Amiri Quran', serif;
   font-size: .92em;
