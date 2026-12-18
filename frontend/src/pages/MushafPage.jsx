@@ -41,11 +41,13 @@ function lineItems(text) {
   return items;
 }
 
+// القراءة على الشاشة كاملة: لا شريط تطبيق فوق الصفحة، وسبيل خروج صغير في طرفها.
 function Shell({ children }) {
   return (
-    <div className="layout">
-      <PageHeader title={'المصحف'} extra={[{ to: '/tafsir', label: 'المصحف بالتفسير' }]} />
-      <main className="content mpage-content">{children}</main>
+    <div className="layout mpage-full">
+      <main className="content mpage-content">
+        {children}
+      </main>
     </div>
   );
 }
@@ -127,6 +129,8 @@ export default function MushafPage() {
   // device the same page is drawn in the text face, so the reader never waits on an empty page.
   const [qcf, setQcf] = useState('loading');
   const [offline, setOffline] = useState(false);
+  // الشريط السفلي وأدوات المصحف تظهر بلمسة في وسط الصفحة وتختفي بمثلها؛ الشريط العلوي لا يعود أبدًا
+  const [chrome, setChrome] = useState(false);
   const [storedPages, setStoredPages] = useState(null);
   const [pageStored, setPageStored] = useState(false);
 
@@ -519,6 +523,7 @@ export default function MushafPage() {
     <Shell>
       <div
         className="mpage-stage"
+        onClick={() => setChrome((v) => !v)}
         ref={stageRef}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
@@ -539,11 +544,14 @@ export default function MushafPage() {
           >
             {rows}
           </div>
-          <div className="mpage-foot">
+          <button type="button" className="mpage-exit" onClick={() => navigate('/mushaf')} aria-label="الخروج من قراءة الصفحة">
+        <span aria-hidden="true">›</span>
+      </button>
+      {chrome && <div className="mpage-foot">
             <span>الجزء {arNum(page.juz)}</span>
             <span className="mpage-pageno">{arNum(page.n)}</span>
             <span>الحزب {arNum(page.hizb)}</span>
-          </div>
+          </div>}
         </div>
       </div>
 

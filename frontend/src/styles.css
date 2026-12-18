@@ -3277,3 +3277,14 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
   .mpage-turn, .mpage-offline:not(.mpage-offline-tools) { display: none; }
   .mpage-offline-tools { display: flex; }
 }
+
+/* ---------- القراءة على الشاشة كاملة ---------- */
+.mpage-full .mpage-content { height: 100dvh; max-height: 100dvh; padding-top: 0; }
+.mpage-exit {
+  position: fixed; inset-inline-start: 10px; top: 10px; z-index: 30;
+  width: 34px; height: 34px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,.28); color: #fff; border: 0; font-size: 18px;
+  opacity: .55;
+}
+.mpage-exit:active { opacity: 1; }
