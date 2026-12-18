@@ -148,6 +148,22 @@ export default function MushafPage() {
     return () => { live = false; };
   }, []);
 
+  // The pages on either side are fetched and their fonts loaded while this one is being read, so
+  // a turn has nothing to wait for: by the time he swipes, the next page is already in memory and
+  // its font is on the device.
+  useEffect(() => {
+    let live = true;
+    const warm = async () => {
+      for (const n of [pageNo - 1, pageNo + 1]) {
+        if (n < 1 || n > TOTAL) continue;
+        try { await Promise.all([loadMushafPage(n), ensureFont(n)]); } catch (e) { /* a neighbour that fails costs nothing */ }
+        if (!live) return;
+      }
+    };
+    const t = setTimeout(warm, 400);
+    return () => { live = false; clearTimeout(t); };
+  }, [pageNo]);
+
   // This page's printed layout, asked for when the page opens. If it cannot be had, the page
   // falls back to the text face below and says nothing about it: the reader still reads.
   useEffect(() => {
