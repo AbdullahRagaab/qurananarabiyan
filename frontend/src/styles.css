@@ -3288,3 +3288,8 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
   opacity: .55;
 }
 .mpage-exit:active { opacity: 1; }
+
+/* ---------- ملء الشاشة ---------- */
+.mpage-full .mpage-content { padding: 0; gap: 0; }
+.mpage-full .mpage-stage { padding: 0; }
+.mpage-full .mpaper { border-radius: 0; box-shadow: none; }

@@ -286,8 +286,10 @@ export default function MushafPage() {
   // The page keeps the printed page's proportions and takes the largest size the frame allows:
   // on a phone the width binds and it fills the screen, on a wide window the height binds and the
   // page stands as tall as the window lets it, up to a size past any phone.
-  const paperW = box.w > 0 ? Math.min(box.w, box.h / RATIO, 560) : 0;
-  const paperH = paperW * RATIO;
+  // The paper is the screen: no margin, no letterboxing. The type is still one size for the book,
+  // taken from the width, and the fifteen rows share whatever height is left at one pitch.
+  const paperW = box.w;
+  const paperH = box.h;
 
   // The type size. A printed mushaf is set in one size from the first page to the last, so the
   // page takes the size the widest line of the whole book allows and keeps it: never smaller than
@@ -547,11 +549,11 @@ export default function MushafPage() {
           <button type="button" className="mpage-exit" onClick={() => navigate('/mushaf')} aria-label="الخروج من قراءة الصفحة">
         <span aria-hidden="true">›</span>
       </button>
-      {chrome && <div className="mpage-foot">
+      <div className="mpage-foot">
             <span>الجزء {arNum(page.juz)}</span>
             <span className="mpage-pageno">{arNum(page.n)}</span>
             <span>الحزب {arNum(page.hizb)}</span>
-          </div>}
+          </div>
         </div>
       </div>
 
