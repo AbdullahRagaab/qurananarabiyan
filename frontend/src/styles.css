@@ -3088,12 +3088,8 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
   /* The bar's reserve goes with the bar. */
   body.qa-mpage.qa-has-bottom-nav { padding-bottom: 0 !important; }
   body.qa-mpage .mushaf-tools { bottom: var(--nav-h-real, calc(var(--nav-h) + env(safe-area-inset-bottom, 0px))); }
-  /* While the chrome is up, the app's own bar is on screen underneath the tools, so the page gives
-     up that row's height too and its foot stays clear of both rows. */
-  body.qa-mpage.qa-mpage-tools-open .mpage-content,
-  body.qa-mpage.qa-mpage-tools-open .mpage-full .mpage-content {
-    padding-bottom: calc(var(--mt-h) + var(--nav-h-real, calc(var(--nav-h) + env(safe-area-inset-bottom, 0px))));
-  }
+  /* The revealed chrome is an overlay: the page keeps its whole height whether the bars are up or
+     down, and the two rows are drawn over the bottom of the paper. Nothing reflows. */
   body.qa-mpage.qa-has-player .player-bar { bottom: var(--mt-h); }
   /* The tools are there when they are asked for, and the page keeps the height when they are not. */
 
