@@ -252,7 +252,10 @@ export default function MushafPage() {
     };
   }, [data]);
 
-  const paperW = box.w > 0 ? Math.min(box.w, box.h / RATIO, 430) : 0;
+  // The page keeps the printed page's proportions and takes the largest size the frame allows:
+  // on a phone the width binds and it fills the screen, on a wide window the height binds and the
+  // page stands as tall as the window lets it, up to a size past any phone.
+  const paperW = box.w > 0 ? Math.min(box.w, box.h / RATIO, 560) : 0;
   const paperH = paperW * RATIO;
 
   // The type size. A printed mushaf is set in one size from the first page to the last, so the
