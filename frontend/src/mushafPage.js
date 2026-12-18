@@ -96,7 +96,7 @@ export function setLastPage(n) {
 // The printed page with its own font: the fifteen lines of one page, each word the glyph the
 // King Fahd Complex page font draws for it. The page is assembled on our own server, which holds
 // the Quran Foundation credentials; the browser never sees them. One page, one request.
-const PAGE_API = '/api/mushaf/page';
+const PAGE_API = '/api/mushaf-page';
 const pageCache = new Map();
 
 export function loadMushafPage(n) {

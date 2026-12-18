@@ -16,6 +16,7 @@ export default async function handler(req, res) {
     res.status(200).json(d);
   } catch (e) {
     res.setHeader('cache-control', 'no-store');
-    res.status(503).json({ error: 'unavailable' });
+    // No secret in here: only what failed, so a broken deploy says why.
+    res.status(503).json({ error: 'unavailable', reason: String(e && e.message || e).slice(0, 120) });
   }
 }
