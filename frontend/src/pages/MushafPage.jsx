@@ -541,9 +541,15 @@ export default function MushafPage() {
               className="mpage-ayah"
               key={i}
               aria-label={'الآية ' + it.a + ' من سورة ' + (data.surah(it.s)?.name || '')}
-              // في وضع الصفحة كما في مصحف النص: لمسة الآية تفتح ورقتها، والشريطان يظهران معها
-              // ويبقيان بعد إغلاقها.
-              onClick={(e) => { e.stopPropagation(); setSheet({ s: it.s, a: it.a }); setTools(true); }}
+              // لمسة واحدة على الآية تُظهر الشريطين ولا تفتح الورقة؛ الورقة بالضغط المطوّل عليها.
+              onPointerDown={() => {
+                clearTimeout(longPress.current);
+                longPress.current = setTimeout(() => { longPress.current = null; setSheet({ s: it.s, a: it.a }); }, 500);
+              }}
+              onPointerUp={() => { clearTimeout(longPress.current); longPress.current = null; }}
+              onPointerLeave={() => { clearTimeout(longPress.current); longPress.current = null; }}
+              onContextMenu={(e) => e.preventDefault()}
+              onClick={(e) => { e.stopPropagation(); setTools((v) => !v); }}
             >
               {arNum(it.a)}
             </button>
