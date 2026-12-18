@@ -3293,3 +3293,4 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
 .mpage-full .mpage-content { padding: 0; gap: 0; }
 .mpage-full .mpage-stage { padding: 0; }
 .mpage-full .mpaper { border-radius: 0; box-shadow: none; }
+.mpage-full .mushaf-tools-gap { display: none; }
