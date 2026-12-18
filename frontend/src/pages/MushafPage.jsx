@@ -326,9 +326,13 @@ export default function MushafPage() {
     // page does not set its few lines larger than a full one.
     let size;
     if (qcf === 'ready' && v2Page) {
-      // Taken from the paper's own width, not from a box that may still be mid-layout: the paper
-      // is 20 px wider than the lines inside it (9 px each side and a 1 px frame).
-      size = Math.min(60, (paperW > 0 ? paperW - 20 : el.clientWidth) / 16.364);
+      // Two limits, and the smaller wins: the width the widest line of the book allows, and the
+      // height fifteen rows plus the foot line allow. On a phone the height is what binds, and
+      // taking the size from the width alone pushed the last row under the footer.
+      const byWidth = (paperW > 0 ? paperW - 20 : el.clientWidth) / 16.364;
+      const rowInk = 2.344; // a row of the print is this many times the type size
+      const byHeight = el.clientHeight / (15 * rowInk);
+      size = Math.min(60, byWidth, byHeight);
     } else {
       size = Math.min(Math.max(TYPE_FLOOR, el.clientWidth / 21.6), 26);
     }
@@ -544,7 +548,7 @@ export default function MushafPage() {
     <Shell>
       <div
         className="mpage-stage"
-        onClick={() => setChrome((v) => !v)}
+        onClick={() => setTools((v) => !v)}
         ref={stageRef}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
