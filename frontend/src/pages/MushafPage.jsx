@@ -471,6 +471,23 @@ export default function MushafPage() {
   const firstSurah = Number(page.first.split(':')[0]);
   const firstAyah = Number(page.first.split(':')[1]);
 
+  // What is stored on this device, said plainly. On a phone this line does not sit under the
+  // page - it would break the page's stand-alone look - and lives inside أدوات المصحف instead.
+  const offlineLine = (
+    <>
+      <span>
+        {pageStored
+          ? 'هذه الصفحة محفوظة وتعمل دون اتصال'
+          : 'هذه الصفحة غير محفوظة، وتحتاج الاتصال في كل مرة'}
+      </span>
+      <span aria-hidden="true">·</span>
+      <span>المحفوظ: {storedPages === null ? '…' : arNum(storedPages)} من {arNum(QCF_TOTAL)} صفحة</span>
+      <button type="button" className="mpage-offline-btn" onClick={() => setOffline(true)}>
+        {storedPages >= QCF_TOTAL ? 'إدارة التحميل' : 'تحميل المصحف دون اتصال'}
+      </button>
+    </>
+  );
+
   return (
     <Shell>
       <div
@@ -515,19 +532,9 @@ export default function MushafPage() {
         </button>
       </div>
 
-      <div className="mpage-offline qa-reading-hide">
-        <span>
-          {pageStored
-            ? 'هذه الصفحة محفوظة وتعمل دون اتصال'
-            : 'هذه الصفحة غير محفوظة، وتحتاج الاتصال في كل مرة'}
-        </span>
-        <span aria-hidden="true">·</span>
-        <span>المحفوظ: {storedPages === null ? '…' : arNum(storedPages)} من {arNum(QCF_TOTAL)} صفحة</span>
-        <button type="button" className="mpage-offline-btn" onClick={() => setOffline(true)}>
-          {storedPages >= QCF_TOTAL ? 'إدارة التحميل' : 'تحميل المصحف دون اتصال'}
-        </button>
-      </div>
+      <div className="mpage-offline qa-reading-hide">{offlineLine}</div>
 
+      {tools && <div className="mpage-offline mpage-offline-tools">{offlineLine}</div>}
       <div className="mushaf-tools-gap" aria-hidden="true" />
       {quran && (
         <MushafTools

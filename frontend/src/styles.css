@@ -3260,3 +3260,12 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
 .legal li { margin: 3px 0; }
 .legal hr { margin: 22px 0 12px; border: 0; border-top: 1px solid var(--line, #dccfa6); }
 .legal a { text-decoration: underline; }
+
+/* On a phone the page stands alone: nothing printed under it, and the offline line and the two
+   page buttons move into أدوات المصحف, which also gives the paper the height it needs to fill
+   the width at its own proportions. */
+.mpage-offline-tools { display: none; }
+@media (max-width: 767px) {
+  .mpage-turn, .mpage-offline:not(.mpage-offline-tools) { display: none; }
+  .mpage-offline-tools { display: flex; }
+}
