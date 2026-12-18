@@ -3036,3 +3036,216 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
 @media (min-width: 768px) {
   .stats-chart { height: 210px; }
 }
+
+/* ---------- the printed mushaf page (15 lines) ---------- */
+/* One page of the Madani mushaf on the screen at a time: fifteen lines that never wrap, a cream
+   paper with a gold frame, the surah band and its basmala, and the juz, the page number and the
+   hizb in the footer. Nothing scrolls inside a page: a swipe in any direction, the two buttons
+   or the arrow keys turn to the next page or the one before it. */
+@font-face {
+  font-family: 'KFGQPC HAFS';
+  src: url('/fonts/kfgqpc-hafs.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'QA Mushaf';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/amiri-quran-arabic.woff2') format('woff2');
+}
+
+:root {
+  --mpage-paper: #fbf6e8;
+  --mpage-ink: #1d1a12;
+  --mpage-frame: #c3a24a;
+  --mpage-rule: #dccfa6;
+  --mpage-band: #14532d;
+  --mpage-band-tint: rgba(195, 162, 74, .17);
+}
+[data-theme='dark'] {
+  --mpage-paper: #151f19;
+  --mpage-ink: #e9e3d2;
+  --mpage-frame: #8a7136;
+  --mpage-rule: #2c3a31;
+  --mpage-band: #9be8b8;
+  --mpage-band-tint: rgba(155, 232, 184, .10);
+}
+
+/* The page never scrolls and never pushes the frame: the reading area is exactly the height the
+   header leaves, so the paper and the two buttons under it always fit the screen. */
+.mpage-content {
+  display: flex; flex-direction: column; gap: 4px; overflow: hidden;
+  height: calc(100dvh - var(--topbar-h, 56px));
+  max-height: calc(100dvh - var(--topbar-h, 56px));
+  padding-top: 8px;
+}
+@media (max-width: 767px) {
+  /* Page mode owns the bottom of the screen: the app's own bar steps aside, and the paper only
+     keeps room for the mushaf tools, so the page is as tall as a printed page can be here. */
+  body.qa-mpage .bottom-nav { display: none !important; }
+  /* The bar's reserve goes with the bar. */
+  body.qa-mpage.qa-has-bottom-nav { padding-bottom: 0 !important; }
+  body.qa-mpage .mushaf-tools { bottom: 0; }
+  body.qa-mpage.qa-has-player .player-bar { bottom: var(--mt-h); }
+  /* The tools are there when they are asked for, and the page keeps the height when they are not. */
+  body.qa-mpage:not(.qa-mpage-tools-open) .mushaf-tools { display: none; }
+  body.qa-mpage .mpage-content { padding-bottom: calc(var(--mt-h) + 12px); }
+  body.qa-mpage:not(.qa-mpage-tools-open) .mpage-content { padding-bottom: 10px; }
+}
+@media (min-width: 768px) {
+  .mpage-content { padding-bottom: 92px; }
+}
+
+/* The turning surface: the page never scrolls, so every drag on it is a page turn. */
+.mpage-stage {
+  flex: 1 1 auto; min-height: 0;
+  display: flex; justify-content: center; align-items: flex-start;
+  overflow: hidden; touch-action: none; overscroll-behavior: contain;
+}
+
+/* ---------- the paper ---------- */
+.mpaper {
+  position: relative;
+  flex: 0 0 auto;
+  align-self: flex-start;
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 10px 9px 5px;
+  background: var(--mpage-paper);
+  color: var(--mpage-ink);
+  border: 1px solid var(--mpage-frame);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 3px var(--mpage-paper),
+    inset 0 0 0 4px var(--mpage-rule),
+    0 10px 26px rgba(24, 40, 28, .14);
+  overflow: hidden;
+}
+[data-theme='dark'] .mpaper {
+  box-shadow: inset 0 0 0 3px var(--mpage-paper), inset 0 0 0 4px var(--mpage-rule), 0 10px 26px rgba(0, 0, 0, .5);
+}
+
+/* ---------- the surah band: a tinted block between two gold rules ----------
+   A surah has to break the page: the name sits in its own tinted band, framed top and bottom by
+   a double gold rule and held off the lines above and below, so it never reads as another line
+   of text. */
+/* The band is set against the paper's own width, not against the page's type size: a dense page
+   that has to shrink its lines must not shrink the surah break with them. */
+.mpage-band {
+  flex: 0 0 auto;
+  position: relative;
+  height: calc(var(--mpage-w, 358) * .146px);
+  display: flex; align-items: center; justify-content: center;
+  margin: calc(var(--mpage-w, 358) * .008px) 0;
+  color: var(--mpage-ink);
+}
+/* Above the block, when the page gives the surah one free line: the band takes its own height
+   instead of a line of the text. */
+.mpage-band.is-top { flex: 0 0 auto; margin: 0 0 calc(var(--mpage-w, 358) * .010px); }
+.mpage-band .band-frame { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* The name is the one thing on the page not set in the page's own font: the print gives a surah
+   name a heavier calligraphic face than the body. The size is tied to the paper's width, so it
+   keeps the same fit inside the cartouche at every page width. */
+.mpage-band .band-name {
+  position: relative; z-index: 1;
+  font-family: 'KFGQPC HAFS', 'Amiri', serif;
+  font-size: calc(var(--mpage-w, 358) * .072px);
+  line-height: 1; white-space: nowrap;
+}
+/* The medallion labels stay in the page's own font, as the print has them. */
+.mpage-band .band-med {
+  position: absolute; z-index: 1;
+  font-family: 'KFGQPC HAFS', 'Amiri', serif;
+  font-size: .42em; line-height: 1; white-space: nowrap;
+}
+.mpage-band .band-med-a { left: 11.4%; transform: translateX(-50%); }
+.mpage-band .band-med-b { right: 11.4%; transform: translateX(50%); }
+
+/* ---------- the fifteen lines ---------- */
+.mpage-lines {
+  flex: 1 1 auto; min-height: 0;
+  display: flex; flex-direction: column; justify-content: center;
+  font-family: 'QA Mushaf', 'Amiri Quran', 'Scheherazade New', 'Noto Naskh Arabic', serif;
+  font-size: 16px;
+  line-height: 1;
+  direction: rtl;
+}
+/* No clipping: the face paints its marks above and below the line box, and the type size is
+   chosen so that ink still fits inside one line of the page. */
+.mpage-line {
+  flex: 0 0 auto;
+  height: var(--mpage-row, auto);
+  display: flex; align-items: center; justify-content: center;
+  gap: .1em;
+  white-space: nowrap;
+  border-radius: 4px;
+  transition: background-color .4s ease;
+}
+/* How a line sits in its place: a line whose words reach both edges is spread to them, a line
+   that nearly reaches the left edge starts at the right edge the way a printed page does, and a
+   short line (the last line of a surah, a whole short surah) is centred, as the printed page
+   centres it. */
+.mpage-line.is-full { justify-content: space-between; }
+.mpage-line.is-hit { background: rgba(20, 83, 45, .10); }
+[data-theme='dark'] .mpage-line.is-hit { background: rgba(126, 226, 162, .14); }
+.mpage-w { display: inline-block; }
+/* The ayah number, in a gold medallion at the end of its verse. */
+.mpage-ayah {
+  flex: 0 0 auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 1.75em; height: 1.75em; padding: 0 .1em;
+  border: 1px solid var(--mpage-frame);
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--mpage-paper), inset 0 0 0 3px rgba(195, 162, 74, .5);
+  color: var(--mpage-ink);
+  font-family: 'Amiri', serif; font-size: .6em; line-height: 1;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.mpage-ayah:active { background: rgba(195, 162, 74, .22); }
+.mpage-basmala {
+  flex: 0 0 auto;
+  min-height: calc(var(--mpage-w, 358) * .098px);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'QA Mushaf', 'Amiri Quran', serif;
+  font-size: .92em;
+}
+/* In the print the basmala above a surah is a line of the page like any other, drawn in the
+   print's own calligraphic piece rather than set from text, and a little larger than the body. */
+.mpage-basmala.is-qcf {
+  font-family: 'QCF-Bis', serif;
+  font-size: 1.22em;
+  /* The print's piece paints above and below its line box; the line box is made taller than the
+     ink so the band's rule above it is never touched. */
+  line-height: 1.6;
+  margin: 3px 0 5px;
+}
+
+/* ---------- the footer: juz, page, hizb ---------- */
+.mpage-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding-top: 2px;
+  border-top: 1px solid var(--mpage-rule);
+  font-family: 'KFGQPC HAFS', 'Amiri', serif; font-size: 13px;
+  color: var(--mpage-ink); opacity: .85;
+}
+.mpage-pageno {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 28px; height: 21px; padding: 0 8px;
+  border: 1px solid var(--mpage-frame); border-radius: 999px;
+  opacity: 1;
+}
+
+/* ---------- under the paper ---------- */
+.mpage-turn { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mpage-turn .btn { min-height: 30px; padding: 3px 12px; }
+.mpage-hint { flex: 1 1 auto; min-width: 0; text-align: center; font-size: 11px; color: var(--muted); }
+.mpage-tools-btn {
+  flex: 1 1 auto; min-width: 0;
+  border: 0; background: none; padding: 6px 4px;
+  color: var(--muted); font-family: inherit; font-size: 11px;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+
+.mpage-sheet-verse { font-size: 22px; line-height: 2; margin: 0 0 10px; }

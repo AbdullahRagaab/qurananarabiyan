@@ -6,6 +6,7 @@ import Login from './pages/Login';
 import Teachers from './pages/Teachers';
 import Register from './pages/Register';
 import Quran from './pages/Quran';
+import MushafPage from './pages/MushafPage';
 import Tafsir from './pages/Tafsir';
 import Student from './pages/Student';
 import Teacher from './pages/Teacher';
@@ -310,6 +311,10 @@ export default function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/mushaf" element={<NoQuranForStudent><Quran /></NoQuranForStudent>} />
           <Route path="/mushaf/:n" element={<NoQuranForStudent><Quran /></NoQuranForStudent>} />
+          {/* The printed page: one page of fifteen lines at a time. Its own path, so the verse
+              view stays reachable at /mushaf/:n and a link can point at either. */}
+          <Route path="/mushaf/page" element={<NoQuranForStudent><MushafPage /></NoQuranForStudent>} />
+          <Route path="/mushaf/page/:p" element={<NoQuranForStudent><MushafPage /></NoQuranForStudent>} />
           <Route path="/tafsir" element={<NoQuranForStudent><Tafsir /></NoQuranForStudent>} />
           <Route path="/tafsir/:n" element={<NoQuranForStudent><Tafsir /></NoQuranForStudent>} />
           <Route path="/hadith" element={<Hadith />} />

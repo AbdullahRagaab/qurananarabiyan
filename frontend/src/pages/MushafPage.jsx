@@ -1,0 +1,563 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import PageHeader from '../components/PageHeader';
+import MushafTools from '../components/MushafTools';
+import PlaySurah from '../components/PlaySurah';
+import { loadQuran } from '../quranText';
+import { arNum, ayahUrl, setLastRead } from '../mushafIndex';
+import { getLastPage, loadMushafPages, loadMushafPagesV2, setLastPage } from '../mushafPage';
+import { ensureFont, ensureBasmalaFont, fontFamily, BISMA_CODES, isPageCached, cachedCount, TOTAL as QCF_TOTAL } from '../qcfFonts';
+import OfflineSheet from '../components/MushafOffline';
+import SurahBand from '../components/SurahBand';
+import { useReadingFocus } from '../readingFocus';
+import { setOverlay, useBackClose } from '../overlay';
+
+// The printed page: fifteen lines laid out exactly as the Madani mushaf prints them, one page
+// on the screen at a time. Nothing scrolls inside a page; a swipe in any direction, the two
+// buttons, or the arrow keys turn to the next or the previous page.
+// Height / width of the page on a phone, as in the approved mockup.
+const RATIO = 1.95;
+// The smallest type the page may be set in on a phone: below this the printed page stops being
+// readable, so the paper's width is what gives way.
+const TYPE_FLOOR = 14;
+const TOTAL = 604;
+
+// A line of the printed page as the words and the ayah medallions it is made of.
+const TOKEN = /\{(\d+):(\d+)\}/g;
+function lineItems(text) {
+  const items = [];
+  let last = 0;
+  TOKEN.lastIndex = 0;
+  let m = TOKEN.exec(text);
+  while (m) {
+    const between = text.slice(last, m.index).trim();
+    if (between) for (const w of between.split(/\s+/)) if (w) items.push({ w });
+    items.push({ s: Number(m[1]), a: Number(m[2]) });
+    last = m.index + m[0].length;
+    m = TOKEN.exec(text);
+  }
+  const tail = text.slice(last).trim();
+  if (tail) for (const w of tail.split(/\s+/)) if (w) items.push({ w });
+  return items;
+}
+
+function Shell({ children }) {
+  return (
+    <div className="layout">
+      <PageHeader title={'المصحف'} extra={[{ to: '/tafsir', label: 'المصحف بالتفسير' }]} />
+      <main className="content mpage-content">{children}</main>
+    </div>
+  );
+}
+
+// The verse as the app's own text has it, without the basmala the first verse carries.
+function verseText(quran, s, a) {
+  const row = (quran?.verses?.[String(s)] || []).find((v) => v.n === a);
+  if (!row) return '';
+  if (a === 1 && s !== 1) {
+    const basmala = quran.verses['1'][0].t;
+    if (row.t.startsWith(basmala + ' ')) return row.t.slice(basmala.length + 1);
+  }
+  return row.t;
+}
+
+// What one ayah offers once it is tapped on the page: its text, its tafsir, its recitation and
+// the usual share. The sheet is the same one the mushaf tools use, so the page keeps its frame.
+function AyahSheet({ quran, pageIndex, s, a, onClose }) {
+  useEffect(() => { setOverlay('mushaf-ayah', true); return () => setOverlay('mushaf-ayah', false); }, []);
+  useBackClose(true, onClose);
+  const [said, setSaid] = useState('');
+  const surah = pageIndex.surah(s);
+  const text = verseText(quran, s, a);
+  const link = ayahUrl(s, a);
+  const body = 'سورة ' + (surah?.name || '') + ' - الآية ' + arNum(a) + '\n' + text + '\n' + link;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(body);
+      setSaid('تم نسخ الآية والرابط');
+    } catch (e) {
+      setSaid('تعذّر النسخ، حاول من متصفح آخر');
+    }
+  };
+  const share = async () => {
+    try {
+      await navigator.share({ title: 'سورة ' + (surah?.name || '') + ' - الآية ' + arNum(a), text: body, url: link });
+      onClose();
+    } catch (e) { /* the person closed the sheet */ }
+  };
+  return (
+    <div className="msheet-backdrop" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="msheet" role="dialog" aria-label="الآية" aria-modal="true">
+        <div className="msheet-head">
+          <strong>سورة {surah?.name} · الآية {arNum(a)}</strong>
+          <button type="button" className="msheet-x" aria-label="إغلاق" onClick={onClose}>✕</button>
+        </div>
+        <div className="msheet-body">
+          <p className="quran-text mpage-sheet-verse" dir="rtl" lang="ar">{text}</p>
+          <div className="mshare-actions">
+            <Link className="btn primary" to={`/tafsir/${s}?ayah=${a}`} onClick={onClose}>التفسير</Link>
+            <PlaySurah n={s} className="btn" label={'▶ تلاوة سورة ' + (surah?.name || '')} title={'تشغيل سورة ' + (surah?.name || '')} />
+            {typeof navigator.share === 'function' && <button type="button" className="btn" onClick={share}>مشاركة</button>}
+            <button type="button" className="btn" onClick={copy}>نسخ النص والرابط</button>
+            <Link className="btn" to={`/mushaf/${s}?ayah=${a}`} onClick={onClose}>وضع الآيات</Link>
+          </div>
+          {said && <p className="muted" role="status">{said}</p>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function MushafPage() {
+  const { p } = useParams();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const onReadingTap = useReadingFocus();
+
+  const [data, setData] = useState(null);
+  const [quran, setQuran] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [tools, setTools] = useState(false);
+  const [sheet, setSheet] = useState(null);
+  const [hit, setHit] = useState(0);
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const [font, setFont] = useState(16);
+  const [fontsReady, setFontsReady] = useState(0);
+  // The printed page: the page's own font, its own glyph positions. Until that font is on the
+  // device the same page is drawn in the text face, so the reader never waits on an empty page.
+  const [v2, setV2] = useState(null);
+  const [qcf, setQcf] = useState('loading');
+  const [offline, setOffline] = useState(false);
+  const [storedPages, setStoredPages] = useState(null);
+  const [pageStored, setPageStored] = useState(false);
+
+  const stageRef = useRef(null);
+  const linesRef = useRef(null);
+  const drag = useRef(null);
+  const fitTries = useRef(0);
+
+  const pageNo = Math.min(TOTAL, Math.max(1, Number(p) || getLastPage() || 1));
+  const page = data ? data.page(pageNo) : null;
+  const v2Page = v2 ? v2.page(pageNo) : null;
+  const useQcf = qcf === 'ready' && Boolean(v2Page);
+
+  // The page data comes on its own, with nothing shown while it does: the frame is already
+  // there and the words appear in it the moment it lands.
+  useEffect(() => {
+    let live = true;
+    loadMushafPages().then((d) => { if (live) setData(d); }).catch(() => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, []);
+
+  // The page's printed layout: which glyphs sit on which of the fifteen lines.
+  useEffect(() => {
+    let live = true;
+    loadMushafPagesV2().then((d) => { if (live) setV2(d); }).catch(() => { if (live) setV2(null); });
+    return () => { live = false; };
+  }, []);
+
+  // This page's own font, fetched the moment the page opens and kept by the browser afterwards.
+  useEffect(() => {
+    let live = true;
+    setQcf('loading');
+    ensureFont(pageNo).then((ok) => { if (live) setQcf(ok ? 'ready' : 'failed'); });
+    ensureBasmalaFont();
+    return () => { live = false; };
+  }, [pageNo]);
+
+  // What is really stored on this device: read from the cache, never assumed.
+  useEffect(() => {
+    let live = true;
+    isPageCached(pageNo).then((v) => { if (live) setPageStored(v); });
+    cachedCount().then((v) => { if (live) setStoredPages(v); });
+    return () => { live = false; };
+  }, [pageNo, qcf, offline]);
+
+  // The paper needs the height: on a phone the app's own bottom bar steps aside while a page is
+  // open, exactly as the approved mockup has it. The header still carries the menu and خروج, and
+  // the mushaf tools stay at the bottom.
+  useEffect(() => {
+    document.body.classList.add('qa-mpage');
+    return () => document.body.classList.remove('qa-mpage');
+  }, []);
+
+  // The mushaf tools step aside while the page is read, and slide back in on their own button.
+  useEffect(() => {
+    document.body.classList.toggle('qa-mpage-tools-open', tools);
+    return () => document.body.classList.remove('qa-mpage-tools-open');
+  }, [tools]);
+
+  // The verse text behind the ayah sheet and the search, the same file the readers use.
+  useEffect(() => {
+    let live = true;
+    loadQuran().then((d) => { if (live) setQuran(d); }).catch(() => { /* the page still reads */ });
+    return () => { live = false; };
+  }, []);
+
+  // The printed face is measured once it has really loaded: a fitted size taken from the
+  // fallback face would be wrong on every page.
+  useEffect(() => {
+    let live = true;
+    const go = async () => {
+      try {
+        if (document.fonts) {
+          await document.fonts.load('20px "QA Mushaf"');
+          await document.fonts.ready;
+        }
+      } catch (e) { /* the fallback face still draws the page */ }
+      if (live) setFontsReady((v) => v + 1);
+    };
+    go();
+    return () => { live = false; };
+  }, []);
+
+  const turn = useCallback((dir) => {
+    const next = Math.min(TOTAL, Math.max(1, pageNo + dir));
+    if (next === pageNo) return;
+    // Turning a page replaces the entry: flipping through the mushaf must not fill up the
+    // back button with every page the reader passed.
+    navigate(`/mushaf/page/${next}`, { replace: true });
+  }, [pageNo, navigate]);
+
+  // Where the reader stopped, kept on this device for the index's "متابعة القراءة".
+  useEffect(() => {
+    if (!page) return;
+    setLastPage(pageNo);
+    const [s, a] = page.first.split(':').map(Number);
+    setLastRead({ surah: s, surahName: data.surah(s)?.name || '', ayah: a, page: pageNo });
+  }, [pageNo, page, data]);
+
+  // A link that carries an ayah marks the line it is printed on for a moment.
+  useEffect(() => {
+    const wanted = Number(params.get('ayah'));
+    if (!wanted || !page) return undefined;
+    setHit(wanted);
+    const timer = setTimeout(() => setHit(0), 3200);
+    return () => clearTimeout(timer);
+  }, [params, page]);
+
+  // The paper fills the space the frame leaves, at the proportions of a printed page.
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return undefined;
+    const measure = () => setBox({ w: el.clientWidth, h: el.clientHeight });
+    measure();
+    let ro = null;
+    if (typeof ResizeObserver === 'function') { ro = new ResizeObserver(measure); ro.observe(el); }
+    window.addEventListener('resize', measure);
+    return () => {
+      if (ro) ro.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [data]);
+
+  const paperW = box.w > 0 ? Math.min(box.w, box.h / RATIO, 430) : 0;
+  const paperH = paperW * RATIO;
+
+  // The type size. A printed mushaf is set in one size from the first page to the last, so the
+  // page takes the size the widest line of the whole book allows and keeps it: never smaller than
+  // the reading floor, and never so large that a line wraps or its ink outgrows its row.
+  useEffect(() => {
+    const el = linesRef.current;
+    if (!el || !page) return;
+    const rows = [...el.children].filter((r) => r.dataset.l && r.children.length);
+    if (!rows.length) return;
+    const rowH = el.clientHeight / 15;
+    // The height the band and the basmalas take before the text lines share what is left, with
+    // the space they hold off the lines above and below them.
+    let extraH = 0;
+    for (const r of [...el.children]) {
+      if (r.dataset.l) continue;
+      const cs = getComputedStyle(r);
+      extraH += r.getBoundingClientRect().height
+        + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
+    }
+    // A box that has not been laid out yet says nothing about the type size: try again on the
+    // next frame instead of fitting the page to nothing.
+    if (rowH < 12 || el.clientWidth < 100) {
+      if (fitTries.current < 4) { fitTries.current += 1; requestAnimationFrame(() => setFontsReady((v) => v + 1)); }
+      return;
+    }
+    fitTries.current = 0;
+    // One size for the whole mushaf. The widest line in the book needs 21.6px of page width for
+    // every 1px of type, measured over all 604 pages with this face, so the page's own text width
+    // divides down to the size that holds on every page.
+    // With the page's own font the print sets the size: the page's widest line is made to fill
+    // the text block exactly, and every other line keeps the width the print gives it.
+    let size;
+    if (qcf === 'ready' && v2Page) {
+      el.style.fontSize = '100px';
+      let widest = 0;
+      for (const r of rows) {
+        const inner = r.firstElementChild;
+        if (inner) widest = Math.max(widest, inner.getBoundingClientRect().width);
+      }
+      size = widest ? Math.min(60, (100 * el.clientWidth) / widest) : TYPE_FLOOR;
+    } else {
+      size = Math.min(Math.max(TYPE_FLOOR, el.clientWidth / 21.6), 26);
+    }
+    size = Math.round(size * 100) / 100;
+    el.style.fontSize = size + 'px';
+    setFont(size);
+
+    // A short page spreads its lines, but only so far: past 1.6 times a normal line the spacing
+    // stops growing and the block is centred in the page instead of being pushed to its edges.
+    // The floor only keeps a line readable when a page carries several surah bands; it is low
+    // enough that the rows never outgrow the box the bands left them.
+    const rowMax = rowH * 1.6;
+    const share = (el.clientHeight - extraH) / Math.max(1, rows.length);
+    const row = Math.max(rowH * 0.8, Math.min(rowMax, share));
+    el.style.setProperty('--mpage-row', Math.round(row * 100) / 100 + 'px');
+  }, [page, paperW, paperH, fontsReady, qcf, v2]);
+
+  // Turning the page with the arrow keys, the way the swipes go.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.target && e.target.closest && e.target.closest('input, textarea')) return;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); turn(1); }
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); turn(-1); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [turn]);
+
+  function onPointerDown(e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    drag.current = { x: e.clientX, y: e.clientY, t: Date.now() };
+  }
+
+  function onPointerUp(e) {
+    const d = drag.current;
+    drag.current = null;
+    if (!d) return;
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    if (Date.now() - d.t > 900) return;
+    const ax = Math.abs(dx);
+    const ay = Math.abs(dy);
+    if (Math.max(ax, ay) < 40) return;
+    if (ax >= ay) turn(dx < 0 ? 1 : -1);
+    else turn(dy < 0 ? 1 : -1);
+  }
+
+  const surahLine = useMemo(() => {
+    if (!page || !data) return '';
+    return data.surahsOn(page).map((s) => 'سورة ' + (data.surah(s)?.name || '')).join(' · ');
+  }, [page, data]);
+
+  if (failed) {
+    return (
+      <Shell>
+        <div className="error">تعذّر تحميل صفحات المصحف. تأكد من اتصالك بالإنترنت ثم حاول مرة أخرى.</div>
+        <button className="btn primary" onClick={() => window.location.reload()}>إعادة المحاولة</button>
+      </Shell>
+    );
+  }
+
+  // Before the page data lands: the empty page, with nothing written on it and no message.
+  if (!page) {
+    return (
+      <Shell>
+        <div className="mpage-stage" ref={stageRef}>
+          <div className="mpaper is-empty" style={{ width: paperW || undefined, height: paperH || undefined, '--mpage-w': paperW || undefined }} />
+        </div>
+      </Shell>
+    );
+  }
+
+  const heads = new Map((page.heads || []).map((h) => [h.l, h]));
+  const texts = new Map(page.lines);
+  // A surah that starts at the top of the page with one free line keeps its band above the
+  // fifteen counted lines, so the band never takes a line the text needs.
+  const topHead = heads.get(1) && heads.get(1).b === 1 ? heads.get(1) : null;
+  if (topHead) heads.delete(1);
+
+  const band = (s, key) => {
+    const surah = data.surah(s);
+    return (
+      <SurahBand
+        key={key}
+        name={surah?.name}
+        place={surah?.place === 'makkah' ? 'مكية' : 'مدنية'}
+        ayahs={arNum(surah?.ayahs || 0) + ' آية'}
+      />
+    );
+  };
+
+  // What the page carries, row by row: a surah band and a basmala take rows of their own.
+  const plan = [];
+  for (let l = 1; l <= 15; l += 1) {
+    if (l === 1 && topHead) {
+      plan.push({ kind: 'basmala', key: 'b0' });
+      continue;
+    }
+    const head = heads.get(l);
+    if (head) {
+      plan.push({ kind: 'band', key: 'h' + l, s: head.s });
+      if (head.b === 2) {
+        plan.push({ kind: 'basmala', key: 'b' + l });
+        l += 1;
+      }
+      continue;
+    }
+    const text = texts.get(l);
+    if (!text) continue;
+    plan.push({ kind: 'line', key: 'l' + l, l, text });
+  }
+  // A page its surah fills to the last line is set the way the printed page sets it: every line
+  // runs from edge to edge, and only the line that ends a surah is left short. A page whose surah
+  // ends early keeps the centred block the printed page gives it.
+  const fullPage = plan.length >= 15;
+
+  const rows = plan.map((row) => {
+    if (row.kind === 'band') {
+      return band(row.s, row.key);
+    }
+    if (row.kind === 'basmala') {
+      // In the print the basmala is a line of the page, drawn in the print's own calligraphic
+      // piece: set from page 1's font while the page's font is there, and as text until it is.
+      return (
+        <div className={'mpage-basmala' + (useQcf ? ' is-qcf' : '')} key={row.key}>
+          <span>{useQcf ? BISMA_CODES : data.basmala}</span>
+        </div>
+      );
+    }
+    if (useQcf) {
+      const runs = new Map(v2Page.lines).get(row.l) || [];
+      return (
+        <div className="mpage-line" data-l={row.l} key={row.key}>
+          <span className="mpage-qcf-in">
+            {runs.map((r, i) => {
+              const [s, a] = r[0].split(':').map(Number);
+              return (
+                <span
+                  className={'mpage-qcf-run' + (hit === a ? ' is-hit' : '')}
+                  key={i}
+                  role="button"
+                  tabIndex={0}
+                  onClick={(e) => { e.stopPropagation(); setSheet({ s, a }); }}
+                >
+                  {r[1]}
+                </span>
+              );
+            })}
+          </span>
+        </div>
+      );
+    }
+    const items = lineItems(row.text);
+    const lastAyah = [...items].reverse().find((it) => !it.w);
+    const endsSurah = Boolean(lastAyah) && data.surah(lastAyah.s)?.ayahs === lastAyah.a;
+    const isHit = hit && items.some((it) => it.a === hit);
+    return (
+      <div
+        className={'mpage-line'
+          + (fullPage && !endsSurah ? ' is-full' : '')
+          + (isHit ? ' is-hit' : '')}
+        data-l={row.l}
+        key={row.key}
+      >
+        {items.map((it, i) => (it.w
+          ? <span className="mpage-w" key={i}>{it.w}</span>
+          : (
+            <button
+              type="button"
+              className="mpage-ayah"
+              key={i}
+              aria-label={'الآية ' + it.a + ' من سورة ' + (data.surah(it.s)?.name || '')}
+              onClick={(e) => { e.stopPropagation(); setSheet({ s: it.s, a: it.a }); }}
+            >
+              {arNum(it.a)}
+            </button>
+          )))}
+      </div>,
+    );
+  });
+
+  const firstSurah = Number(page.first.split(':')[0]);
+  const firstAyah = Number(page.first.split(':')[1]);
+
+  return (
+    <Shell>
+      <div
+        className="mpage-stage"
+        ref={stageRef}
+        onPointerDown={onPointerDown}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => { drag.current = null; }}
+      >
+        <div
+          className="mpaper"
+          style={{ width: paperW || undefined, height: paperH || undefined, '--mpage-w': paperW || undefined }}
+          onClick={onReadingTap}
+        >
+          {topHead && <div className="mpage-band is-top">{band(topHead.s)}</div>}
+          <div
+            className={'mpage-lines' + (useQcf ? ' is-qcf' : '')}
+            ref={linesRef}
+            style={{ fontSize: font + 'px', fontFamily: useQcf ? `'${fontFamily(pageNo)}', 'QA Mushaf', serif` : undefined }}
+            dir="rtl"
+            lang="ar"
+          >
+            {rows}
+          </div>
+          <div className="mpage-foot">
+            <span>الجزء {arNum(page.juz)}</span>
+            <span className="mpage-pageno">{arNum(page.n)}</span>
+            <span>الحزب {arNum(page.hizb)}</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="mpage-turn qa-reading-hide" title={surahLine}>
+        <button type="button" className="btn small" onClick={() => turn(-1)} disabled={pageNo <= 1}>
+          <span aria-hidden="true">›</span> السابقة
+        </button>
+        <button type="button" className="mpage-tools-btn" aria-expanded={tools} onClick={() => setTools((v) => !v)}>
+          {tools ? 'إخفاء الأدوات' : 'أدوات المصحف'}
+        </button>
+        <button type="button" className="btn small" onClick={() => turn(1)} disabled={pageNo >= TOTAL}>
+          التالية <span aria-hidden="true">‹</span>
+        </button>
+      </div>
+
+      <div className="mpage-offline qa-reading-hide">
+        <span>
+          {pageStored
+            ? 'هذه الصفحة محفوظة وتعمل دون اتصال'
+            : 'هذه الصفحة غير محفوظة، وتحتاج الاتصال في كل مرة'}
+        </span>
+        <span aria-hidden="true">·</span>
+        <span>المحفوظ: {storedPages === null ? '…' : arNum(storedPages)} من {arNum(QCF_TOTAL)} صفحة</span>
+        <button type="button" className="mpage-offline-btn" onClick={() => setOffline(true)}>
+          {storedPages >= QCF_TOTAL ? 'إدارة التحميل' : 'تحميل المصحف دون اتصال'}
+        </button>
+      </div>
+
+      <div className="mushaf-tools-gap" aria-hidden="true" />
+      {quran && (
+        <MushafTools
+          data={quran}
+          surah={firstSurah}
+          surahName={data.surah(firstSurah)?.name || ''}
+          page={pageNo}
+          onGo={(s, a) => navigate(`/mushaf/page/${data.pageOf(s, a)}`)}
+          onGoPage={(n) => navigate(`/mushaf/page/${n}`)}
+          getAyah={() => firstAyah}
+        />
+      )}
+
+      {offline && <OfflineSheet onClose={() => setOffline(false)} />}
+
+      {sheet && (
+        <AyahSheet
+          quran={quran}
+          pageIndex={data}
+          s={sheet.s}
+          a={sheet.a}
+          onClose={() => setSheet(null)}
+        />
+      )}
+    </Shell>
+  );
+}
