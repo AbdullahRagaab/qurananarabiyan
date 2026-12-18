@@ -280,20 +280,13 @@ export default function MushafPage() {
       return;
     }
     fitTries.current = 0;
-    // One size for the whole mushaf. The widest line in the book needs 21.6px of page width for
-    // every 1px of type, measured over all 604 pages with this face, so the page's own text width
-    // divides down to the size that holds on every page.
-    // With the page's own font the print sets the size: the page's widest line is made to fill
-    // the text block exactly, and every other line keeps the width the print gives it.
+    // One size for the whole book, as the print sets it. The widest line anywhere in the mushaf
+    // is page 254 at 1636.4px per 100px of type in that page's own font, measured over all 604
+    // pages, so the page's text width divided by that ratio is the size every page takes - a short
+    // page does not set its few lines larger than a full one.
     let size;
     if (qcf === 'ready' && v2Page) {
-      el.style.fontSize = '100px';
-      let widest = 0;
-      for (const r of rows) {
-        const inner = r.firstElementChild;
-        if (inner) widest = Math.max(widest, inner.getBoundingClientRect().width);
-      }
-      size = widest ? Math.min(60, (100 * el.clientWidth) / widest) : TYPE_FLOOR;
+      size = Math.min(60, el.clientWidth / 16.364);
     } else {
       size = Math.min(Math.max(TYPE_FLOOR, el.clientWidth / 21.6), 26);
     }
@@ -301,14 +294,11 @@ export default function MushafPage() {
     el.style.fontSize = size + 'px';
     setFont(size);
 
-    // A short page spreads its lines, but only so far: past 1.6 times a normal line the spacing
-    // stops growing and the block is centred in the page instead of being pushed to its edges.
-    // The floor only keeps a line readable when a page carries several surah bands; it is low
-    // enough that the rows never outgrow the box the bands left them.
-    const rowMax = rowH * 1.6;
-    const share = (el.clientHeight - extraH) / Math.max(1, rows.length);
-    const row = Math.max(rowH * 0.8, Math.min(rowMax, share));
-    el.style.setProperty('--mpage-row', Math.round(row * 100) / 100 + 'px');
+    // Fifteen slots at one pitch, identical on every page, filled from the top: a short page is a
+    // short page with blank paper under it, never lines spread out to fill the height. A band and
+    // a basmala each take one slot like any line of text.
+    const pitch = Math.max(12, Math.floor(el.clientHeight / 15));
+    el.style.setProperty('--mpage-row', pitch + 'px');
   }, [page, paperW, paperH, fontsReady, qcf, v2Page]);
 
   // Turning the page with the arrow keys, the way the swipes go.
