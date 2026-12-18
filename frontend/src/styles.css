@@ -3101,7 +3101,10 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
 /* The turning surface: the page never scrolls, so every drag on it is a page turn. */
 .mpage-stage {
   flex: 1 1 auto; min-height: 0;
-  display: flex; justify-content: center; align-items: flex-start;
+  /* The paper keeps the printed page's proportions, so on a screen taller than the page there is
+     slack in one direction or the other. It is shared above and below rather than left as a band
+     of empty paper under the page. */
+  display: flex; justify-content: center; align-items: center;
   overflow: hidden; touch-action: none; overscroll-behavior: contain;
 }
 
