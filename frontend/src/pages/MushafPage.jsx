@@ -369,7 +369,11 @@ export default function MushafPage() {
         if (!r.dataset.l || !inner) continue;
         inner.style.display = 'inline-block';
         inner.style.transform = '';
-        const w = inner.getBoundingClientRect().width;
+        // عرض الحبر نفسه، لا الصندوق حوله: الصندوق قد يكون بعرض السطر كاملًا فيعطي مقياسًا واحدًا
+        // ولا يمدّ شيئًا. المدى يقيس ما رُسم فعلًا.
+        const range = document.createRange();
+        range.selectNodeContents(inner);
+        const w = range.getBoundingClientRect().width;
         if (!w || !box) continue;
         const k = Math.min(1.06, box / w);
         if (k > 1.01) {
