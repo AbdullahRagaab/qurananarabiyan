@@ -130,7 +130,7 @@ export default function MushafPage() {
   const [qcf, setQcf] = useState('loading');
   const [offline, setOffline] = useState(false);
   // الشريط السفلي وأدوات المصحف تظهر بلمسة في وسط الصفحة وتختفي بمثلها؛ الشريط العلوي لا يعود أبدًا
-  const [chrome, setChrome] = useState(false);
+  const [bar, setBar] = useState(false);
   const [storedPages, setStoredPages] = useState(null);
   const [pageStored, setPageStored] = useState(false);
 
@@ -569,7 +569,7 @@ export default function MushafPage() {
     <Shell>
       <div
         className="mpage-stage"
-        onClick={() => setTools((v) => !v)}
+        onClick={() => setBar((v) => !v)}
         ref={stageRef}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
@@ -601,7 +601,7 @@ export default function MushafPage() {
         </div>
       </div>
 
-      <div className="mpage-turn qa-reading-hide" title={surahLine}>
+      <div className={"mpage-turn qa-reading-hide" + (bar ? ' is-open' : '')} title={surahLine}>
         <button type="button" className="btn small" onClick={() => turn(-1)} disabled={pageNo <= 1}>
           <span aria-hidden="true">›</span> السابقة
         </button>
@@ -613,7 +613,6 @@ export default function MushafPage() {
         </button>
       </div>
 
-      <div className="mpage-offline qa-reading-hide">{offlineLine}</div>
 
       {tools && <div className="mpage-offline mpage-offline-tools">{offlineLine}</div>}
       <div className="mushaf-tools-gap" aria-hidden="true" />

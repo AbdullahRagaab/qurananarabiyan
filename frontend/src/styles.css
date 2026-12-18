@@ -3313,3 +3313,8 @@ body.qa-mpage .bottom-nav { display: none !important; }
 
 /* The tools are opened by a tap on the page, at every width: closed unless the reader asked. */
 body.qa-mpage:not(.qa-mpage-tools-open) .mushaf-tools { display: none; }
+@media (max-width: 767px) {
+  .mpage-turn { display: none; }
+  .mpage-turn.is-open { display: flex; }
+  .mpage-offline:not(.mpage-offline-tools) { display: none !important; }
+}
