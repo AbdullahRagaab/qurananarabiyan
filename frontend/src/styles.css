@@ -3092,7 +3092,7 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
      up that row's height too and its foot stays clear of both rows. */
   body.qa-mpage.qa-mpage-tools-open .mpage-content,
   body.qa-mpage.qa-mpage-tools-open .mpage-full .mpage-content {
-    padding-bottom: var(--nav-h-real, calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)));
+    padding-bottom: calc(var(--mt-h) + var(--nav-h-real, calc(var(--nav-h) + env(safe-area-inset-bottom, 0px))));
   }
   body.qa-mpage.qa-has-player .player-bar { bottom: var(--mt-h); }
   /* The tools are there when they are asked for, and the page keeps the height when they are not. */
