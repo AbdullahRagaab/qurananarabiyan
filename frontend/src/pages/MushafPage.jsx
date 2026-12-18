@@ -139,6 +139,7 @@ export default function MushafPage() {
   const drag = useRef(null);
   const fitTries = useRef(0);
   const longPress = useRef(null);
+  const longPressFired = useRef(false);
 
   const pageNo = Math.min(TOTAL, Math.max(1, Number(p) || getLastPage() || 1));
   // What is on screen is the last page whose layout and font are both ready. While the next one
@@ -511,7 +512,20 @@ export default function MushafPage() {
                   key={i}
                   role="button"
                   tabIndex={0}
-                  onClick={(e) => { e.stopPropagation(); setSheet({ s, a }); }}
+                  // لمسة واحدة على الآية تُظهر الشريطين ولا تفتح الورقة؛ الورقة بالضغط المطوّل عليها.
+                  onPointerDown={() => {
+                    clearTimeout(longPress.current);
+                    longPressFired.current = false;
+                    longPress.current = setTimeout(() => { longPress.current = null; longPressFired.current = true; setSheet({ s, a }); }, 500);
+                  }}
+                  onPointerUp={() => { clearTimeout(longPress.current); longPress.current = null; }}
+                  onPointerLeave={() => { clearTimeout(longPress.current); longPress.current = null; }}
+                  onContextMenu={(e) => e.preventDefault()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (longPressFired.current) { longPressFired.current = false; return; }
+                    setTools((v) => !v);
+                  }}
                 >
                   {r[1]}
                 </span>
@@ -544,12 +558,17 @@ export default function MushafPage() {
               // لمسة واحدة على الآية تُظهر الشريطين ولا تفتح الورقة؛ الورقة بالضغط المطوّل عليها.
               onPointerDown={() => {
                 clearTimeout(longPress.current);
-                longPress.current = setTimeout(() => { longPress.current = null; setSheet({ s: it.s, a: it.a }); }, 500);
+                longPressFired.current = false;
+                longPress.current = setTimeout(() => { longPress.current = null; longPressFired.current = true; setSheet({ s: it.s, a: it.a }); }, 500);
               }}
               onPointerUp={() => { clearTimeout(longPress.current); longPress.current = null; }}
               onPointerLeave={() => { clearTimeout(longPress.current); longPress.current = null; }}
               onContextMenu={(e) => e.preventDefault()}
-              onClick={(e) => { e.stopPropagation(); setTools((v) => !v); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (longPressFired.current) { longPressFired.current = false; return; }
+                setTools((v) => !v);
+              }}
             >
               {arNum(it.a)}
             </button>
