@@ -3310,6 +3310,9 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
 
 /* The reading view owns the screen at every width: the app's own bottom bar has no place in it. */
 body.qa-mpage .bottom-nav { display: none !important; }
+/* A tap in the reading view brings the app's own bar up with the mushaf toolbar, and the next
+   tap takes both away, leaving the bare page. */
+body.qa-mpage.qa-mpage-tools-open .bottom-nav { display: flex !important; }
 
 /* The tools are opened by a tap on the page, at every width: closed unless the reader asked. */
 body.qa-mpage:not(.qa-mpage-tools-open) .mushaf-tools { display: none; }
