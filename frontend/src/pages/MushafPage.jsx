@@ -130,6 +130,7 @@ export default function MushafPage() {
   const [qcf, setQcf] = useState('loading');
   const [offline, setOffline] = useState(false);
   // الشريط السفلي وأدوات المصحف تظهر بلمسة في وسط الصفحة وتختفي بمثلها؛ الشريط العلوي لا يعود أبدًا
+  const [bar, setBar] = useState(false);
   const [storedPages, setStoredPages] = useState(null);
   const [pageStored, setPageStored] = useState(false);
 
@@ -414,6 +415,11 @@ export default function MushafPage() {
     else turn(dy < 0 ? 1 : -1);
   }
 
+  const surahLine = useMemo(() => {
+    if (!page || !data) return '';
+    return data.surahsOn(page).map((s) => 'سورة ' + (data.surah(s)?.name || '')).join(' · ');
+  }, [page, data]);
+
   if (failed) {
     return (
       <Shell>
@@ -626,6 +632,19 @@ export default function MushafPage() {
           </div>
         </div>
       </div>
+
+      <div className={"mpage-turn qa-reading-hide" + ((bar || tools) ? ' is-open' : '')} title={surahLine}>
+        <button type="button" className="btn small" onClick={() => turn(-1)} disabled={pageNo <= 1}>
+          <span aria-hidden="true">›</span> السابقة
+        </button>
+        <button type="button" className="mpage-tools-btn" aria-expanded={tools} onClick={() => setTools((v) => !v)}>
+          {tools ? 'إخفاء الأدوات' : 'أدوات المصحف'}
+        </button>
+        <button type="button" className="btn small" onClick={() => turn(1)} disabled={pageNo >= TOTAL}>
+          التالية <span aria-hidden="true">‹</span>
+        </button>
+      </div>
+
 
       <div className="mushaf-tools-gap" aria-hidden="true" />
       {quran && (
