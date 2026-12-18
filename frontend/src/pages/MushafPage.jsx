@@ -125,7 +125,6 @@ export default function MushafPage() {
   const [fontsReady, setFontsReady] = useState(0);
   // The printed page: the page's own font, its own glyph positions. Until that font is on the
   // device the same page is drawn in the text face, so the reader never waits on an empty page.
-  const [v2Page, setV2Page] = useState(null);
   const [qcf, setQcf] = useState('loading');
   const [offline, setOffline] = useState(false);
   const [storedPages, setStoredPages] = useState(null);
@@ -137,7 +136,13 @@ export default function MushafPage() {
   const fitTries = useRef(0);
 
   const pageNo = Math.min(TOTAL, Math.max(1, Number(p) || getLastPage() || 1));
-  const page = data ? data.page(pageNo) : null;
+  // What is on screen is the last page whose layout and font are both ready. While the next one
+  // is still coming, the old page stays exactly as it was, footer and all, and the swap happens
+  // in a single paint when the new one is whole.
+  const [ready, setReady] = useState(null);
+  const showN = ready ? ready.n : pageNo;
+  const page = data ? data.page(showN) : null;
+  const v2Page = ready ? ready.data : null;
   const useQcf = qcf === 'ready' && Boolean(v2Page);
 
   // The page data comes on its own, with nothing shown while it does: the frame is already
@@ -153,10 +158,14 @@ export default function MushafPage() {
   // its font is on the device.
   useEffect(() => {
     let live = true;
+    // Three pages each side, nearest first: a few quick swipes either way never wait, and the
+    // window refills around wherever he stops.
     const warm = async () => {
-      for (const n of [pageNo - 1, pageNo + 1]) {
+      const order = [];
+      for (let d = 1; d <= 3; d += 1) order.push(pageNo + d, pageNo - d);
+      for (const n of order) {
         if (n < 1 || n > TOTAL) continue;
-        try { await Promise.all([loadMushafPage(n), ensureFont(n)]); } catch (e) { /* a neighbour that fails costs nothing */ }
+        try { await Promise.all([loadMushafPage(n), ensureFont(n)]); } catch (e) { /* a page that fails costs nothing */ }
         if (!live) return;
       }
     };
@@ -168,8 +177,10 @@ export default function MushafPage() {
   // falls back to the text face below and says nothing about it: the reader still reads.
   useEffect(() => {
     let live = true;
-    setV2Page(null);
-    loadMushafPage(pageNo).then((d) => { if (live) setV2Page(d); }).catch(() => { if (live) setV2Page(null); });
+    // No 'loading' here: the page on screen stays whole while the next one is being prepared.
+    Promise.all([loadMushafPage(pageNo), ensureFont(pageNo)])
+      .then(([d, ok]) => { if (live && ok && d) { setReady({ n: pageNo, data: d }); setQcf('ready'); } })
+      .catch(() => { if (live) setQcf('failed'); });
     return () => { live = false; };
   }, [pageNo]);
 
@@ -522,7 +533,7 @@ export default function MushafPage() {
           <div
             className={'mpage-lines' + (useQcf ? ' is-qcf' : '')}
             ref={linesRef}
-            style={{ fontSize: font + 'px', fontFamily: useQcf ? `'${fontFamily(pageNo)}', 'QA Mushaf', serif` : undefined }}
+            style={{ fontSize: font + 'px', fontFamily: useQcf ? `'${fontFamily(showN)}', 'QA Mushaf', serif` : undefined }}
             dir="rtl"
             lang="ar"
           >
