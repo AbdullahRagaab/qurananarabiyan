@@ -119,13 +119,17 @@ function SurahIndex({ data }) {
   const [q, setQ] = useState('');
   const [last] = useState(() => getLastRead());
   const lastPage = getLastPage();
+  const [mp, setMp] = useState(null);
 
   useEffect(() => { window.scrollTo(0, 0); }, []);
   // The printed-page layout (604 pages, 1.5 MB) is fetched quietly while the index is open, so
-  // the page view opens at once instead of waiting for it the first time.
+  // a surah opens on its printed page at once instead of waiting for it the first time.
   useEffect(() => {
-    const timer = setTimeout(() => { loadMushafPages().catch(() => {}); }, 800);
-    return () => clearTimeout(timer);
+    let live = true;
+    const timer = setTimeout(() => {
+      loadMushafPages().then((d) => { if (live) setMp(d); }).catch(() => {});
+    }, 800);
+    return () => { live = false; clearTimeout(timer); };
   }, []);
 
   const list = useMemo(() => {
@@ -146,7 +150,7 @@ function SurahIndex({ data }) {
         <span className="chev">‹</span>
       </Link>
       {last && (
-        <Link className="card quran-continue" to={`/mushaf/${last.surah}?ayah=${last.ayah}`}>
+        <Link className="card quran-continue" to={mp ? `/mushaf/page/${mp.pageOf(last.surah, last.ayah)}` : `/mushaf/${last.surah}?ayah=${last.ayah}`}>
           <span className="badge role">متابعة</span>
           <span className="grow">
             <span className="reciter-name">متابعة القراءة</span>
@@ -158,7 +162,7 @@ function SurahIndex({ data }) {
       <input className="quran-search" placeholder="ابحث عن سورة (بالاسم أو الرقم)" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="quran-list">
         {list.map((m) => (
-          <Link key={m.i} to={`/mushaf/${m.i}`} className="card quran-surah">
+          <Link key={m.i} to={mp ? `/mushaf/page/${mp.pageOf(m.i, 1)}` : `/mushaf/${m.i}`} className="card quran-surah">
             <span className="badge role">{arNum(m.i)}</span>
             <strong>{m.name}</strong>
             <span className="muted">{m.type === 'Meccan' ? 'مكية' : 'مدنية'} - {arNum(m.ayas)} آية</span>
@@ -181,6 +185,17 @@ function SurahReader({ data, idx, reciter }) {
   const meta = data.meta.find((m) => m.i === idx);
   const verses = data.verses[String(idx)];
   const target = Number(params.get('ayah')) || 0;
+
+  // Opening a surah lands on its printed page. The scrolling view stays for links that name an
+  // ayah - وضع الآيات in the ayah sheet, and the arrow out of the page view.
+  useEffect(() => {
+    if (target) return undefined;
+    let live = true;
+    loadMushafPages()
+      .then((d) => { if (live) navigate(`/mushaf/page/${d.pageOf(idx, 1)}`, { replace: true }); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [idx, target, navigate]);
 
   // A screen always opens at its top; a link that carries an ayah then moves to it.
   useEffect(() => {
@@ -260,9 +275,9 @@ function SurahReader({ data, idx, reciter }) {
   return (
     <Shell onTap={onReadingTap}>
       <div className="quran-nav">
-        <button className="btn small" disabled={idx <= 1} onClick={() => navigate(`/mushaf/${idx - 1}`)}>السورة السابقة</button>
+        <button className="btn small" disabled={idx <= 1} onClick={() => navigate(`/mushaf/${idx - 1}?ayah=1`)}>السورة السابقة</button>
         <Link className="btn small" to="/mushaf">الفهرس</Link>
-        <button className="btn small" disabled={idx >= 114} onClick={() => navigate(`/mushaf/${idx + 1}`)}>السورة التالية</button>
+        <button className="btn small" disabled={idx >= 114} onClick={() => navigate(`/mushaf/${idx + 1}?ayah=1`)}>السورة التالية</button>
       </div>
       <div className="quran-listen">
         <PlaySurah n={idx} className="btn small primary" label={'▶ تلاوة السورة'} title={'تشغيل سورة ' + meta.name} />

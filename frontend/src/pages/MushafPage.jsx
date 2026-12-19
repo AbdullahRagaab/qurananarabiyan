@@ -410,8 +410,9 @@ export default function MushafPage() {
     const ax = Math.abs(dx);
     const ay = Math.abs(dy);
     if (Math.max(ax, ay) < 40) return;
-    if (ax >= ay) turn(dx < 0 ? 1 : -1);
-    else turn(dy < 0 ? 1 : -1);
+    // The page turns sideways only: a vertical swipe leaves the page where it is.
+    if (ax <= ay) return;
+    turn(dx < 0 ? 1 : -1);
   }
 
   if (failed) {
@@ -616,7 +617,7 @@ export default function MushafPage() {
           >
             {rows}
           </div>
-          <button type="button" className="mpage-exit" onClick={() => navigate('/mushaf')} aria-label="الخروج من قراءة الصفحة">
+          <button type="button" className="mpage-exit" onClick={() => navigate(`/mushaf/${firstSurah}?ayah=${firstAyah}`)} aria-label="الخروج من قراءة الصفحة">
         <span aria-hidden="true">›</span>
       </button>
       <div className="mpage-foot">
