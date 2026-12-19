@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import PageHeader from '../components/PageHeader';
 import MushafTools from '../components/MushafTools';
+import { gregorianDate } from '../components/QaDate';
 import PlaySurah from '../components/PlaySurah';
 import { loadQuran } from '../quranText';
 import { arNum, ayahUrl, setLastRead } from '../mushafIndex';
@@ -138,6 +139,15 @@ export default function MushafPage({ wird = false }) {
     const c = wird ? wirdConfig() : { count: 2, start: 1 };
     return { count: String(c.count), start: String(c.start) };
   });
+  // التاريخ الميلادي بصيغة التطبيق نفسها (ar-EG) مع اسم اليوم، سطر عنوان الشريط.
+  const wirdDate = useMemo(() => {
+    try {
+      const day = new Intl.DateTimeFormat('ar-EG', { weekday: 'long' }).format(new Date());
+      return `${day} ${gregorianDate()}`.trim();
+    } catch (e) {
+      return gregorianDate();
+    }
+  }, []);
   const [storedPages, setStoredPages] = useState(null);
   const [pageStored, setPageStored] = useState(false);
 
@@ -678,42 +688,51 @@ export default function MushafPage({ wird = false }) {
 
       {wird && (
         <div className="wird-bar" role="group" aria-label="ورد اليوم">
-          <button
-            type="button"
-            className={'wird-bar-done' + (wirdDone ? ' is-done' : '')}
-            aria-pressed={wirdDone}
-            onClick={() => {
-              const next = !wirdDone;
-              setWirdDoneState(next);
-              setWirdDone(next);
-            }}
-          >
-            {wirdDone ? '✓ تم الورد' : 'تم الورد'}
-          </button>
-          <label className="wird-bar-field">
-            <span>صفحات</span>
-            <input
-              type="number"
-              inputMode="numeric"
-              min="1"
-              max="20"
-              value={wirdDraft.count}
-              onChange={(e) => setWirdDraft((d) => ({ ...d, count: e.target.value }))}
-              onBlur={(e) => commitWirdField('count', e.target.value)}
-            />
-          </label>
-          <label className="wird-bar-field">
-            <span>من صفحة</span>
-            <input
-              type="number"
-              inputMode="numeric"
-              min="1"
-              max="604"
-              value={wirdDraft.start}
-              onChange={(e) => setWirdDraft((d) => ({ ...d, start: e.target.value }))}
-              onBlur={(e) => commitWirdField('start', e.target.value)}
-            />
-          </label>
+          <div className="wird-bar-head">
+            <span className="wird-bar-rule" aria-hidden="true" />
+            <span className="wird-bar-date">{wirdDate}</span>
+            <span className="wird-bar-rule" aria-hidden="true" />
+          </div>
+          <div className="wird-bar-row">
+            <button
+              type="button"
+              className={'wird-bar-done' + (wirdDone ? ' is-done' : '')}
+              aria-pressed={wirdDone}
+              onClick={() => {
+                const next = !wirdDone;
+                setWirdDoneState(next);
+                setWirdDone(next);
+              }}
+            >
+              {wirdDone ? '✓ تم الورد' : 'تم الورد'}
+            </button>
+            <div className="wird-bar-fields">
+              <label className="wird-bar-field">
+                <span>صفحات</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min="1"
+                  max="20"
+                  value={wirdDraft.count}
+                  onChange={(e) => setWirdDraft((d) => ({ ...d, count: e.target.value }))}
+                  onBlur={(e) => commitWirdField('count', e.target.value)}
+                />
+              </label>
+              <label className="wird-bar-field">
+                <span>من صفحة</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min="1"
+                  max="604"
+                  value={wirdDraft.start}
+                  onChange={(e) => setWirdDraft((d) => ({ ...d, start: e.target.value }))}
+                  onBlur={(e) => commitWirdField('start', e.target.value)}
+                />
+              </label>
+            </div>
+          </div>
         </div>
       )}
 
