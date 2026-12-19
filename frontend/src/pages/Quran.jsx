@@ -6,7 +6,7 @@ import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-r
 import { defaultReciter, lastReciter } from '../player';
 import { Skeleton } from '../components/Loading';
 import MushafTools from '../components/MushafTools';
-import { getLastRead, setLastRead } from '../mushafIndex';
+import { getLastRead, getMushafMode, setLastRead, setMushafMode } from '../mushafIndex';
 import { getLastPage, loadMushafPages } from '../mushafPage';
 import PlaySurah from '../components/PlaySurah';
 import { TOTAL_BYTES, loadQuran, mb, savedQuran } from '../quranText';
