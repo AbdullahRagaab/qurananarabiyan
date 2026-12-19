@@ -427,6 +427,18 @@ th { color: var(--muted); font-weight: 500; }
 .quran-credit { font-size: 12px; margin-top: 14px; line-height: 1.7; }
 .quran-basmala { font-family: 'Amiri Quran', 'Scheherazade New', 'Noto Naskh Arabic', serif; font-size: 28px; text-align: center; margin: 0 0 6px; color: var(--heading); }
 
+/* قراءة الآيات (وضع التمرير): عمود أوسع وحرف أخف، فيحمل السطر كلمات أكثر. مقصور على شاشة
+   القراءة وحدها؛ صفحة المصحف المطبوعة لا تتأثر، والتفسير يبقى على مقاسه. */
+.quran-reader { padding-inline: 12px; }
+.quran-reader .quran-text { font-size: 24px; line-height: 2.15; }
+.quran-reader .quran-basmala { font-size: 24px; }
+@media (min-width: 768px) {
+  body.qa-quran-reader:not(.qa-shell) .content { max-width: 1000px; }
+  body.qa-shell.qa-quran-reader .content {
+    padding-inline: max(16px, calc((100% - 1000px) / 2 + 16px));
+  }
+}
+
 /* Quran with tafsir */
 .tafsir-verse { border-bottom: 1px solid var(--border); padding: 10px 0; }
 .tafsir-verse .quran-text { margin: 0 0 6px; }

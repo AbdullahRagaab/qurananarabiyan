@@ -250,6 +250,12 @@ function SurahReader({ data, idx, reciter }) {
     return () => clearTimeout(timer);
   }, [target, idx]);
 
+  // قراءة الآيات لها عمود أوسع من بقية الشاشات: العلامة على الصفحة وحدها.
+  useEffect(() => {
+    document.body.classList.add('qa-quran-reader');
+    return () => document.body.classList.remove('qa-quran-reader');
+  }, []);
+
   // Where the reader stopped, kept on this device so the next visit can pick it up.
   useEffect(() => {
     if (!meta) return undefined;
@@ -305,7 +311,7 @@ function SurahReader({ data, idx, reciter }) {
         <button className="btn small" title="افتح الصفحة المطبوعة التي تقرأ فيها الآن" onClick={openPages}>وضع الصفحات</button>
         <span className="muted">{reciterLabel}</span>
       </div>
-      <div className="card quran-page" dir="rtl" lang="ar">
+      <div className="card quran-page quran-reader" dir="rtl" lang="ar">
         <h2 className="quran-title">سورة {meta.name}</h2>
         {hasBasmalaPrefix && <p className="quran-basmala">{basmala}</p>}
         <p className="quran-text">
