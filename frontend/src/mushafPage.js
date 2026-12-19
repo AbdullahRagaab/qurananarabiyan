@@ -99,6 +99,13 @@ export function setLastPage(n) {
 const PAGE_API = '/api/mushaf-page';
 const pageCache = new Map();
 
+// Only the pages around the one being read are kept; the rest are released so flipping through
+// the book leaves the memory where it started.
+export function trimMushafPageCache(keep) {
+  const keepSet = keep instanceof Set ? keep : new Set(keep);
+  for (const n of [...pageCache.keys()]) if (!keepSet.has(n)) pageCache.delete(n);
+}
+
 export function loadMushafPage(n) {
   if (pageCache.has(n)) return Promise.resolve(pageCache.get(n));
   return fetch(`${PAGE_API}?n=${n}`, { headers: { accept: 'application/json' } })

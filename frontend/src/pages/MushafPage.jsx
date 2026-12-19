@@ -5,8 +5,8 @@ import MushafTools from '../components/MushafTools';
 import PlaySurah from '../components/PlaySurah';
 import { loadQuran } from '../quranText';
 import { arNum, ayahUrl, setLastRead } from '../mushafIndex';
-import { getLastPage, loadMushafPages, loadMushafPage, setLastPage } from '../mushafPage';
-import { ensureFont, ensureBasmalaFont, fontFamily, BISMA_CODES, isPageCached, cachedCount, TOTAL as QCF_TOTAL } from '../qcfFonts';
+import { getLastPage, loadMushafPages, loadMushafPage, trimMushafPageCache, setLastPage } from '../mushafPage';
+import { ensureFont, ensureBasmalaFont, releaseFonts, fontFamily, BISMA_CODES, isPageCached, cachedCount, TOTAL as QCF_TOTAL } from '../qcfFonts';
 import OfflineSheet from '../components/MushafOffline';
 import SurahBand from '../components/SurahBand';
 import { useReadingFocus } from '../readingFocus';
@@ -127,7 +127,6 @@ export default function MushafPage() {
   const [fontsReady, setFontsReady] = useState(0);
   // The printed page: the page's own font, its own glyph positions. Until that font is on the
   // device the same page is drawn in the text face, so the reader never waits on an empty page.
-  const [qcf, setQcf] = useState('loading');
   const [offline, setOffline] = useState(false);
   // الشريط السفلي وأدوات المصحف تظهر بلمسة في وسط الصفحة وتختفي بمثلها؛ الشريط العلوي لا يعود أبدًا
   const [storedPages, setStoredPages] = useState(null);
@@ -141,14 +140,18 @@ export default function MushafPage() {
   const longPressFired = useRef(false);
 
   const pageNo = Math.min(TOTAL, Math.max(1, Number(p) || getLastPage() || 1));
-  // What is on screen is the last page whose layout and font are both ready. While the next one
-  // is still coming, the old page stays exactly as it was, footer and all, and the swap happens
-  // in a single paint when the new one is whole.
-  const [ready, setReady] = useState(null);
-  const showN = ready ? ready.n : pageNo;
+  // The printed pages around this one are prepared before the turn: the layout is already in hand
+  // and the page's font is already loaded, so a swipe paints a whole page in one go instead of
+  // falling back to the text face while it fetches. Only three pages each side are kept; anything
+  // further out is released, so flipping through the book does not grow the page.
+  const WINDOW = 3;
+  const prepared = useRef(new Map());
+  const fontsIn = useRef(new Set());
+  const [, setWarm] = useState(0);
+  const showN = pageNo;
   const page = data ? data.page(showN) : null;
-  const v2Page = ready ? ready.data : null;
-  const useQcf = qcf === 'ready' && Boolean(v2Page);
+  const v2Page = prepared.current.get(pageNo) || null;
+  const useQcf = Boolean(v2Page) && fontsIn.current.has(pageNo);
 
   // The page data comes on its own, with nothing shown while it does: the frame is already
   // there and the words appear in it the moment it lands.
@@ -158,46 +161,46 @@ export default function MushafPage() {
     return () => { live = false; };
   }, []);
 
-  // The pages on either side are fetched and their fonts loaded while this one is being read, so
-  // a turn has nothing to wait for: by the time he swipes, the next page is already in memory and
-  // its font is on the device.
+  // The window around the page being read: this page first, then outward one step at a time, so
+  // the next turn is always the one already waiting. Everything outside the window is released.
   useEffect(() => {
     let live = true;
-    // Three pages each side, nearest first: a few quick swipes either way never wait, and the
-    // window refills around wherever he stops.
-    const warm = async () => {
-      const order = [];
-      for (let d = 1; d <= 3; d += 1) order.push(pageNo + d, pageNo - d);
-      for (const n of order) {
-        if (n < 1 || n > TOTAL) continue;
-        try { await Promise.all([loadMushafPage(n), ensureFont(n)]); } catch (e) { /* a page that fails costs nothing */ }
-        if (!live) return;
+    const keep = new Set();
+    for (let d = -WINDOW; d <= WINDOW; d += 1) {
+      const n = pageNo + d;
+      if (n >= 1 && n <= TOTAL) keep.add(n);
+    }
+    trimMushafPageCache(keep);
+    releaseFonts(keep);
+    for (const n of [...prepared.current.keys()]) if (!keep.has(n)) prepared.current.delete(n);
+    for (const n of [...fontsIn.current]) if (!keep.has(n)) fontsIn.current.delete(n);
+
+    const bring = async (n) => {
+      if (prepared.current.has(n) && fontsIn.current.has(n)) return;
+      const jobs = [];
+      if (!prepared.current.has(n)) {
+        jobs.push(loadMushafPage(n)
+          .then((d) => { if (live && d) prepared.current.set(n, d); })
+          .catch(() => { /* a page that fails costs nothing */ }));
       }
+      if (!fontsIn.current.has(n)) {
+        jobs.push(ensureFont(n)
+          .then((ok) => { if (live && ok) fontsIn.current.add(n); })
+          .catch(() => { /* the text face still draws it */ }));
+      }
+      await Promise.all(jobs);
+      if (live) setWarm((v) => v + 1);
     };
-    const t = setTimeout(warm, 400);
-    return () => { live = false; clearTimeout(t); };
-  }, [pageNo]);
 
-  // This page's printed layout, asked for when the page opens. If it cannot be had, the page
-  // falls back to the text face below and says nothing about it: the reader still reads.
-  useEffect(() => {
-    let live = true;
-    // No 'loading' here: the page on screen stays whole while the next one is being prepared.
-    // The layout decides what the page is; the font only decides how it is drawn. Waiting for
-    // both before showing the page made a font that could not be fetched hold the whole page on
-    // the text face, so the font is asked for separately and never gates the layout.
-    ensureFont(pageNo).catch(() => {});
-    loadMushafPage(pageNo)
-      .then((d) => { if (live && d) { setReady({ n: pageNo, data: d }); setQcf('ready'); } })
-      .catch(() => { if (live) setQcf('failed'); });
-    return () => { live = false; };
-  }, [pageNo]);
-
-  // This page's own font, fetched the moment the page opens and kept by the browser afterwards.
-  useEffect(() => {
-    let live = true;
-    setQcf('loading');
-    ensureFont(pageNo).then((ok) => { if (live) setQcf(ok ? 'ready' : 'failed'); });
+    const order = [pageNo];
+    for (let d = 1; d <= WINDOW; d += 1) order.push(pageNo + d, pageNo - d);
+    (async () => {
+      for (const n of order) {
+        if (!live) return;
+        if (n < 1 || n > TOTAL) continue;
+        await bring(n);
+      }
+    })();
     ensureBasmalaFont();
     return () => { live = false; };
   }, [pageNo]);
@@ -208,7 +211,7 @@ export default function MushafPage() {
     isPageCached(pageNo).then((v) => { if (live) setPageStored(v); });
     cachedCount().then((v) => { if (live) setStoredPages(v); });
     return () => { live = false; };
-  }, [pageNo, qcf, offline]);
+  }, [pageNo, useQcf, offline]);
 
   // The paper needs the height: on a phone the app's own bottom bar steps aside while a page is
   // open, exactly as the approved mockup has it. The header still carries the menu and خروج, and
@@ -326,7 +329,7 @@ export default function MushafPage() {
     // pages, so the page's text width divided by that ratio is the size every page takes - a short
     // page does not set its few lines larger than a full one.
     let size;
-    if (qcf === 'ready' && v2Page) {
+    if (useQcf && v2Page) {
       // Two limits, and the smaller wins: the width the widest line of the book allows, and the
       // height fifteen rows plus the foot line allow. On a phone the height is what binds, and
       // taking the size from the width alone pushed the last row under the footer.
@@ -382,7 +385,7 @@ export default function MushafPage() {
         }
       }
     });
-  }, [page, paperW, paperH, fontsReady, qcf, v2Page]);
+  }, [page, paperW, paperH, fontsReady, useQcf, v2Page]);
 
   // Turning the page with the arrow keys, the way the swipes go.
   useEffect(() => {

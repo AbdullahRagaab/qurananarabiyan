@@ -63,6 +63,24 @@ export function ensureFont(n) {
     .catch(() => false);
 }
 
+// A page's face is dropped once the page is out of reach: the style element goes and the face is
+// taken out of the document's font set, so the pages behind the reader do not pile up.
+export function releaseFonts(keep) {
+  const keepSet = keep instanceof Set ? keep : new Set(keep);
+  for (const st of [...document.querySelectorAll('style[id^="qcf-face-"]')]) {
+    const n = Number(st.id.slice('qcf-face-'.length));
+    if (!n || keepSet.has(n)) continue;
+    st.remove();
+    if (!document.fonts) continue;
+    const family = fontFamily(n);
+    for (const face of [...document.fonts]) {
+      if (face.family === family || face.family === `"${family}"`) {
+        try { document.fonts.delete(face); } catch (e) { /* nothing to do */ }
+      }
+    }
+  }
+}
+
 // What is really stored on this device, read from the cache itself, never from a flag.
 export async function cachedPages() {
   if (!('caches' in window)) return [];
