@@ -10,7 +10,7 @@ import { ensureFont, ensureBasmalaFont, releaseFonts, fontFamily, BISMA_CODES, i
 import OfflineSheet from '../components/MushafOffline';
 import SurahBand from '../components/SurahBand';
 import { useReadingFocus } from '../readingFocus';
-import { wirdPagesNow, isWirdDone, setWirdDone } from './Wird';
+import { wirdPagesNow } from './Wird';
 import { setOverlay, useBackClose } from '../overlay';
 
 // The printed page: fifteen lines laid out exactly as the Madani mushaf prints them, one page
@@ -130,8 +130,6 @@ export default function MushafPage({ wird = false }) {
   // device the same page is drawn in the text face, so the reader never waits on an empty page.
   const [offline, setOffline] = useState(false);
   // الشريط السفلي وأدوات المصحف تظهر بلمسة في وسط الصفحة وتختفي بمثلها؛ الشريط العلوي لا يعود أبدًا
-  // ورد اليوم: نفس علامة الإنجاز التي كانت في صفحته، محفوظة في الجهاز كما هي.
-  const [wirdDone, setWirdDoneState] = useState(() => (wird ? isWirdDone() : false));
   const [storedPages, setStoredPages] = useState(null);
   const [pageStored, setPageStored] = useState(false);
 
@@ -432,8 +430,9 @@ export default function MushafPage({ wird = false }) {
     const ay = Math.abs(dy);
     if (Math.max(ax, ay) < 40) return;
     // The page turns sideways only: a vertical swipe leaves the page where it is.
+    // A swipe to the right goes forward and a swipe to the left goes back.
     if (ax <= ay) return;
-    turn(dx < 0 ? 1 : -1);
+    turn(dx < 0 ? -1 : 1);
   }
 
   if (failed) {
@@ -645,30 +644,6 @@ export default function MushafPage({ wird = false }) {
           </div>
         </div>
       </div>
-
-      {wird && (
-        <button
-          type="button"
-          className={'wird-tick' + (wirdDone ? ' is-done' : '')}
-          aria-pressed={wirdDone}
-          aria-label={wirdDone
-            ? 'ورد اليوم تم'
-            : 'ورد اليوم · ' + (wirdPages.length > 1
-              ? 'صفحة ' + arNum(wirdPages[0]) + ' إلى ' + arNum(wirdPages[wirdPages.length - 1])
-              : 'صفحة ' + arNum(wirdPages[0]))}
-          onClick={() => {
-            const next = !wirdDone;
-            setWirdDoneState(next);
-            setWirdDone(next);
-          }}
-        >
-          {wirdDone
-            ? '✓ تم ورد اليوم'
-            : 'ورد اليوم · ' + (wirdPages.length > 1
-              ? arNum(wirdPages[0]) + '–' + arNum(wirdPages[wirdPages.length - 1])
-              : arNum(wirdPages[0]))}
-        </button>
-      )}
 
       <div className="mushaf-tools-gap" aria-hidden="true" />
       {quran && (

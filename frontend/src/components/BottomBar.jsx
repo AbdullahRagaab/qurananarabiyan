@@ -122,6 +122,9 @@ export default function BottomBar() {
   const teacherIsTab = !guest && allowed.some((a) => sameTab(a, 'المعلمون'));
   const sheetLinks = SECTION_LINKS.filter((l) => !barLinks.includes(l)
     && !(l.to === '/teachers' && (guest || teacherIsTab)));
+  // A bar item is the open one anywhere under its own path, not only on its root: the wird
+  // opens on /wird/page/:p and its text view on /wird/text, and القراء opens on /reciters/:id.
+  const isHere = (to) => loc.pathname === to || loc.pathname.startsWith(to + '/');
   const onPage = loc.pathname === '/home';
   const isQuran = loc.pathname === '/mushaf' || loc.pathname.startsWith('/mushaf/');
   const isTafsir = loc.pathname === '/tafsir' || loc.pathname.startsWith('/tafsir/');
@@ -253,7 +256,7 @@ export default function BottomBar() {
           </>
         )}
         {barLinks.map((l) => (
-          <Link key={l.to} className={loc.pathname === l.to ? 'active' : ''} to={l.to}>
+          <Link key={l.to} className={isHere(l.to) ? 'active' : ''} to={l.to}>
             <span className="ic"><SectionIcon name={l.icon} /></span>
             <span className="lbl">{l.label}</span>
           </Link>
