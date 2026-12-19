@@ -617,9 +617,6 @@ export default function MushafPage() {
           >
             {rows}
           </div>
-          <button type="button" className="mpage-exit" onClick={() => navigate(`/mushaf/${firstSurah}?ayah=${firstAyah}`)} aria-label="الخروج من قراءة الصفحة">
-        <span aria-hidden="true">›</span>
-      </button>
       <div className="mpage-foot">
             <span>الجزء {arNum(page.juz)}</span>
             <span className="mpage-pageno">{arNum(page.n)}</span>
@@ -638,6 +635,7 @@ export default function MushafPage() {
           onGo={(s, a) => navigate(`/mushaf/page/${data.pageOf(s, a)}`)}
           onGoPage={(n) => navigate(`/mushaf/page/${n}`)}
           getAyah={() => firstAyah}
+          onScrollView={() => navigate(`/mushaf/${firstSurah}?ayah=${firstAyah}`)}
         />
       )}
 

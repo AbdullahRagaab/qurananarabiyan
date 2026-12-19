@@ -55,6 +55,11 @@ const PATHS = {
       <path d="M8.2 10.9l7.6-4M8.2 13.1l7.6 4" />
     </>
   ),
+  ayah: (
+    <>
+      <path d="M5 6.6h14M5 12h14M5 17.4h9" />
+    </>
+  ),
 };
 
 function ToolIcon({ name }) {
@@ -95,7 +100,7 @@ function Sheet({ title, onClose, children, wide = false }) {
 
 // `page` and `onGoPage` are set by the printed-page view: the same tools then keep the
 // bookmark on the page itself, and the page and juz lists lead to pages, not to surahs.
-export default function MushafTools({ data, surah, surahName, onGo, getAyah, page = null, onGoPage = null }) {
+export default function MushafTools({ data, surah, surahName, onGo, getAyah, page = null, onGoPage = null, onScrollView = null }) {
   const [panel, setPanel] = useState(null);
   const [pages, setPages] = useState(null);
   const [bookmark, setBookmark] = useState(() => getBookmark());
@@ -215,6 +220,11 @@ export default function MushafTools({ data, surah, surahName, onGo, getAyah, pag
           <button type="button" className="mt-btn" title="مشاركة الآية" onClick={openShare}>
             <ToolIcon name="share" /><span>مشاركة</span>
           </button>
+          {onScrollView && (
+            <button type="button" className="mt-btn" title="القراءة المتصلة من هذه الصفحة" onClick={onScrollView}>
+              <ToolIcon name="ayah" /><span>وضع الآيات</span>
+            </button>
+          )}
         </div>
       </div>
 
