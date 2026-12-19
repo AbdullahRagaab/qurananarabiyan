@@ -333,6 +333,9 @@ export default function App() {
           <Route path="/prayer" element={<Prayer />} />
           <Route path="/qibla" element={<Qibla />} />
           <Route path="/wird" element={<NoQuranForStudent><Wird /></NoQuranForStudent>} />
+          {/* ورد اليوم in the printed page view: today's first page, turning through the wird. */}
+          <Route path="/wird/page" element={<NoQuranForStudent><MushafPage wird /></NoQuranForStudent>} />
+          <Route path="/wird/page/:p" element={<NoQuranForStudent><MushafPage wird /></NoQuranForStudent>} />
           <Route path="/reciters" element={<Reciters />} />
           <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/reciters/:id" element={<Reciters />} />

@@ -10,6 +10,7 @@ import { ensureFont, ensureBasmalaFont, releaseFonts, fontFamily, BISMA_CODES, i
 import OfflineSheet from '../components/MushafOffline';
 import SurahBand from '../components/SurahBand';
 import { useReadingFocus } from '../readingFocus';
+import { todayPages, isWirdDone, setWirdDone } from './Wird';
 import { setOverlay, useBackClose } from '../overlay';
 
 // The printed page: fifteen lines laid out exactly as the Madani mushaf prints them, one page
@@ -110,7 +111,7 @@ function AyahSheet({ quran, pageIndex, s, a, onClose }) {
   );
 }
 
-export default function MushafPage() {
+export default function MushafPage({ wird = false }) {
   const { p } = useParams();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -129,6 +130,8 @@ export default function MushafPage() {
   // device the same page is drawn in the text face, so the reader never waits on an empty page.
   const [offline, setOffline] = useState(false);
   // الشريط السفلي وأدوات المصحف تظهر بلمسة في وسط الصفحة وتختفي بمثلها؛ الشريط العلوي لا يعود أبدًا
+  // ورد اليوم: نفس علامة الإنجاز التي كانت في صفحته، محفوظة في الجهاز كما هي.
+  const [wirdDone, setWirdDoneState] = useState(() => (wird ? isWirdDone() : false));
   const [storedPages, setStoredPages] = useState(null);
   const [pageStored, setPageStored] = useState(false);
 
@@ -139,7 +142,12 @@ export default function MushafPage() {
   const longPress = useRef(null);
   const longPressFired = useRef(false);
 
-  const pageNo = Math.min(TOTAL, Math.max(1, Number(p) || getLastPage() || 1));
+  // ورد اليوم: صفحتان في اليوم، والتقليب يمشي عليهما لا على المصحف كله.
+  const wirdPages = useMemo(() => (wird ? todayPages() : null), [wird]);
+  const wirdPick = (n) => (wirdPages && wirdPages.includes(n) ? n : wirdPages ? wirdPages[0] : n);
+  const pageNo = wird
+    ? wirdPick(Number(p) || (wirdPages && wirdPages[0]) || 1)
+    : Math.min(TOTAL, Math.max(1, Number(p) || getLastPage() || 1));
   // The printed pages around this one are prepared before the turn: the layout is already in hand
   // and the page's font is already loaded, so a swipe paints a whole page in one go instead of
   // falling back to the text face while it fetches. Only three pages each side are kept; anything
@@ -252,20 +260,27 @@ export default function MushafPage() {
   }, []);
 
   const turn = useCallback((dir) => {
-    const next = Math.min(TOTAL, Math.max(1, pageNo + dir));
+    let next;
+    if (wirdPages) {
+      const at = wirdPages.indexOf(pageNo);
+      next = wirdPages[at + dir];
+      if (!next) return;
+    } else {
+      next = Math.min(TOTAL, Math.max(1, pageNo + dir));
+    }
     if (next === pageNo) return;
     // Turning a page replaces the entry: flipping through the mushaf must not fill up the
     // back button with every page the reader passed.
-    navigate(`/mushaf/page/${next}`, { replace: true });
-  }, [pageNo, navigate]);
+    navigate(wirdPages ? `/wird/page/${next}` : `/mushaf/page/${next}`, { replace: true });
+  }, [pageNo, navigate, wirdPages]);
 
   // Where the reader stopped, kept on this device for the index's "متابعة القراءة".
   useEffect(() => {
-    if (!page) return;
+    if (!page || wird) return;
     setLastPage(pageNo);
     const [s, a] = page.first.split(':').map(Number);
     setLastRead({ surah: s, surahName: data.surah(s)?.name || '', ayah: a, page: pageNo });
-  }, [pageNo, page, data]);
+  }, [pageNo, page, data, wird]);
 
   // A link that carries an ayah marks the line it is printed on for a moment.
   useEffect(() => {
@@ -630,6 +645,21 @@ export default function MushafPage() {
           </div>
         </div>
       </div>
+
+      {wird && (
+        <button
+          type="button"
+          className={'wird-tick' + (wirdDone ? ' is-done' : '')}
+          aria-pressed={wirdDone}
+          onClick={() => {
+            const next = !wirdDone;
+            setWirdDoneState(next);
+            setWirdDone(next);
+          }}
+        >
+          {wirdDone ? '✓ تم ورد اليوم' : 'ورد اليوم · صفحة ' + arNum(wirdPages[0]) + ' و' + arNum(wirdPages[1])}
+        </button>
+      )}
 
       <div className="mushaf-tools-gap" aria-hidden="true" />
       {quran && (
