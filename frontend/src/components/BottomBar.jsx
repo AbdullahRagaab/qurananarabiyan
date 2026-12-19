@@ -145,7 +145,7 @@ export default function BottomBar() {
       { active: isQuran, go: () => navigate('/mushaf') },
       { active: isTafsir, go: () => navigate('/tafsir') },
     ]),
-    ...barLinks.map((l) => ({ active: loc.pathname === l.to, go: () => navigate(l.to) })),
+    ...barLinks.map((l) => ({ active: isHere(l.to), go: () => navigate(l.to) })),
     ...pinned.map((label) => ({ active: onPage && tab === label, go: () => goTab(label) })),
   ];
   const swipeRef = useRef(null);
@@ -185,8 +185,8 @@ export default function BottomBar() {
       if (!st || st.blocked) return;
       const at = st.items.findIndex((i) => i.active);
       if (at < 0) return;
-      // the bar reads right to left: a swipe to the left moves to the next tab on the left
-      const to = dx < 0 ? at + 1 : at - 1;
+      // A swipe to the right moves to the next tab and a swipe to the left to the one before it.
+      const to = dx < 0 ? at - 1 : at + 1;
       if (to < 0 || to >= st.items.length) return;
       st.items[to].go();
     };
