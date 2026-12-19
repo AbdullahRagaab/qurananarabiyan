@@ -2,7 +2,7 @@ import ThemeToggle from '../ThemeToggle';
 import NavMenu from '../NavMenu';
 import PageHeader from '../components/PageHeader';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { defaultReciter, lastReciter } from '../player';
 import { Skeleton } from '../components/Loading';
 import MushafTools from '../components/MushafTools';
@@ -96,18 +96,35 @@ function Shell({ children, onTap }) {
   );
 }
 
-export default function Quran() {
+// Where /mushaf sends a reader who has already read something: the printed page he was on, or
+// the surah and ayah he was scrolling, in whichever of the two he was last reading. Null for a
+// visitor with no saved place, who gets the surah index.
+export function mushafResumePath() {
+  const last = getLastRead();
+  if (getMushafMode() === 'scroll' && last && last.surah) {
+    return `/mushaf/${last.surah}?ayah=${last.ayah || 1}`;
+  }
+  const page = getLastPage();
+  if (page) return `/mushaf/page/${page}`;
+  if (last && last.surah) return `/mushaf/${last.surah}?ayah=${last.ayah || 1}`;
+  return null;
+}
+
+export default function Quran({ resume = false }) {
   const { n } = useParams();
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
   // The surah play button uses the reciter the student picked last in القراء.
   const [reciter, setReciter] = useState(lastReciter());
+  // Read once, before the Quran file is fetched: a reader coming back should not wait on it.
+  const [resumeTo] = useState(() => (resume ? mushafResumePath() : null));
 
   useEffect(() => {
     loadQuran().then(setData).catch(() => setError(true));
   }, []);
   useEffect(() => { if (!reciter) defaultReciter().then(setReciter).catch(() => {}); }, []);
 
+  if (resumeTo) return <Navigate to={resumeTo} replace />;
   if (error) return <Shell><div className="error">تعذّر تحميل المصحف. افتح الصفحة مرة وأنت متصل بالإنترنت، وبعدها يعمل بدون إنترنت.</div></Shell>;
   if (!data) return <Shell><Skeleton variant="list" rows={6} /></Shell>;
 
@@ -236,7 +253,10 @@ function SurahReader({ data, idx, reciter }) {
   // Where the reader stopped, kept on this device so the next visit can pick it up.
   useEffect(() => {
     if (!meta) return undefined;
-    const mark = () => setLastRead({ surah: idx, surahName: meta.name, ayah: readAyah() });
+    const mark = () => {
+      setLastRead({ surah: idx, surahName: meta.name, ayah: readAyah() });
+      setMushafMode('scroll');
+    };
     mark();
     let timer = null;
     const onScroll = () => {
@@ -253,7 +273,7 @@ function SurahReader({ data, idx, reciter }) {
     };
   }, [idx, meta]);
 
-  if (!meta || !verses) return <Shell><div className="error">السورة غير موجودة.</div><Link to="/mushaf">رجوع للفهرس</Link></Shell>;
+  if (!meta || !verses) return <Shell><div className="error">السورة غير موجودة.</div><Link to="/mushaf/index">رجوع للفهرس</Link></Shell>;
 
   // The printed page the reader is on, opened from here.
   async function openPages() {
@@ -276,7 +296,7 @@ function SurahReader({ data, idx, reciter }) {
     <Shell onTap={onReadingTap}>
       <div className="quran-nav">
         <button className="btn small" disabled={idx <= 1} onClick={() => navigate(`/mushaf/${idx - 1}?ayah=1`)}>السورة السابقة</button>
-        <Link className="btn small" to="/mushaf">الفهرس</Link>
+        <Link className="btn small" to="/mushaf/index">الفهرس</Link>
         <button className="btn small" disabled={idx >= 114} onClick={() => navigate(`/mushaf/${idx + 1}?ayah=1`)}>السورة التالية</button>
       </div>
       <div className="quran-listen">

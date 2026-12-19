@@ -286,7 +286,7 @@ export default function MushafTools({ data, surah, surahName, onGo, getAyah, pag
               </button>
             ))}
           </div>
-          <p className="msheet-foot"><Link to="/mushaf" onClick={() => setPanel(null)}>صفحة الفهرس كاملة</Link></p>
+          <p className="msheet-foot"><Link to="/mushaf/index" onClick={() => setPanel(null)}>صفحة الفهرس كاملة</Link></p>
         </Sheet>
       )}
 

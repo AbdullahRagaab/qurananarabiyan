@@ -317,7 +317,10 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
-          <Route path="/mushaf" element={<NoQuranForStudent><Quran /></NoQuranForStudent>} />
+          {/* /mushaf picks up where the reader left off, in the view he was reading; the surah
+              index keeps its own path so it is still one tap away. */}
+          <Route path="/mushaf" element={<NoQuranForStudent><Quran resume /></NoQuranForStudent>} />
+          <Route path="/mushaf/index" element={<NoQuranForStudent><Quran /></NoQuranForStudent>} />
           <Route path="/mushaf/:n" element={<NoQuranForStudent><Quran /></NoQuranForStudent>} />
           {/* The printed page: one page of fifteen lines at a time. Its own path, so the verse
               view stays reachable at /mushaf/:n and a link can point at either. */}

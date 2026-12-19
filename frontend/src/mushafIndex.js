@@ -55,6 +55,16 @@ export const saveBookmark = (place) => {
 export const getLastRead = () => read(LAST_KEY);
 export const setLastRead = (place) => write(LAST_KEY, { ...place, at: Date.now() });
 
+// The view he was reading in, so /mushaf reopens it the same way: the printed page or the
+// scrolling reader. Kept beside the place, on this device.
+const MODE_KEY = 'qa-mushaf-mode';
+export const getMushafMode = () => {
+  try { return localStorage.getItem(MODE_KEY) || ''; } catch (e) { return ''; }
+};
+export const setMushafMode = (mode) => {
+  try { localStorage.setItem(MODE_KEY, mode); } catch (e) { /* private mode */ }
+};
+
 // --- search ---------------------------------------------------------------
 // The Uthmani text writes some letters as small marks and spells some words differently
 // from how people type them, so each verse is held in two plain forms (with and without

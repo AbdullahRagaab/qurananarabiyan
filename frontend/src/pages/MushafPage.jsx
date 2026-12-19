@@ -7,6 +7,7 @@ import PlaySurah from '../components/PlaySurah';
 import { loadQuran } from '../quranText';
 import { arNum, ayahUrl, setLastRead } from '../mushafIndex';
 import { getLastPage, loadMushafPages, loadMushafPage, trimMushafPageCache, setLastPage } from '../mushafPage';
+import { setMushafMode } from '../mushafIndex';
 import { ensureFont, ensureBasmalaFont, releaseFonts, fontFamily, BISMA_CODES, isPageCached, cachedCount, TOTAL as QCF_TOTAL } from '../qcfFonts';
 import OfflineSheet from '../components/MushafOffline';
 import SurahBand from '../components/SurahBand';
@@ -317,6 +318,7 @@ export default function MushafPage({ wird = false }) {
   useEffect(() => {
     if (!page || wird) return;
     setLastPage(pageNo);
+    setMushafMode('page');
     const [s, a] = page.first.split(':').map(Number);
     setLastRead({ surah: s, surahName: data.surah(s)?.name || '', ayah: a, page: pageNo });
   }, [pageNo, page, data, wird]);
