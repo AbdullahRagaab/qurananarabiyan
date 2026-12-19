@@ -125,6 +125,13 @@ export default function Reciters() {
   const refreshSaved = () => savedUrls().then(setSaved);
   useEffect(() => { refreshSaved(); }, []);
 
+  // The route decides which reciter is open. /reciters and /reciters/:id are the same screen
+  // instance now, so the id is followed instead of read once when the screen first appeared.
+  useEffect(() => {
+    if (id) { setOpenId(String(id)); return; }
+    if (!(loc.state && loc.state.openId)) setOpenId(null);
+  }, [id, loc.state]);
+
   useEffect(() => {
     if (dataCache) return;
     loadReciters().then((r) => { dataCache = r; setAll(r); }).catch(() => setError(true));
