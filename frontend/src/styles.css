@@ -3332,7 +3332,12 @@ body.qa-mpage-tools-open .wird-bar { display: flex; }
 .wird-bar-done.is-done {
   background: var(--mpage-band); border-color: var(--mpage-band); color: var(--mpage-paper);
 }
-.wird-bar-field { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
+/* الصفحة كلها تكتب label كعمود؛ هنا الحقل وسَطره في صف واحد. */
+.wird-bar-field {
+  display: flex; flex-direction: row; align-items: center; gap: 4px;
+  margin: 0; font-size: 12px; font-weight: 400; color: var(--muted); white-space: nowrap;
+}
+.wird-bar-done { flex: 0 0 auto; }
 .wird-bar-field input {
   width: 52px; padding: 4px 6px; border-radius: 8px;
   border: 1px solid var(--border); background: var(--card); color: inherit;
