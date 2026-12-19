@@ -24,7 +24,7 @@ import DailyDua from './DailyDua';
 import Hadith from './pages/Hadith';
 import Prayer from './pages/Prayer';
 import Qibla from './pages/Qibla';
-import Wird from './pages/Wird';
+import Wird, { WirdEntry } from './pages/Wird';
 import Reciters from './pages/Reciters';
 import CalendarPage from './pages/CalendarPage';
 import Adhkar from './pages/Adhkar';
@@ -332,7 +332,9 @@ export default function App() {
           <Route path="/hadith/h/:id" element={<Hadith />} />
           <Route path="/prayer" element={<Prayer />} />
           <Route path="/qibla" element={<Qibla />} />
-          <Route path="/wird" element={<NoQuranForStudent><Wird /></NoQuranForStudent>} />
+          <Route path="/wird" element={<NoQuranForStudent><WirdEntry /></NoQuranForStudent>} />
+          {/* The wird's own scrolling text view, opened from وضع الآيات inside the page view. */}
+          <Route path="/wird/text" element={<NoQuranForStudent><Wird /></NoQuranForStudent>} />
           {/* ورد اليوم in the printed page view: today's first page, turning through the wird. */}
           <Route path="/wird/page" element={<NoQuranForStudent><MushafPage wird /></NoQuranForStudent>} />
           <Route path="/wird/page/:p" element={<NoQuranForStudent><MushafPage wird /></NoQuranForStudent>} />

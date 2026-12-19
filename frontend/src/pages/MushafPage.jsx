@@ -10,7 +10,7 @@ import { ensureFont, ensureBasmalaFont, releaseFonts, fontFamily, BISMA_CODES, i
 import OfflineSheet from '../components/MushafOffline';
 import SurahBand from '../components/SurahBand';
 import { useReadingFocus } from '../readingFocus';
-import { todayPages, isWirdDone, setWirdDone } from './Wird';
+import { wirdPagesNow, isWirdDone, setWirdDone } from './Wird';
 import { setOverlay, useBackClose } from '../overlay';
 
 // The printed page: fifteen lines laid out exactly as the Madani mushaf prints them, one page
@@ -143,7 +143,7 @@ export default function MushafPage({ wird = false }) {
   const longPressFired = useRef(false);
 
   // ورد اليوم: صفحتان في اليوم، والتقليب يمشي عليهما لا على المصحف كله.
-  const wirdPages = useMemo(() => (wird ? todayPages() : null), [wird]);
+  const wirdPages = useMemo(() => (wird ? wirdPagesNow() : null), [wird]);
   const wirdPick = (n) => (wirdPages && wirdPages.includes(n) ? n : wirdPages ? wirdPages[0] : n);
   const pageNo = wird
     ? wirdPick(Number(p) || (wirdPages && wirdPages[0]) || 1)
@@ -657,7 +657,11 @@ export default function MushafPage({ wird = false }) {
             setWirdDone(next);
           }}
         >
-          {wirdDone ? '✓ تم ورد اليوم' : 'ورد اليوم · صفحة ' + arNum(wirdPages[0]) + ' و' + arNum(wirdPages[1])}
+          {wirdDone
+            ? '✓ تم ورد اليوم'
+            : 'ورد اليوم · ' + (wirdPages.length > 1
+              ? 'صفحة ' + arNum(wirdPages[0]) + ' إلى ' + arNum(wirdPages[wirdPages.length - 1])
+              : 'صفحة ' + arNum(wirdPages[0]))}
         </button>
       )}
 
@@ -671,7 +675,7 @@ export default function MushafPage({ wird = false }) {
           onGo={(s, a) => navigate(`/mushaf/page/${data.pageOf(s, a)}`)}
           onGoPage={(n) => navigate(`/mushaf/page/${n}`)}
           getAyah={() => firstAyah}
-          onScrollView={() => navigate(`/mushaf/${firstSurah}?ayah=${firstAyah}`)}
+          onScrollView={() => navigate(wird ? '/wird/text' : `/mushaf/${firstSurah}?ayah=${firstAyah}`)}
         />
       )}
 

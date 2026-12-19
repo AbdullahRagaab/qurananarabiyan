@@ -3305,6 +3305,14 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
   opacity: .8;
 }
 .wird-tick.is-done { background: rgba(20, 83, 45, .85); opacity: 1; }
+/* ضبط الورد: كم صفحة ومن أي صفحة، في بطاقة الورد نفسها. */
+.wird-config { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0 6px; }
+.wird-config label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.wird-config input {
+  width: 74px; padding: 6px 8px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--card); color: inherit;
+  font: inherit; font-size: 14px; text-align: center;
+}
 
 /* ---------- ملء الشاشة ---------- */
 .mpage-full .mpage-content { padding: 0; gap: 0; }
