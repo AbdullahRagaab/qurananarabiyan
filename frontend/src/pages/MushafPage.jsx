@@ -651,6 +651,11 @@ export default function MushafPage({ wird = false }) {
           type="button"
           className={'wird-tick' + (wirdDone ? ' is-done' : '')}
           aria-pressed={wirdDone}
+          aria-label={wirdDone
+            ? 'ورد اليوم تم'
+            : 'ورد اليوم · ' + (wirdPages.length > 1
+              ? 'صفحة ' + arNum(wirdPages[0]) + ' إلى ' + arNum(wirdPages[wirdPages.length - 1])
+              : 'صفحة ' + arNum(wirdPages[0]))}
           onClick={() => {
             const next = !wirdDone;
             setWirdDoneState(next);
@@ -660,8 +665,8 @@ export default function MushafPage({ wird = false }) {
           {wirdDone
             ? '✓ تم ورد اليوم'
             : 'ورد اليوم · ' + (wirdPages.length > 1
-              ? 'صفحة ' + arNum(wirdPages[0]) + ' إلى ' + arNum(wirdPages[wirdPages.length - 1])
-              : 'صفحة ' + arNum(wirdPages[0]))}
+              ? arNum(wirdPages[0]) + '–' + arNum(wirdPages[wirdPages.length - 1])
+              : arNum(wirdPages[0]))}
         </button>
       )}
 
