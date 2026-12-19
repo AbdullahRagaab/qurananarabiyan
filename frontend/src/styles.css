@@ -3298,13 +3298,14 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
 /* ورد اليوم: صفحة الورد نفسها تُقرأ في الصفحة المطبوعة، وهذه علامتها في أعلاها. */
 .wird-tick {
   position: fixed; inset-inline-end: 10px; top: 10px; z-index: 30;
-  max-width: 62vw; padding: 6px 12px; border: 0; border-radius: 999px;
-  background: rgba(0, 0, 0, .28); color: #fff;
+  max-width: 62vw; padding: 5px 11px; border-radius: 999px;
+  border: 1px solid var(--mpage-frame);
+  background: var(--mpage-paper); color: var(--mpage-ink);
   font: inherit; font-size: 12px; line-height: 1.2;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  opacity: .8;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, .22);
 }
-.wird-tick.is-done { background: rgba(20, 83, 45, .85); opacity: 1; }
+.wird-tick.is-done { background: var(--mpage-band); color: var(--mpage-paper); border-color: var(--mpage-band); }
 /* ضبط الورد: كم صفحة ومن أي صفحة، في بطاقة الورد نفسها. */
 .wird-config { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0 6px; }
 .wird-config label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
