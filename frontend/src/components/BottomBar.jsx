@@ -149,7 +149,10 @@ export default function BottomBar() {
     ...pinned.map((label) => ({ active: onPage && tab === label, go: () => goTab(label) })),
   ];
   const swipeRef = useRef(null);
-  swipeRef.current = { items: swipeItems, blocked: open, reading: /^\/mushaf\/[^/]+/.test(loc.pathname) };
+  // On the page-turn screens the horizontal swipe turns a page, so the bar leaves it alone
+  // there: the mushaf reader, the mushaf page and the wird page.
+  const pageTurnScreen = /^\/mushaf\/[^/]+/.test(loc.pathname) || /^\/wird\/page(\/|$)/.test(loc.pathname);
+  swipeRef.current = { items: swipeItems, blocked: open, reading: pageTurnScreen };
   useEffect(() => {
     let start = null;
     // A touch that begins on something that scrolls sideways, a field, a slider or a dialog
