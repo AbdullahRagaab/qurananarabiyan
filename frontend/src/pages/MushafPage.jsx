@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import PageHeader from '../components/PageHeader';
 import MushafTools from '../components/MushafTools';
@@ -302,7 +302,8 @@ export default function MushafPage() {
   // The type size. A printed mushaf is set in one size from the first page to the last, so the
   // page takes the size the widest line of the whole book allows and keeps it: never smaller than
   // the reading floor, and never so large that a line wraps or its ink outgrows its row.
-  useEffect(() => {
+  // Before the first paint, so the page is never shown at one size and then set at another.
+  useLayoutEffect(() => {
     const el = linesRef.current;
     if (!el || !page) return;
     const rows = [...el.children].filter((r) => r.dataset.l && r.children.length);
@@ -365,7 +366,9 @@ export default function MushafPage() {
 
     // كل سطر يُمدّ إلى عرض الصفحة كما في المطبوع: مقياس أفقي بسيط للسطر، لا يغيّر حجم الحرف ولا
     // تباعد الأسطر، ويُترك السطر الذي لا يحتاج أكثر من واحد بالمئة كما هو.
-    requestAnimationFrame(() => {
+    // In the same pass as the size and the pitch: the page is never painted unjustified and then
+    // pulled out to the margins a frame later.
+    {
       const box = el.clientWidth;
       for (const r of [...el.children]) {
         const inner = r.firstElementChild;
@@ -384,7 +387,7 @@ export default function MushafPage() {
           inner.style.transform = `scaleX(${k})`;
         }
       }
-    });
+    }
   }, [page, paperW, paperH, fontsReady, useQcf, v2Page]);
 
   // Turning the page with the arrow keys, the way the swipes go.

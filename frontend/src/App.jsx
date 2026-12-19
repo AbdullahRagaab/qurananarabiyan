@@ -64,6 +64,12 @@ class ErrorBoundary extends Component {
   componentDidCatch(error, info) {
     console.error('screen crashed', error, info);
   }
+
+  // The error screen clears when the bar moves to another screen, without rebuilding the screen
+  // that is already on: a page turn inside the mushaf must not tear the page down and redraw it.
+  componentDidUpdate(prev) {
+    if (prev.resetKey !== this.props.resetKey && this.state.failed) this.setState({ failed: false });
+  }
   render() {
     if (this.state.failed) {
       return (
@@ -305,8 +311,9 @@ export default function App() {
       {/* The mini player is not tied to an account: a guest who plays a surah gets the same bar. */}
       {!['/', '/login', '/register'].includes(loc.pathname) && <PlayerBar />}
       {!['/login', '/register'].includes(loc.pathname) && <BottomBar />}
-      {/* Keyed by the path, so the error screen clears when the bar moves to another screen. */}
-      <ErrorBoundary key={loc.pathname}>
+      {/* Told the path instead of keyed by it: the error screen still clears when the bar moves,
+          but a turn inside the mushaf keeps the page it already has instead of rebuilding it. */}
+      <ErrorBoundary resetKey={loc.pathname}>
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
