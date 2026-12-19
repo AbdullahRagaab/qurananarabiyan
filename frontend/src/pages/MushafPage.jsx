@@ -10,7 +10,7 @@ import { ensureFont, ensureBasmalaFont, releaseFonts, fontFamily, BISMA_CODES, i
 import OfflineSheet from '../components/MushafOffline';
 import SurahBand from '../components/SurahBand';
 import { useReadingFocus } from '../readingFocus';
-import { wirdPagesNow } from './Wird';
+import { isWirdDone, setWirdDone, setWirdConfig, wirdConfig } from './Wird';
 import { setOverlay, useBackClose } from '../overlay';
 
 // The printed page: fifteen lines laid out exactly as the Madani mushaf prints them, one page
@@ -130,6 +130,14 @@ export default function MushafPage({ wird = false }) {
   // device the same page is drawn in the text face, so the reader never waits on an empty page.
   const [offline, setOffline] = useState(false);
   // الشريط السفلي وأدوات المصحف تظهر بلمسة في وسط الصفحة وتختفي بمثلها؛ الشريط العلوي لا يعود أبدًا
+  // ورد اليوم في وضع الصفحة: عدده وصفحته كما ضبطه، وعلامة إتمامه، في شريط يظهر مع الأدوات.
+  const [wirdCfg, setWirdCfgState] = useState(() => (wird ? wirdConfig() : null));
+  const [wirdDone, setWirdDoneState] = useState(() => (wird ? isWirdDone() : false));
+  // الحقلان يحتفظان بالنص كما هو مكتوب، فارغًا أو ناقصًا، حتى يخرج المؤشر منهما.
+  const [wirdDraft, setWirdDraft] = useState(() => {
+    const c = wird ? wirdConfig() : { count: 2, start: 1 };
+    return { count: String(c.count), start: String(c.start) };
+  });
   const [storedPages, setStoredPages] = useState(null);
   const [pageStored, setPageStored] = useState(false);
 
@@ -141,7 +149,12 @@ export default function MushafPage({ wird = false }) {
   const longPressFired = useRef(false);
 
   // ورد اليوم: صفحتان في اليوم، والتقليب يمشي عليهما لا على المصحف كله.
-  const wirdPages = useMemo(() => (wird ? wirdPagesNow() : null), [wird]);
+  const wirdPages = useMemo(() => {
+    if (!wird || !wirdCfg) return null;
+    const out = [];
+    for (let i = 0; i < wirdCfg.count; i += 1) out.push(((wirdCfg.start - 1 + i) % 604) + 1);
+    return out;
+  }, [wird, wirdCfg]);
   const wirdPick = (n) => (wirdPages && wirdPages.includes(n) ? n : wirdPages ? wirdPages[0] : n);
   const pageNo = wird
     ? wirdPick(Number(p) || (wirdPages && wirdPages[0]) || 1)
@@ -256,6 +269,24 @@ export default function MushafPage({ wird = false }) {
     go();
     return () => { live = false; };
   }, []);
+
+  // ضبط الورد من داخل صفحة المصحف: العدد والصفحة يُحفظان كما في صفحة الورد، والفراغ أو الرقم
+  // الناقص مسموح أثناء الكتابة، والتصحيح عند الخروج من الحقل.
+  const commitWirdField = (which, raw) => {
+    const base = wirdCfg || wirdConfig();
+    const max = which === 'count' ? 20 : 604;
+    const n = Math.round(Number(raw));
+    const value = Number.isFinite(n) && String(raw).trim() !== ''
+      ? Math.min(max, Math.max(1, n))
+      : base[which];
+    const next = { ...base, [which]: value };
+    setWirdCfgState(next);
+    setWirdConfig(next);
+    setWirdDraft({ count: String(next.count), start: String(next.start) });
+    const pages = [];
+    for (let i = 0; i < next.count; i += 1) pages.push(((next.start - 1 + i) % 604) + 1);
+    if (!pages.includes(pageNo)) navigate(`/wird/page/${pages[0]}`, { replace: true });
+  };
 
   const turn = useCallback((dir) => {
     let next;
@@ -644,6 +675,47 @@ export default function MushafPage({ wird = false }) {
           </div>
         </div>
       </div>
+
+      {wird && (
+        <div className="wird-bar" role="group" aria-label="ورد اليوم">
+          <button
+            type="button"
+            className={'wird-bar-done' + (wirdDone ? ' is-done' : '')}
+            aria-pressed={wirdDone}
+            onClick={() => {
+              const next = !wirdDone;
+              setWirdDoneState(next);
+              setWirdDone(next);
+            }}
+          >
+            {wirdDone ? '✓ تم الورد' : 'تم الورد'}
+          </button>
+          <label className="wird-bar-field">
+            <span>صفحات</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min="1"
+              max="20"
+              value={wirdDraft.count}
+              onChange={(e) => setWirdDraft((d) => ({ ...d, count: e.target.value }))}
+              onBlur={(e) => commitWirdField('count', e.target.value)}
+            />
+          </label>
+          <label className="wird-bar-field">
+            <span>من صفحة</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min="1"
+              max="604"
+              value={wirdDraft.start}
+              onChange={(e) => setWirdDraft((d) => ({ ...d, start: e.target.value }))}
+              onBlur={(e) => commitWirdField('start', e.target.value)}
+            />
+          </label>
+        </div>
+      )}
 
       <div className="mushaf-tools-gap" aria-hidden="true" />
       {quran && (

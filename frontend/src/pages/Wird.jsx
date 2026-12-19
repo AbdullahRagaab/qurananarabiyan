@@ -112,6 +112,8 @@ function pageVerses(p, data) {
 export function WirdCard() {
   const [pages] = useState(wirdPagesNow);
   const [done, setDone] = useState(isWirdDone);
+  // النص كما هو مكتوب في الحقلين، لا الرقم بعد تصحيحه: وإلا امتلأ الحقل بالواحد عند محوه.
+  const [draft, setDraft] = useState(() => ({ count: String(cfg.count), start: String(cfg.start) }));
 
   function toggle() {
     const next = !done;
@@ -153,6 +155,8 @@ export default function Wird() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
   const [done, setDone] = useState(isWirdDone);
+  // النص كما هو مكتوب في الحقلين، لا الرقم بعد تصحيحه: وإلا امتلأ الحقل بالواحد عند محوه.
+  const [draft, setDraft] = useState(() => ({ count: String(cfg.count), start: String(cfg.start) }));
   // The pages are the reading; the card above them carries the count, the start and the tick box.
   const onReadingTap = useReadingFocus(!!data);
 
@@ -173,6 +177,17 @@ export default function Wird() {
     };
     setCfg(clean);
     setWirdConfig(clean);
+    setDraft({ count: String(clean.count), start: String(clean.start) });
+  }
+
+  // الحقل يُكتب فيه كما يشاء: يمكن محوه وترك رقم ناقص، ولا يُصحَّح إلا عند الخروج منه.
+  function commit(which, raw) {
+    const max = which === 'count' ? 20 : 604;
+    const n = Math.round(Number(raw));
+    const value = Number.isFinite(n) && String(raw).trim() !== ''
+      ? Math.min(max, Math.max(1, n))
+      : cfg[which];
+    save({ ...cfg, [which]: value });
   }
 
   function toggle() {
@@ -201,8 +216,9 @@ export default function Wird() {
                 inputMode="numeric"
                 min="1"
                 max="20"
-                value={cfg.count}
-                onChange={(e) => save({ ...cfg, count: e.target.value })}
+                value={draft.count}
+                onChange={(e) => setDraft((d) => ({ ...d, count: e.target.value }))}
+                onBlur={(e) => commit('count', e.target.value)}
               />
             </label>
             <label>
@@ -212,8 +228,9 @@ export default function Wird() {
                 inputMode="numeric"
                 min="1"
                 max="604"
-                value={cfg.start}
-                onChange={(e) => save({ ...cfg, start: e.target.value })}
+                value={draft.start}
+                onChange={(e) => setDraft((d) => ({ ...d, start: e.target.value }))}
+                onBlur={(e) => commit('start', e.target.value)}
               />
             </label>
           </div>

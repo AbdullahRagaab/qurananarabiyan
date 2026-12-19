@@ -1468,6 +1468,7 @@ input, select, textarea { min-height: 44px; }
   body.qa-reading-focus .quran-listen,
   body.qa-reading-focus .quran-credit,
   body.qa-reading-focus .mushaf-tools-gap,
+  body.qa-reading-focus .wird-bar,
   body.qa-reading-focus .qa-reading-hide { display: none !important; }
   /* Nothing is left under the page, so the bars' reserves go with them and the page keeps the
      whole screen. */
@@ -3302,6 +3303,40 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
   width: 74px; padding: 6px 8px; border-radius: 8px;
   border: 1px solid var(--border); background: var(--card); color: inherit;
   font: inherit; font-size: 14px; text-align: center;
+}
+
+/* شريط الورد داخل صفحة المصحف: يظهر مع أدوات المصحف ويختفي معها، ويقف فوقها مباشرة.
+   فيه علامة إتمام ورد اليوم، وعدد صفحاته، والصفحة التي يبدأ منها. */
+.wird-bar {
+  position: fixed;
+  inset-inline: 0;
+  margin-inline: auto;
+  width: min(calc(100vw - 20px), 840px);
+  bottom: calc(var(--nav-h-real, calc(var(--nav-h) + var(--more-h) + env(safe-area-inset-bottom, 0px))) + var(--mt-h) + 6px);
+  z-index: var(--z-tools);
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .10);
+}
+body.qa-mpage-tools-open .wird-bar { display: flex; }
+.wird-bar-done {
+  padding: 6px 10px; border-radius: 999px; white-space: nowrap;
+  border: 1px solid var(--border); background: var(--card); color: inherit;
+  font: inherit; font-size: 12px; line-height: 1.2;
+}
+.wird-bar-done.is-done {
+  background: var(--mpage-band); border-color: var(--mpage-band); color: var(--mpage-paper);
+}
+.wird-bar-field { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
+.wird-bar-field input {
+  width: 52px; padding: 4px 6px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--card); color: inherit;
+  font: inherit; font-size: 13px; text-align: center;
 }
 
 /* ---------- ملء الشاشة ---------- */
