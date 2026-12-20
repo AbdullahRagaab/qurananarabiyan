@@ -446,32 +446,23 @@ export default function MushafPage({ wird = false }) {
           inner.style.transform = `scaleX(${k})`;
         }
       }
-      // ثم يُمدّ العمود كله إلى عرض الورق نفسه من حرفه الأيسر: فراغ اليسار يبقى كما هو في المطبوع
-      // بالضبط، ويصير فراغ اليمين مثله. الصفحة القصيرة تبقى كما هي، فلا تُمدّ سطورها القصيرة.
+      // ثم يُمدّ كل سطر إلى حرف الورق الأيمن نفسه، من حرفه الأيسر الذي هو عليه: فلا يتحرك اليسار
+      // عن موضعه في المطبوع، ويصير فراغ اليمين مثله. السطر القصير يبقى كما هو، فلا يُمدّ مدًّا فاحشًا.
       if (fullPage) {
         const paper = el.closest('.mpaper');
         if (paper) {
           const pr = paper.getBoundingClientRect();
-          let minL = Infinity;
-          let maxR = -Infinity;
           for (const r of [...el.children]) {
             if (!r.dataset.l || !r.firstElementChild) continue;
             const rg = document.createRange();
             rg.selectNodeContents(r);
             const b = rg.getBoundingClientRect();
             if (!b.width) continue;
-            if (b.left < minL) minL = b.left;
-            if (b.right > maxR) maxR = b.right;
-          }
-          const span = maxR - minL;
-          const leftGap = minL - pr.left;
-          // 1.1 سقف أمان فقط: لا يبلغه سطر ممتلئ، وإنما يمنع مدًّا فاحشًا لو تغيّر شيء في القياس.
-          const k2 = span > 0 ? Math.min(1.1, (pr.width - leftGap) / span) : 1;
-          if (k2 > 1.001) {
-            for (const r of [...el.children]) {
-              if (!r.dataset.l) continue;
+            const leftGap = b.left - pr.left;
+            const k2 = (pr.width - leftGap) / b.width;
+            if (k2 > 1.001 && k2 <= 1.1) {
               const rr = r.getBoundingClientRect();
-              r.style.transformOrigin = `${minL - rr.left}px center`;
+              r.style.transformOrigin = `${b.left - rr.left}px center`;
               r.style.transform = `scaleX(${k2})`;
             }
           }
