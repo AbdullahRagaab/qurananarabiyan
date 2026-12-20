@@ -460,7 +460,11 @@ export default function MushafPage({ wird = false }) {
             if (!b.width) continue;
             const leftGap = b.left - pr.left;
             const k2 = (pr.width - leftGap) / b.width;
-            if (k2 > 1.001 && k2 <= 1.1) {
+            // السطر الذي يملأ الصفحة يبلغ حرف الورق الأيمن مهما صغر الخط: على الشاشات القصيرة
+            // يُحسب الخط من الارتفاع فيقصر السطر عن الحرف، وكان سقف 1.1 يتركه على حاله فلا يرى
+            // القارئ فرقًا. السطر الذي يختم سورة يبقى على السقف القديم، فلا يُمدّ سطر قصير مدًّا فاحشًا.
+            const ceiling = r.classList.contains('is-full') ? 1.5 : 1.1;
+            if (k2 > 1.001 && k2 <= ceiling) {
               const rr = r.getBoundingClientRect();
               r.style.transformOrigin = `${b.left - rr.left}px center`;
               r.style.transform = `scaleX(${k2})`;
