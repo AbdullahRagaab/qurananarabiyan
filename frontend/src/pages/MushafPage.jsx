@@ -13,7 +13,7 @@ import { ensureFont, ensureBasmalaFont, releaseFonts, fontFamily, BISMA_CODES, i
 import OfflineSheet from '../components/MushafOffline';
 import SurahBand from '../components/SurahBand';
 import { useReadingFocus } from '../readingFocus';
-import { isWirdDone, setWirdDone, setWirdConfig, wirdConfig } from './Wird';
+import { completeWird, isWirdDone, setWirdDone, setWirdConfig, wirdConfig, wirdOwed, wirdOwedLine, wirdSync } from './Wird';
 import { setOverlay, useBackClose } from '../overlay';
 
 // The printed page: fifteen lines laid out exactly as the Madani mushaf prints them, one page
@@ -136,6 +136,7 @@ export default function MushafPage({ wird = false }) {
   // ورد اليوم في وضع الصفحة: عدده وصفحته كما ضبطه، وعلامة إتمامه، في شريط يظهر مع الأدوات.
   const [wirdCfg, setWirdCfgState] = useState(() => (wird ? wirdConfig() : null));
   const [wirdDone, setWirdDoneState] = useState(() => (wird ? isWirdDone() : false));
+  const [wirdOwedState, setWirdOwedState] = useState(() => (wird ? (wirdSync(), wirdOwed()) : 0));
   // الحقلان يحتفظان بالنص كما هو مكتوب، فارغًا أو ناقصًا، حتى يخرج المؤشر منهما.
   const [wirdDraft, setWirdDraft] = useState(() => {
     const c = wird ? wirdConfig() : { count: 2, start: 1 };
@@ -699,12 +700,27 @@ export default function MushafPage({ wird = false }) {
             <span className="wird-bar-date">{wirdDate}</span>
             <span className="wird-bar-rule" aria-hidden="true" />
           </div>
+          {wirdOwedState > 0 && (
+            <p className="wird-bar-owed">{wirdOwedLine(wirdOwedState, (wirdCfg || wirdConfig()).count)}</p>
+          )}
           <div className="wird-bar-row">
             <button
               type="button"
               className={'wird-bar-done' + (wirdDone ? ' is-done' : '')}
               aria-pressed={wirdDone}
               onClick={() => {
+                // ورد متراكم عليه: القراءة تسدّد يومًا متأخرًا وتقدّم الصفحات، وإلا سجّلت ورد اليوم.
+                if (wirdOwedState > 0) {
+                  const r = completeWird();
+                  setWirdCfgState({ start: r.start, count: r.count });
+                  setWirdDraft({ count: String(r.count), start: String(r.start) });
+                  setWirdOwedState(r.owed);
+                  setWirdDoneState(isWirdDone());
+                  const nextPages = [];
+                  for (let i = 0; i < r.count; i += 1) nextPages.push(((r.start - 1 + i) % 604) + 1);
+                  if (!nextPages.includes(pageNo)) navigate(`/wird/page/${nextPages[0]}`, { replace: true });
+                  return;
+                }
                 const next = !wirdDone;
                 setWirdDoneState(next);
                 setWirdDone(next);
