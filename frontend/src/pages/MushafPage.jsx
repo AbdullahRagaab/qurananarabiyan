@@ -421,10 +421,9 @@ export default function MushafPage({ wird = false }) {
     const pitch = Math.max(12, Math.floor(el.clientHeight / 15));
     el.style.setProperty('--mpage-row', pitch + 'px');
 
-    // كل سطر يُمدّ إلى عرض الصفحة كما في المطبوع: مقياس أفقي بسيط للسطر، لا يغيّر حجم الحرف ولا
-    // تباعد الأسطر، ويُترك السطر الذي لا يحتاج أكثر من واحد بالمئة كما هو.
-    // In the same pass as the size and the pitch: the page is never painted unjustified and then
-    // pulled out to the margins a frame later.
+    // كل سطر في وسط الورق بالبناء نفسه: لا يُزحزح الحرف إلى جهة دون الأخرى، فيكون الفراغ عن
+    // يمينه مثل الفراغ عن يساره على أي شاشة وأي حجم حرف. المقياس الأفقي البسيط يُوسَّع من المركز
+    // فلا يحرّك السطر عن وسطه، ولا شيء بعده يعتمد على قياس عرض السطر فيُزيحه.
     {
       const box = el.clientWidth;
       for (const r of [...el.children]) {
@@ -442,33 +441,8 @@ export default function MushafPage({ wird = false }) {
         if (!w || !box) continue;
         const k = Math.min(1.06, box / w);
         if (k > 1.01) {
-          inner.style.transformOrigin = 'right center';
+          inner.style.transformOrigin = 'center center';
           inner.style.transform = `scaleX(${k})`;
-        }
-      }
-      // ثم يُمدّ كل سطر إلى حرف الورق الأيمن نفسه، من حرفه الأيسر الذي هو عليه: فلا يتحرك اليسار
-      // عن موضعه في المطبوع، ويصير فراغ اليمين مثله. السطر القصير يبقى كما هو، فلا يُمدّ مدًّا فاحشًا.
-      if (fullPage) {
-        const paper = el.closest('.mpaper');
-        if (paper) {
-          const pr = paper.getBoundingClientRect();
-          for (const r of [...el.children]) {
-            if (!r.dataset.l || !r.firstElementChild) continue;
-            const rg = document.createRange();
-            rg.selectNodeContents(r);
-            const b = rg.getBoundingClientRect();
-            if (!b.width) continue;
-            const leftGap = b.left - pr.left;
-            // الفراغ الأيمن يصير مثل الفراغ الأيسر نفسه، لا صفرًا: على الشاشة القصيرة يُحسب الخط
-            // من الارتفاع فيقصر السطر عن الورق ويُوسَّط، فيكون فراغه الأيسر كبيرًا؛ ولذلك كان
-            // سقف 1.1 يترك السطر على حاله فيرى القارئ الفراغ القديم بعينه.
-            const k2 = (pr.width - 2 * leftGap) / b.width;
-            if (k2 > 1.001 && k2 <= 1.5) {
-              const rr = r.getBoundingClientRect();
-              r.style.transformOrigin = `${b.left - rr.left}px center`;
-              r.style.transform = `scaleX(${k2})`;
-            }
-          }
         }
       }
     }
