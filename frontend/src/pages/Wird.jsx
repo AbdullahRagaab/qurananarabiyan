@@ -127,7 +127,7 @@ function plural(n, one, two, few, many) {
 export function wirdOwedLine(owed = wirdOwed(), count = wirdConfig().count) {
   if (!owed) return '';
   const days = plural(owed, 'يومًا واحدًا', 'يومين', 'أيام', 'يومًا');
-  const pages = plural(owed * count, 'صفحة واحدة', 'صفحتين', 'صفحات', 'صفحة');
+  const pages = plural(owed * count, 'صفحة واحدة', 'صفحتان', 'صفحات', 'صفحة');
   return `أنت متأخر ${days}، وعليك ${pages}.`;
 }
 
