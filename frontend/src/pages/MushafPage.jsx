@@ -391,8 +391,8 @@ export default function MushafPage({ wird = false }) {
       // Two limits, and the smaller wins: the width the widest line of the book allows, and the
       // height fifteen rows plus the foot line allow. On a phone the height is what binds, and
       // taking the size from the width alone pushed the last row under the footer.
-      // عرض النص هو عرض الورق بعد حاشيته الجانبية (4px) وإطاره (1px) على كل جانب.
-      const byWidth = (paperW > 0 ? paperW - 10 : el.clientWidth) / 16.364;
+      // عرض النص هو عرض الورق بعد حاشيته الجانبية (1px) وإطاره (1px) على كل جانب.
+      const byWidth = (paperW > 0 ? paperW - 4 : el.clientWidth) / 16.364;
       const rowInk = 2.344; // a row of the print is this many times the type size
       const byHeight = el.clientHeight / (15 * rowInk);
       size = Math.min(60, byWidth, byHeight);

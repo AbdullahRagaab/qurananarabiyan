@@ -3134,21 +3134,19 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
   flex: 0 0 auto;
   align-self: flex-start;
   display: flex; flex-direction: column; gap: 4px;
-  /* الحاشية الجانبية صغيرة عمدًا: الصفحة المطبوعة تبدأ نصّها عند الإطار تمامًا، فالورق كله للنص.
-     أربعة بكسلات تترك فراغًا بين الإطار وأول حرف، والخط يُمدّ إلى ما بعدها. */
-  padding: 10px 4px 5px;
+  /* الحاشية الجانبية بكسل واحد: مع إطار الورق نفسه يصير أول حرف على بعد بكسلين من الحرف الأول
+     من الورق، وهو أقرب ما يمكن أن يقف فيه النصّ دون أن يمرّ عليه الإطار. */
+  padding: 10px 1px 5px;
   background: var(--mpage-paper);
   color: var(--mpage-ink);
   border: 1px solid var(--mpage-frame);
   border-radius: 6px;
-  box-shadow:
-    inset 0 0 0 2px var(--mpage-paper),
-    inset 0 0 0 3px var(--mpage-rule),
-    0 10px 26px rgba(24, 40, 28, .14);
+  /* إطار واحد فقط: حدّ الورق نفسه. القاعدة الداخلية كانت تمرّ على الحروف عند هذه الحاشية. */
+  box-shadow: 0 10px 26px rgba(24, 40, 28, .14);
   overflow: hidden;
 }
 [data-theme='dark'] .mpaper {
-  box-shadow: inset 0 0 0 2px var(--mpage-paper), inset 0 0 0 3px var(--mpage-rule), 0 10px 26px rgba(0, 0, 0, .5);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .5);
 }
 
 /* ---------- the surah band: a tinted block between two gold rules ----------
