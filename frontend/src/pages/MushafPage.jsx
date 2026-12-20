@@ -439,7 +439,9 @@ export default function MushafPage({ wird = false }) {
         if (!w || !box) continue;
         const k = Math.min(1.06, box / w);
         if (k > 1.01) {
-          inner.style.transformOrigin = 'right center';
+          // المدّ من الوسط لا من اليمين: السطر يطول من الجانبين بالتساوي، فتبقى المسافة على يمين
+          // الصفحة قد المسافة على شمالها، ولا ينزلق النص إلى الحرف.
+          inner.style.transformOrigin = 'center center';
           inner.style.transform = `scaleX(${k})`;
         }
       }
