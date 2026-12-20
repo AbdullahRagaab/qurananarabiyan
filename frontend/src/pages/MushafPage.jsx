@@ -137,6 +137,10 @@ export default function MushafPage({ wird = false }) {
   const [wirdCfg, setWirdCfgState] = useState(() => (wird ? wirdConfig() : null));
   const [wirdDone, setWirdDoneState] = useState(() => (wird ? isWirdDone() : false));
   const [wirdOwedState, setWirdOwedState] = useState(() => (wird ? (wirdSync(), wirdOwed()) : 0));
+  // فتح الورد وعليه دَين: يُفتح شريط الورد من نفسه ليقرأ ما عليه دون أن يبحث عنه.
+  useEffect(() => {
+    if (wird && wirdOwedState > 0) setTools(true);
+  }, [wird, wirdOwedState]);
   // الحقلان يحتفظان بالنص كما هو مكتوب، فارغًا أو ناقصًا، حتى يخرج المؤشر منهما.
   const [wirdDraft, setWirdDraft] = useState(() => {
     const c = wird ? wirdConfig() : { count: 2, start: 1 };
