@@ -421,16 +421,15 @@ export default function MushafPage({ wird = false }) {
     const pitch = Math.max(12, Math.floor(el.clientHeight / 15));
     el.style.setProperty('--mpage-row', pitch + 'px');
 
-    // كل سطر في وسط الورق بالبناء نفسه: لا يُزحزح الحرف إلى جهة دون الأخرى، فيكون الفراغ عن
-    // يمينه مثل الفراغ عن يساره على أي شاشة وأي حجم حرف. المقياس الأفقي البسيط يُوسَّع من المركز
-    // فلا يحرّك السطر عن وسطه، ولا شيء بعده يعتمد على قياس عرض السطر فيُزيحه.
+    // كل سطر يُمدّ إلى عرض الصفحة كما في المطبوع: مقياس أفقي بسيط للسطر، لا يغيّر حجم الحرف ولا
+    // تباعد الأسطر، ويُترك السطر الذي لا يحتاج أكثر من واحد بالمئة كما هو.
+    // In the same pass as the size and the pitch: the page is never painted unjustified and then
+    // pulled out to the margins a frame later.
     {
       const box = el.clientWidth;
       for (const r of [...el.children]) {
         const inner = r.firstElementChild;
         if (!r.dataset.l || !inner) continue;
-        r.style.transform = '';
-        r.style.transformOrigin = '';
         inner.style.display = 'inline-block';
         inner.style.transform = '';
         // عرض الحبر نفسه، لا الصندوق حوله: الصندوق قد يكون بعرض السطر كاملًا فيعطي مقياسًا واحدًا
@@ -441,7 +440,7 @@ export default function MushafPage({ wird = false }) {
         if (!w || !box) continue;
         const k = Math.min(1.06, box / w);
         if (k > 1.01) {
-          inner.style.transformOrigin = 'center center';
+          inner.style.transformOrigin = 'right center';
           inner.style.transform = `scaleX(${k})`;
         }
       }
