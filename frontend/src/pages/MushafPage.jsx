@@ -430,7 +430,9 @@ export default function MushafPage({ wird = false }) {
       const box = el.clientWidth;
       for (const r of [...el.children]) {
         const inner = r.firstElementChild;
-        if (!r.dataset.l || !inner) continue;
+        // السطر المطبوع يُغلَّف في عنصر واحد، فالمدّ يصيب السطر كله. أما سطور الوضع النصّي فكلمات
+        // متفرقة يتوزّعها space-between، فمدّ أول كلمة فيها يشوّهها ولا يمدّ السطر.
+        if (!r.dataset.l || !inner || !inner.classList.contains('mpage-qcf-in')) continue;
         inner.style.display = 'inline-block';
         inner.style.transform = '';
         // عرض الحبر نفسه، لا الصندوق حوله: الصندوق قد يكون بعرض السطر كاملًا فيعطي مقياسًا واحدًا
