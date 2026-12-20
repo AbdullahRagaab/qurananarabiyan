@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import PageHeader from '../components/PageHeader';
 import MushafTools from '../components/MushafTools';
 import { gregorianDate } from '../components/QaDate';
+import ThemeToggle from '../ThemeToggle';
 import PlaySurah from '../components/PlaySurah';
 import { loadQuran } from '../quranText';
 import { arNum, ayahUrl, setLastRead } from '../mushafIndex';
@@ -689,6 +690,9 @@ export default function MushafPage({ wird = false }) {
           </div>
         </div>
       </div>
+
+      {/* مع بقية الأدوات: مفتاح الوضع الليلي/النهاري في أعلى اليمين، بنفس زر التطبيق. */}
+      {tools && <ThemeToggle />}
 
       {wird && (
         <div className="wird-bar" role="group" aria-label="ورد اليوم">
