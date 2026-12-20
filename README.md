@@ -6,11 +6,15 @@
 
 **A Quran academy platform and a complete public Quran reader in one Arabic, right-to-left web app.**
 
-[**Live app**](https://qurananarabiyan.vercel.app) · [Screenshots](#screenshots) · [Features](#features) · [Getting started](#getting-started)
+[**Live app**](https://qurananarabiyan.vercel.app) · [Demo](#demo) · [Screenshots](#screenshots) · [Features](#features) · [Getting started](#getting-started)
 
 </div>
 
 ---
+
+## Demo
+
+A short walkthrough of the reader and the academy: [watch the demo](https://www.linkedin.com/posts/abdullah-ragabb_reactjs-frontenddevelopment-fullstackdevelopment-ugcPost-7539362017560797184-Qauf/).
 
 ## Screenshots
 
