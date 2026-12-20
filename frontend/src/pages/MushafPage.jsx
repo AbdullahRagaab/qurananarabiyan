@@ -391,8 +391,7 @@ export default function MushafPage({ wird = false }) {
       // Two limits, and the smaller wins: the width the widest line of the book allows, and the
       // height fifteen rows plus the foot line allow. On a phone the height is what binds, and
       // taking the size from the width alone pushed the last row under the footer.
-      // عرض النص هو عرض الورق بعد حاشيته الجانبية (1px) وإطاره (1px) على كل جانب.
-      const byWidth = (paperW > 0 ? paperW - 4 : el.clientWidth) / 16.364;
+      const byWidth = (paperW > 0 ? paperW - 20 : el.clientWidth) / 16.364;
       const rowInk = 2.344; // a row of the print is this many times the type size
       const byHeight = el.clientHeight / (15 * rowInk);
       size = Math.min(60, byWidth, byHeight);
@@ -430,9 +429,9 @@ export default function MushafPage({ wird = false }) {
       const box = el.clientWidth;
       for (const r of [...el.children]) {
         const inner = r.firstElementChild;
-        // السطر المطبوع يُغلَّف في عنصر واحد، فالمدّ يصيب السطر كله. أما سطور الوضع النصّي فكلمات
-        // متفرقة يتوزّعها space-between، فمدّ أول كلمة فيها يشوّهها ولا يمدّ السطر.
-        if (!r.dataset.l || !inner || !inner.classList.contains('mpage-qcf-in')) continue;
+        if (!r.dataset.l || !inner) continue;
+        r.style.transform = '';
+        r.style.transformOrigin = '';
         inner.style.display = 'inline-block';
         inner.style.transform = '';
         // عرض الحبر نفسه، لا الصندوق حوله: الصندوق قد يكون بعرض السطر كاملًا فيعطي مقياسًا واحدًا
@@ -441,14 +440,41 @@ export default function MushafPage({ wird = false }) {
         range.selectNodeContents(inner);
         const w = range.getBoundingClientRect().width;
         if (!w || !box) continue;
-        // المدّ الأقصى 1.12: يكفي لملء الصفحة إلى حاشيتها الصغيرة على شاشة الهاتف حيث يحكم
-        // الارتفاعُ حجمَ الحرف، ولا يبلغ حدًّا يفرّق الكلمات.
-        const k = Math.min(1.12, box / w);
+        const k = Math.min(1.06, box / w);
         if (k > 1.01) {
-          // المدّ من الوسط لا من اليمين: السطر يطول من الجانبين بالتساوي، فتبقى المسافة على يمين
-          // الصفحة قد المسافة على شمالها، ولا ينزلق النص إلى الحرف.
-          inner.style.transformOrigin = 'center center';
+          inner.style.transformOrigin = 'right center';
           inner.style.transform = `scaleX(${k})`;
+        }
+      }
+      // ثم يُمدّ العمود كله إلى عرض الورق نفسه من حرفه الأيسر: فراغ اليسار يبقى كما هو في المطبوع
+      // بالضبط، ويصير فراغ اليمين مثله. الصفحة القصيرة تبقى كما هي، فلا تُمدّ سطورها القصيرة.
+      if (fullPage) {
+        const paper = el.closest('.mpaper');
+        if (paper) {
+          const pr = paper.getBoundingClientRect();
+          let minL = Infinity;
+          let maxR = -Infinity;
+          for (const r of [...el.children]) {
+            if (!r.dataset.l || !r.firstElementChild) continue;
+            const rg = document.createRange();
+            rg.selectNodeContents(r);
+            const b = rg.getBoundingClientRect();
+            if (!b.width) continue;
+            if (b.left < minL) minL = b.left;
+            if (b.right > maxR) maxR = b.right;
+          }
+          const span = maxR - minL;
+          const leftGap = minL - pr.left;
+          // 1.1 سقف أمان فقط: لا يبلغه سطر ممتلئ، وإنما يمنع مدًّا فاحشًا لو تغيّر شيء في القياس.
+          const k2 = span > 0 ? Math.min(1.1, (pr.width - leftGap) / span) : 1;
+          if (k2 > 1.001) {
+            for (const r of [...el.children]) {
+              if (!r.dataset.l) continue;
+              const rr = r.getBoundingClientRect();
+              r.style.transformOrigin = `${minL - rr.left}px center`;
+              r.style.transform = `scaleX(${k2})`;
+            }
+          }
         }
       }
     }
