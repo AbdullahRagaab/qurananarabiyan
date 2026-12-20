@@ -391,7 +391,8 @@ export default function MushafPage({ wird = false }) {
       // Two limits, and the smaller wins: the width the widest line of the book allows, and the
       // height fifteen rows plus the foot line allow. On a phone the height is what binds, and
       // taking the size from the width alone pushed the last row under the footer.
-      const byWidth = (paperW > 0 ? paperW - 20 : el.clientWidth) / 16.364;
+      // عرض النص هو عرض الورق بعد حاشيته الجانبية (4px) وإطاره (1px) على كل جانب.
+      const byWidth = (paperW > 0 ? paperW - 10 : el.clientWidth) / 16.364;
       const rowInk = 2.344; // a row of the print is this many times the type size
       const byHeight = el.clientHeight / (15 * rowInk);
       size = Math.min(60, byWidth, byHeight);
@@ -438,7 +439,9 @@ export default function MushafPage({ wird = false }) {
         range.selectNodeContents(inner);
         const w = range.getBoundingClientRect().width;
         if (!w || !box) continue;
-        const k = Math.min(1.06, box / w);
+        // المدّ الأقصى 1.12: يكفي لملء الصفحة إلى حاشيتها الصغيرة على شاشة الهاتف حيث يحكم
+        // الارتفاعُ حجمَ الحرف، ولا يبلغ حدًّا يفرّق الكلمات.
+        const k = Math.min(1.12, box / w);
         if (k > 1.01) {
           // المدّ من الوسط لا من اليمين: السطر يطول من الجانبين بالتساوي، فتبقى المسافة على يمين
           // الصفحة قد المسافة على شمالها، ولا ينزلق النص إلى الحرف.
