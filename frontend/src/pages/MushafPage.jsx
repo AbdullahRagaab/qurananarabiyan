@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import PageHeader from '../components/PageHeader';
 import MushafTools from '../components/MushafTools';
 import { gregorianDate } from '../components/QaDate';
+import ThemeToggle from '../ThemeToggle';
 import PlaySurah from '../components/PlaySurah';
 import { loadQuran } from '../quranText';
 import { arNum, ayahUrl, setLastRead } from '../mushafIndex';
@@ -12,7 +13,7 @@ import { ensureFont, ensureBasmalaFont, releaseFonts, fontFamily, BISMA_CODES, i
 import OfflineSheet from '../components/MushafOffline';
 import SurahBand from '../components/SurahBand';
 import { useReadingFocus } from '../readingFocus';
-import { isWirdDone, setWirdDone, setWirdConfig, wirdConfig } from './Wird';
+import { completeWird, isWirdDone, setWirdDone, setWirdConfig, wirdConfig, wirdOwed, wirdOwedLine, wirdSync } from './Wird';
 import { setOverlay, useBackClose } from '../overlay';
 
 // The printed page: fifteen lines laid out exactly as the Madani mushaf prints them, one page
@@ -135,6 +136,11 @@ export default function MushafPage({ wird = false }) {
   // ورد اليوم في وضع الصفحة: عدده وصفحته كما ضبطه، وعلامة إتمامه، في شريط يظهر مع الأدوات.
   const [wirdCfg, setWirdCfgState] = useState(() => (wird ? wirdConfig() : null));
   const [wirdDone, setWirdDoneState] = useState(() => (wird ? isWirdDone() : false));
+  const [wirdOwedState, setWirdOwedState] = useState(() => (wird ? (wirdSync(), wirdOwed()) : 0));
+  // فتح الورد وعليه دَين: يُفتح شريط الورد من نفسه ليقرأ ما عليه دون أن يبحث عنه.
+  useEffect(() => {
+    if (wird && wirdOwedState > 0) setTools(true);
+  }, [wird, wirdOwedState]);
   // الحقلان يحتفظان بالنص كما هو مكتوب، فارغًا أو ناقصًا، حتى يخرج المؤشر منهما.
   const [wirdDraft, setWirdDraft] = useState(() => {
     const c = wird ? wirdConfig() : { count: 2, start: 1 };
@@ -636,6 +642,8 @@ export default function MushafPage({ wird = false }) {
   });
 
   const firstSurah = Number(page.first.split(':')[0]);
+  // السورة التي تُفتح بها الصفحة: اسمها ومكية أو مدنية، لرأس الصفحة، كما في المصحف المطبوع.
+  const pageSurah = data?.surah?.(firstSurah) || null;
   const firstAyah = Number(page.first.split(':')[1]);
 
   // What is stored on this device, said plainly. On a phone this line does not sit under the
@@ -670,6 +678,11 @@ export default function MushafPage({ wird = false }) {
           style={{ width: paperW || undefined, height: paperH || undefined, '--mpage-w': paperW || undefined }}
           onClick={onReadingTap}
         >
+          {/* رأس الصفحة: اسم السورة التي تُفتح بها الصفحة ومكية أو مدنية، بخط التذييل نفسه وحجمه. */}
+          <div className="mpage-head">
+            <span>{pageSurah ? `سورة ${pageSurah.name}` : ''}</span>
+            <span>{pageSurah ? (pageSurah.place === 'makkah' ? 'مكية' : 'مدنية') : ''}</span>
+          </div>
           {topHead && <div className="mpage-band is-top">{band(topHead.s)}</div>}
           <div
             className={'mpage-lines' + (useQcf ? ' is-qcf' : '')}
@@ -688,6 +701,9 @@ export default function MushafPage({ wird = false }) {
         </div>
       </div>
 
+      {/* مع بقية الأدوات: مفتاح الوضع الليلي/النهاري في أعلى اليمين، بنفس زر التطبيق. */}
+      {tools && <ThemeToggle />}
+
       {wird && (
         <div className="wird-bar" role="group" aria-label="ورد اليوم">
           <div className="wird-bar-head">
@@ -695,12 +711,27 @@ export default function MushafPage({ wird = false }) {
             <span className="wird-bar-date">{wirdDate}</span>
             <span className="wird-bar-rule" aria-hidden="true" />
           </div>
+          {wirdOwedState > 0 && (
+            <p className="wird-bar-owed">{wirdOwedLine(wirdOwedState, (wirdCfg || wirdConfig()).count)}</p>
+          )}
           <div className="wird-bar-row">
             <button
               type="button"
               className={'wird-bar-done' + (wirdDone ? ' is-done' : '')}
               aria-pressed={wirdDone}
               onClick={() => {
+                // ورد متراكم عليه: القراءة تسدّد يومًا متأخرًا وتقدّم الصفحات، وإلا سجّلت ورد اليوم.
+                if (wirdOwedState > 0) {
+                  const r = completeWird();
+                  setWirdCfgState({ start: r.start, count: r.count });
+                  setWirdDraft({ count: String(r.count), start: String(r.start) });
+                  setWirdOwedState(r.owed);
+                  setWirdDoneState(isWirdDone());
+                  const nextPages = [];
+                  for (let i = 0; i < r.count; i += 1) nextPages.push(((r.start - 1 + i) % 604) + 1);
+                  if (!nextPages.includes(pageNo)) navigate(`/wird/page/${nextPages[0]}`, { replace: true });
+                  return;
+                }
                 const next = !wirdDone;
                 setWirdDoneState(next);
                 setWirdDone(next);

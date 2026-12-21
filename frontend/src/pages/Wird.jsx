@@ -52,6 +52,85 @@ export function todayKey() {
   return `qa_wird_${d.getFullYear()}-${mm}-${dd}`;
 }
 
+// الورد لا يتقدّم بالتقويم بل بما يُقرأ: صفحة البداية المحفوظة هي أول صفحة لم تُقرأ بعد،
+// و«تم الورد» يقدّمها بعدد صفحات الورد. واليوم الذي يمرّ بلا قراءة يبقى دَينًا مسجَّلًا هنا،
+// حتى يعرفه القارئ عند فتح الورد: كم يومًا فاته وكم صفحة عليه.
+const OWED_KEY = 'qa_wird_owed';
+const MARK_KEY = 'qa_wird_last';
+
+function dayKey(d = new Date()) {
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
+
+function shiftDay(key, delta) {
+  const [y, m, d] = key.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d) + delta * 86400000);
+  return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`;
+}
+
+const isMarked = (day) => {
+  try { return localStorage.getItem(`qa_wird_${day}`) === '1'; } catch (e) { return false; }
+};
+
+// يُحسب عند فتح الورد: كل يوم مضى بعد آخر يوم رآه الورد ولم يُقرأ فيه ورد يزيد يومًا واحدًا.
+export function wirdSync() {
+  const today = dayKey();
+  let last = null;
+  try { last = localStorage.getItem(MARK_KEY); } catch (e) { last = null; }
+  let owed = 0;
+  try { owed = Math.max(0, Math.round(Number(localStorage.getItem(OWED_KEY) || 0)) || 0); } catch (e) { owed = 0; }
+  if (!last) {
+    try { localStorage.setItem(MARK_KEY, today); localStorage.setItem(OWED_KEY, '0'); } catch (e) { /* ignore */ }
+    return 0;
+  }
+  if (last !== today) {
+    if (!isMarked(last)) owed += 1;
+    let cursor = shiftDay(last, 1);
+    for (let i = 0; cursor < today && i < 4000; i += 1) {
+      if (!isMarked(cursor)) owed += 1;
+      cursor = shiftDay(cursor, 1);
+    }
+    try { localStorage.setItem(MARK_KEY, today); localStorage.setItem(OWED_KEY, String(owed)); } catch (e) { /* ignore */ }
+  }
+  return owed;
+}
+
+export function wirdOwed() {
+  try { return Math.max(0, Math.round(Number(localStorage.getItem(OWED_KEY) || 0)) || 0); } catch (e) { return 0; }
+}
+
+// قراءة ورد واحد: تُقدَّم صفحة البداية بعدد صفحات الورد، ويُسدَّد يوم متأخر إن كان عليه دَين،
+// وإلا سُجّل ورد اليوم. لا يتغيّر شيء بالتقويم.
+export function completeWird() {
+  const cfg = wirdConfig();
+  const owed = wirdSync();
+  const next = ((cfg.start - 1 + cfg.count) % 604) + 1;
+  setWirdConfig({ start: next, count: cfg.count });
+  if (owed > 0) {
+    try { localStorage.setItem(OWED_KEY, String(owed - 1)); } catch (e) { /* ignore */ }
+  } else {
+    try { localStorage.setItem(todayKey(), '1'); } catch (e) { /* ignore */ }
+  }
+  return { start: next, count: cfg.count, owed: Math.max(0, owed - 1) };
+}
+
+function plural(n, one, two, few, many) {
+  if (n === 1) return one;
+  if (n === 2) return two;
+  if (n >= 3 && n <= 10) return arNum(n) + ' ' + few;
+  return arNum(n) + ' ' + many;
+}
+
+// السطر الذي يقول له ما عليه بلغة واضحة، ولا يظهر شيء إذا لم يكن عليه شيء.
+export function wirdOwedLine(owed = wirdOwed(), count = wirdConfig().count) {
+  if (!owed) return '';
+  const days = plural(owed, 'يومًا واحدًا', 'يومين', 'أيام', 'يومًا');
+  const pages = plural(owed * count, 'صفحة واحدة', 'صفحتان', 'صفحات', 'صفحة');
+  return `أنت متأخر ${days}، وعليك ${pages}.`;
+}
+
 export function isWirdDone() {
   try { return localStorage.getItem(todayKey()) === '1'; } catch (e) { return false; }
 }
@@ -110,12 +189,26 @@ function pageVerses(p, data) {
 }
 
 export function WirdCard() {
-  const [pages] = useState(wirdPagesNow);
-  const [done, setDone] = useState(isWirdDone);
+  const [cfg, setCfg] = useState(wirdConfig);
+  const [done, setDone] = useState(() => { wirdSync(); return isWirdDone(); });
+  const [owed, setOwed] = useState(wirdOwed);
+  const pages = useMemo(() => {
+    const out = [];
+    for (let i = 0; i < cfg.count; i += 1) out.push(((cfg.start - 1 + i) % 604) + 1);
+    return out;
+  }, [cfg]);
   // النص كما هو مكتوب في الحقلين، لا الرقم بعد تصحيحه: وإلا امتلأ الحقل بالواحد عند محوه.
   const [draft, setDraft] = useState(() => ({ count: String(cfg.count), start: String(cfg.start) }));
 
   function toggle() {
+    if (owed > 0) {
+      const r = completeWird();
+      setCfg({ start: r.start, count: r.count });
+      setDraft({ count: String(r.count), start: String(r.start) });
+      setOwed(r.owed);
+      setDone(isWirdDone());
+      return;
+    }
     const next = !done;
     setDone(next);
     setWirdDone(next);
@@ -131,6 +224,7 @@ export function WirdCard() {
         <strong>ورد اليوم: {pages.length > 1 ? 'صفحة ' + arNum(pages[0]) + ' إلى ' + arNum(pages[pages.length - 1]) : 'صفحة ' + arNum(pages[0])}</strong>
         <Link className="btn small" to="/wird">اقرأ الورد</Link>
       </div>
+      {owed > 0 && <p className="wird-owed">{wirdOwedLine(owed, cfg.count)}</p>}
       <label className="wird-check" style={{ marginTop: 8 }}>
         <input type="checkbox" checked={done} onChange={toggle} />
         ضع علامة بعد الانتهاء من القراءة
@@ -155,6 +249,7 @@ export default function Wird() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
   const [done, setDone] = useState(isWirdDone);
+  const [owed, setOwed] = useState(() => { wirdSync(); return wirdOwed(); });
   // النص كما هو مكتوب في الحقلين، لا الرقم بعد تصحيحه: وإلا امتلأ الحقل بالواحد عند محوه.
   const [draft, setDraft] = useState(() => ({ count: String(cfg.count), start: String(cfg.start) }));
   // The pages are the reading; the card above them carries the count, the start and the tick box.
@@ -191,6 +286,14 @@ export default function Wird() {
   }
 
   function toggle() {
+    if (owed > 0) {
+      const r = completeWird();
+      setCfg({ start: r.start, count: r.count });
+      setDraft({ count: String(r.count), start: String(r.start) });
+      setOwed(r.owed);
+      setDone(isWirdDone());
+      return;
+    }
     const next = !done;
     setDone(next);
     setWirdDone(next);
@@ -238,6 +341,7 @@ export default function Wird() {
             <input type="checkbox" checked={done} onChange={toggle} />
             {done ? 'تم، أكملت ورد اليوم' : 'ضع علامة بعد الانتهاء من القراءة'}
           </label>
+          {owed > 0 && <p className="wird-owed">{wirdOwedLine(owed, cfg.count)}</p>}
           {done && <p className="wird-done" style={{ marginTop: 8 }}>بارك الله فيك، ورد اليوم مكتمل.</p>}
         </div>
 

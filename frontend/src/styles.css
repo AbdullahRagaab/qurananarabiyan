@@ -3247,6 +3247,18 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
   margin: 3px 0 5px;
 }
 
+/* ---------- the header: the surah the page opens in, makki or madani ----------
+   The footer turned upside down: the same face, size and weight, the same hairline, one fact at
+   each end, so the page reads as one printed sheet with the same hand at top and bottom. */
+.mpage-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--mpage-rule);
+  font-family: 'KFGQPC HAFS', 'Amiri', serif; font-size: 13px;
+  color: var(--mpage-ink); opacity: .85;
+  flex: 0 0 auto;
+}
+
 /* ---------- the footer: juz, page, hizb ---------- */
 .mpage-foot {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -3340,6 +3352,15 @@ body.qa-mpage-tools-open .wird-bar { display: flex; }
 .wird-bar-head { display: flex; align-items: center; gap: 8px; }
 .wird-bar-rule { flex: 1; height: 1px; background: var(--mpage-frame); opacity: .55; }
 .wird-bar-date { font-size: 11px; line-height: 1.4; color: #7a6229; white-space: nowrap; }
+/* السطر الذي يبيّن ما على القارئ من ورد متراكم: كم يومًا فاته وكم صفحة عليه. */
+.wird-bar-owed { margin: 6px 0 0; font-size: 12px; line-height: 1.5; font-weight: 700; color: #7a6229; text-align: center; }
+[data-theme='dark'] .wird-bar-owed { color: var(--mpage-band); }
+.wird-owed {
+  margin: 8px 0 0; padding: 8px 12px; border-radius: 8px;
+  border: 1px solid #e7d9a8; background: #fdf6e3; color: #7a6229;
+  font-weight: 700; font-size: 14px; line-height: 1.6;
+}
+[data-theme='dark'] .wird-owed { background: rgba(126, 226, 162, .10); border-color: rgba(126, 226, 162, .35); color: var(--mpage-band); }
 [data-theme='dark'] .wird-bar-date { color: var(--mpage-band); }
 .wird-bar-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .wird-bar-done {
