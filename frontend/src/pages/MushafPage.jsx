@@ -642,6 +642,8 @@ export default function MushafPage({ wird = false }) {
   });
 
   const firstSurah = Number(page.first.split(':')[0]);
+  // السورة التي تُفتح بها الصفحة: اسمها ومكية أو مدنية، لرأس الصفحة، كما في المصحف المطبوع.
+  const pageSurah = data?.surah?.(firstSurah) || null;
   const firstAyah = Number(page.first.split(':')[1]);
 
   // What is stored on this device, said plainly. On a phone this line does not sit under the
@@ -676,6 +678,11 @@ export default function MushafPage({ wird = false }) {
           style={{ width: paperW || undefined, height: paperH || undefined, '--mpage-w': paperW || undefined }}
           onClick={onReadingTap}
         >
+          {/* رأس الصفحة: اسم السورة التي تُفتح بها الصفحة ومكية أو مدنية، بخط التذييل نفسه وحجمه. */}
+          <div className="mpage-head">
+            <span>{pageSurah ? `سورة ${pageSurah.name}` : ''}</span>
+            <span>{pageSurah ? (pageSurah.place === 'makkah' ? 'مكية' : 'مدنية') : ''}</span>
+          </div>
           {topHead && <div className="mpage-band is-top">{band(topHead.s)}</div>}
           <div
             className={'mpage-lines' + (useQcf ? ' is-qcf' : '')}

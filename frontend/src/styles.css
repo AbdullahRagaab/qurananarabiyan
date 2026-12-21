@@ -3247,6 +3247,18 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
   margin: 3px 0 5px;
 }
 
+/* ---------- the header: the surah the page opens in, makki or madani ----------
+   The footer turned upside down: the same face, size and weight, the same hairline, one fact at
+   each end, so the page reads as one printed sheet with the same hand at top and bottom. */
+.mpage-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--mpage-rule);
+  font-family: 'KFGQPC HAFS', 'Amiri', serif; font-size: 13px;
+  color: var(--mpage-ink); opacity: .85;
+  flex: 0 0 auto;
+}
+
 /* ---------- the footer: juz, page, hizb ---------- */
 .mpage-foot {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
