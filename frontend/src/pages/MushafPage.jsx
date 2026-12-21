@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import PageHeader from '../components/PageHeader';
 import MushafTools from '../components/MushafTools';
+import ThemeToggle from '../ThemeToggle';
 import { gregorianDate } from '../components/QaDate';
 import PlaySurah from '../components/PlaySurah';
 import { loadQuran } from '../quranText';
@@ -676,6 +677,13 @@ export default function MushafPage({ wird = false }) {
           <div className="mpage-head">
             <span>{pageSurah ? `سورة ${pageSurah.name}` : ''}</span>
             <span>{pageSurah ? (pageSurah.place === 'makkah' ? 'مكية' : 'مدنية') : ''}</span>
+            {/* The tap that brings the tools up at the foot brings the theme switch to the head:
+                drawn on the rule, out of the row's flow, so not one line of the page moves. */}
+            {tools && (
+              <span className="mpage-theme" onClick={(e) => e.stopPropagation()}>
+                <ThemeToggle />
+              </span>
+            )}
           </div>
           {topHead && <div className="mpage-band is-top">{band(topHead.s)}</div>}
           <div

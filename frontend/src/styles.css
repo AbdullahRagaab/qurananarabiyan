@@ -3251,6 +3251,7 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
    The footer turned upside down: the same face, size and weight, the same hairline, one fact at
    each end, so the page reads as one printed sheet with the same hand at top and bottom. */
 .mpage-head {
+  position: relative;
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding-bottom: 2px;
   border-bottom: 1px solid var(--mpage-rule);
@@ -3258,6 +3259,25 @@ body.qa-role-teacher .qa-header-admin .hd-main .who-btn .avatar:not(.avatar-img)
   color: var(--mpage-ink); opacity: .85;
   flex: 0 0 auto;
 }
+
+/* The theme switch, shown with the tools on a tap: a small medallion on the rule between the
+   surah's name and مكية, sized to sit inside the head's own height, with a finger's reach around
+   it. It is positioned, not laid out, so the page keeps its fifteen rows and its fit exactly. */
+.mpage-theme {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  display: flex; z-index: 2;
+}
+.mpage-theme .theme-toggle {
+  /* The app's own switch is pinned to the window's corner; here it sits in the page's head, so
+     the corner offsets are cleared with it. */
+  position: relative; top: auto; right: auto; left: auto; bottom: auto;
+  width: 30px; height: 30px;
+  border: 1px solid var(--mpage-frame);
+  background: var(--mpage-paper); color: var(--mpage-ink);
+  box-shadow: 0 1px 5px rgba(24, 40, 28, .18);
+}
+.mpage-theme .theme-toggle svg { width: 17px; height: 17px; }
+.mpage-theme .theme-toggle::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; }
 
 /* ---------- the footer: juz, page, hizb ---------- */
 .mpage-foot {
