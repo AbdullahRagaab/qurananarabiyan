@@ -16,6 +16,11 @@ const DAYS = Math.max(...WINDOWS);
 // A site older than the windows still gets a daily line: it reaches back to the launch day, up
 // to this many days, so one very old install cannot make the chart unreadable.
 const MAX_DAYS = 400;
+// The day the academy opened to students. He named 15 December 2026 as the launch; everything
+// before it is the academy's own testing, so «منذ الانطلاق» counts from here and the date the
+// screen prints under the filter is this same day. The totals above the filter still count every
+// record, testing included: this decides what the range counts, not what is stored.
+const LAUNCH_DAY = '2026-12-15';
 const PLATFORMS = ['android', 'ios', 'desktop', 'other'];
 
 const text = (v, max) => String(v ?? '').trim().slice(0, max);
@@ -120,27 +125,18 @@ router.get('/overview', authRequired, requireRole('admin'), async (req, res) => 
     const today = dayOf(new Date());
     const first = shiftDay(today, -(DAYS - 1));
 
-    // The launch day: the first record of anything this screen counts — a visit, an install, an
-    // account, a payment or a session. «منذ الانطلاق» reads from here, so the academy's own
-    // records from before the visit counter existed stay inside the range instead of reading as
-    // zero, and the range can never come out shorter than the 30-day window beside it.
-    const [firstVisit, firstInstall, firstAccount, firstPayment, firstSession] = await Promise.all([
-      Visit.findOne().sort({ createdAt: 1 }).select('createdAt').lean(),
-      Install.findOne().sort({ createdAt: 1 }).select('createdAt').lean(),
-      User.findOne({ role: { $in: ['student', 'teacher'] } }).sort({ createdAt: 1 }).select('createdAt').lean(),
-      Subscription.findOne().sort({ createdAt: 1 }).select('createdAt').lean(),
-      Session.findOne().sort({ date: 1 }).select('date').lean(),
-    ]);
-    const firstAt = [firstVisit?.createdAt, firstInstall?.createdAt, firstAccount?.createdAt, firstPayment?.createdAt]
-      .filter(Boolean)
-      .map((d) => new Date(d))
-      .sort((a, b) => a - b)[0];
-    const firstRecord = firstAt ? dayOf(firstAt) : today;
-    const launch = firstSession?.date && firstSession.date < firstRecord ? firstSession.date : firstRecord;
+    // «منذ الانطلاق» counts from the launch day the academy opened on, not from the first
+    // record: the records before it are his own testing, and the range has to mean what the
+    // filter says. The all-time totals above keep counting everything.
+    const launch = LAUNCH_DAY;
 
     // The day the visit counter started. The chart draws a column per day of opens, so it starts
     // here: a launch day whose visits were never recorded would otherwise draw a row of empty
     // columns before the first real one.
+    const [firstVisit, firstInstall] = await Promise.all([
+      Visit.findOne().sort({ createdAt: 1 }).select('createdAt').lean(),
+      Install.findOne().sort({ createdAt: 1 }).select('createdAt').lean(),
+    ]);
     const countedAt = [firstVisit?.createdAt, firstInstall?.createdAt]
       .filter(Boolean)
       .map((d) => new Date(d))
