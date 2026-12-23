@@ -55,25 +55,8 @@ function dayNumberOfKey(key) {
   return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
 }
 
-export function todayKey() {
-  return `qa_wird_${dayKey()}`;
-}
-
-export function isWirdDone() {
-  try { return localStorage.getItem(todayKey()) === '1'; } catch (e) { return false; }
-}
-
-export function setWirdDone(on) {
-  try {
-    if (on) localStorage.setItem(todayKey(), '1');
-    else localStorage.removeItem(todayKey());
-  } catch (e) {
-    /* ignore */
-  }
-}
-
-// كم صفحة يقرأ، ومن أي صفحة: محفوظ على الجهاز مع اليوم الذي تخصّه هذه الصفحات، فكل يوم يمرّ
-// يقدّم الورد بمقدار ما ضبطه من صفحات، ولا يعود إلى ما قرأه.
+// كم صفحة يقرأ، ومن أي صفحة، وأي يوم يخصّ هذا الورد: محفوظ على الجهاز. الورد لا يتقدّم من
+// نفسه مع الأيام: كل يوم يمرّ قبل أن يعلّم عليه يبقى عليه، فلا يفوته ورد بلا قراءة.
 const CONFIG_KEY = 'qa_wird_config';
 
 function wrapPage(p) {
@@ -94,78 +77,95 @@ function savedConfig() {
   try { return JSON.parse(localStorage.getItem(CONFIG_KEY) || 'null'); } catch (e) { return null; }
 }
 
-// الصفحة التي يبدأ منها الورد واليوم الذي تخصّه. ما حُفظ قبل أن يتقدّم الورد يومًا بيوم لا
-// يحمل يومًا، فصفحاته هي صفحات اليوم.
+const isDayKey = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+// الورد المحفوظ: أول صفحة فيه، واليوم الذي يخصّه. `day` هو الاسم الذي حُفظ به قبل هذا التعديل،
+// ويُقرأ كما هو حتى لا يضيع ورد أحد.
 function savedBlock(saved) {
   const start = saved ? Number(saved.start) : NaN;
   if (!Number.isFinite(start) || start < 1 || start > TOTAL_PAGES) return null;
-  const day = saved && typeof saved.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(saved.day)
-    ? saved.day
-    : null;
-  return { start: Math.round(start), day };
+  const due = saved && (isDayKey(saved.due) ? saved.due : (isDayKey(saved.day) ? saved.day : null));
+  return { start: Math.round(start), due };
 }
 
-function persistBlock(start, count, day) {
+function persistBlock(start, count, due) {
   try {
-    localStorage.setItem(CONFIG_KEY, JSON.stringify({ start, count, day }));
+    localStorage.setItem(CONFIG_KEY, JSON.stringify({ start, count, due }));
   } catch (e) {
     /* ignore */
   }
 }
 
-// آخر يوم أكمل فيه ورده، من العلامات اليومية التي كتبها التطبيق قبل أن يتقدّم الورد يومًا بيوم.
-function lastDoneDay() {
-  let latest = null;
-  try {
-    for (let i = 0; i < localStorage.length; i += 1) {
-      const key = localStorage.key(i);
-      if (!key || !key.startsWith('qa_wird_') || key === CONFIG_KEY) continue;
-      if (localStorage.getItem(key) !== '1') continue;
-      const day = key.slice('qa_wird_'.length);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
-      if (!latest || day > latest) latest = day;
-    }
-  } catch (e) {
-    return null;
-  }
-  return latest && dayNumberOfKey(latest) <= dayNumber() ? latest : null;
+// يوم يبعد عن يومٍ آخر بعدد من الأيام، بنفس صيغة المفتاح 2026-12-23.
+function shiftDay(key, days) {
+  const d = new Date((dayNumberOfKey(key) + days) * 86400000);
+  return dayKey(new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 }
 
-// صفحات ورد اليوم: من حيث انتهى ورده السابق، بعدد الصفحات الذي ضبطه، وتلتف حول المصحف.
+// الورد كما هو الآن: صفحته الأولى، وعدده، وكم يومًا فاته، وهل علّم على ورد اليوم.
+function wirdState(start, count, due) {
+  const passed = dayNumber() - dayNumberOfKey(due);
+  const behind = Math.max(0, passed);
+  return {
+    start,
+    count,
+    due,
+    behind,
+    owed: behind + 1,
+    done: passed < 0,
+  };
+}
+
+// ورد اليوم: أقدم ورد لم يُقرأ بعد، بعدد الصفحات الذي ضبطه، ويلتف حول المصحف.
 export function wirdConfig() {
   const saved = savedConfig();
   const count = clampCount(saved ? saved.count : NaN);
   const block = savedBlock(saved);
-  if (!block) return { start: FIRST_PAGE, count };
-  if (!block.day) {
-    // A wird saved before it moved on day by day carries no day. Its pages are the ones he has
-    // been reading, and the last day he marked them done is the day they belong to, so the wird
-    // he opens now is the pages after them rather than the same ones once more. With no day ever
-    // marked, those pages are today's.
-    const anchor = lastDoneDay() || dayKey();
-    persistBlock(block.start, count, anchor);
-    const moved = Math.max(0, dayNumber() - dayNumberOfKey(anchor));
-    return { start: wrapPage(block.start + moved * count), count };
+  if (!block) return wirdState(FIRST_PAGE, count, dayKey());
+  if (!block.due) {
+    // A wird saved by the old build carries no day. It keeps the page he set and his count exactly
+    // as they are: the days owed start from today, so nothing of his is moved, skipped or reset.
+    persistBlock(block.start, count, dayKey());
+    return wirdState(block.start, count, dayKey());
   }
-  const passed = Math.max(0, dayNumber() - dayNumberOfKey(block.day));
-  return { start: wrapPage(block.start + passed * count), count };
+  return wirdState(block.start, count, block.due);
 }
 
-// المحفوظ هو ورد اليوم نفسه مع يومه، فتغيير العدد أو صفحة البداية يثبّت الورد على صفحات اليوم
-// بدل أن يرجعه إلى يوم سابق.
-export function setWirdConfig(next) {
-  const current = wirdConfig();
-  const count = clampCount(next && next.count, current.count);
-  const start = clampPage(next && next.start, current.start);
-  persistBlock(start, count, dayKey());
-}
-
-// صفحات ورد اليوم كاملة، بترتيب المصحف.
+// ورد اليوم كاملًا، بترتيب المصحف.
 export function wirdPagesNow() {
   const { start, count } = wirdConfig();
   const out = [];
   for (let i = 0; i < count; i += 1) out.push(wrapPage(start + i));
   return out;
+}
+
+// علامة الإتمام: كل تعليم يقرّب وردًا واحدًا فقط، فما فاته من أورد يبقى عليه حتى يقرأه،
+// والتراجع عن العلامة يرجّع الورد الذي قُرئ.
+export function setWirdDone(on) {
+  const current = wirdConfig();
+  if (!on && !current.done) return;
+  const step = on ? 1 : -1;
+  persistBlock(wrapPage(current.start + step * current.count), current.count, shiftDay(current.due, step));
+}
+
+export function isWirdDone() {
+  return wirdConfig().done;
+}
+
+// «يومين»، «٣ أيام»، «١١ يومًا»: عدد الأيام كما تُكتب في العربية.
+export function arDays(n) {
+  if (n === 1) return 'يوم واحد';
+  if (n === 2) return 'يومين';
+  if (n >= 3 && n <= 10) return `${arNum(n)} أيام`;
+  return `${arNum(n)} يومًا`;
+}
+
+// تغيير العدد لا يمسّ ما فاته؛ تغيير صفحة البداية يبدأ وردًا جديدًا من اليوم.
+export function setWirdConfig(next) {
+  const current = wirdConfig();
+  const count = clampCount(next && next.count, current.count);
+  const start = clampPage(next && next.start, current.start);
+  persistBlock(start, count, start === current.start ? current.due : dayKey());
 }
 
 // Verses between the start of page p and the start of the next page.
@@ -233,12 +233,13 @@ export default function Wird() {
   // The pages are the reading; the card above them carries the count, the start and the tick box.
   const onReadingTap = useReadingFocus(!!data);
 
-  // An app left open across midnight comes back on the new day's pages, not on yesterday's.
+  // An app left open across midnight comes back on the new day's wird, not on yesterday's.
   useEffect(() => {
     const sync = () => {
       const next = wirdConfig();
-      setCfg((old) => (old.start === next.start && old.count === next.count ? old : next));
-      setDone(isWirdDone());
+      setCfg((old) => (old.start === next.start && old.count === next.count
+        && old.behind === next.behind && old.done === next.done ? old : next));
+      setDone(next.done);
     };
     document.addEventListener('visibilitychange', sync);
     window.addEventListener('focus', sync);
@@ -263,9 +264,11 @@ export default function Wird() {
       start: Math.min(604, Math.max(1, Math.round(Number(next.start) || 1))),
       count: Math.min(20, Math.max(1, Math.round(Number(next.count) || 1))),
     };
-    setCfg(clean);
     setWirdConfig(clean);
-    setDraft({ count: String(clean.count), start: String(clean.start) });
+    const after = wirdConfig();
+    setCfg(after);
+    setDone(after.done);
+    setDraft({ count: String(after.count), start: String(after.start) });
   }
 
   // الحقل يُكتب فيه كما يشاء: يمكن محوه وترك رقم ناقص، ولا يُصحَّح إلا عند الخروج منه.
@@ -278,10 +281,19 @@ export default function Wird() {
     save({ ...cfg, [which]: value });
   }
 
+  // العلامة تقرّب وردًا واحدًا. ما دام عليه ورد لم يُقرأ ينتقل إليه، وإذا لم يبق عليه شيء
+  // تُثبت العلامة ويبقى على الشاشة الورد الذي أنهى قراءته.
   function toggle() {
     const next = !done;
-    setDone(next);
     setWirdDone(next);
+    const after = wirdConfig();
+    setDone(after.done);
+    if (next && !after.done) {
+      setCfg(after);
+      setDraft({ count: String(after.count), start: String(after.start) });
+    } else {
+      setCfg((old) => ({ ...old, due: after.due, behind: after.behind, owed: after.owed, done: after.done }));
+    }
   }
 
   return (
@@ -295,7 +307,13 @@ export default function Wird() {
               : 'صفحة ' + arNum(pages[0])}
             {' · '}{arNum(pages.length)} {pages.length === 1 ? 'صفحة' : 'صفحات'}
           </h3>
-          <p className="muted small-note">وردك اليومي من المصحف: العدد كما ضبطته، والصفحات تتقدّم كل يوم من حيث انتهى وردك السابق.</p>
+          <p className={cfg.behind > 0 ? 'wird-behind' : 'muted small-note'}>
+            {cfg.behind > 0
+              ? 'بقي عليك ورد ' + arDays(cfg.owed) + '. علّم على الورد بعد قراءته لينتقل وردك إلى الورد الذي بعده.'
+              : (cfg.done
+                ? 'أكملت ورد اليوم، وغدًا يتقدّم وردك إلى الصفحات التالية.'
+                : 'وردك اليومي من المصحف، ولا يتقدّم إلا بعد أن تعلّم عليه بعد القراءة.')}
+          </p>
           <div className="wird-config">
             <label>
               عدد الصفحات
