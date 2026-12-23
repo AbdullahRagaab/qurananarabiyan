@@ -13,7 +13,7 @@ import { ensureFont, ensureBasmalaFont, releaseFonts, fontFamily, BISMA_CODES, i
 import OfflineSheet from '../components/MushafOffline';
 import SurahBand from '../components/SurahBand';
 import { useReadingFocus } from '../readingFocus';
-import { isWirdDone, setWirdDone, setWirdConfig, wirdConfig } from './Wird';
+import { isWirdDone, setWirdDone, setWirdConfig, wirdConfig, arDays } from './Wird';
 import { setOverlay, useBackClose } from '../overlay';
 
 // The printed page: fifteen lines laid out exactly as the Madani mushaf prints them, one page
@@ -292,11 +292,13 @@ export default function MushafPage({ wird = false }) {
       ? Math.min(max, Math.max(1, n))
       : base[which];
     const next = { ...base, [which]: value };
-    setWirdCfgState(next);
     setWirdConfig(next);
-    setWirdDraft({ count: String(next.count), start: String(next.start) });
+    const after = wirdConfig();
+    setWirdCfgState(after);
+    setWirdDoneState(after.done);
+    setWirdDraft({ count: String(after.count), start: String(after.start) });
     const pages = [];
-    for (let i = 0; i < next.count; i += 1) pages.push(((next.start - 1 + i) % 604) + 1);
+    for (let i = 0; i < after.count; i += 1) pages.push(((after.start - 1 + i) % 604) + 1);
     if (!pages.includes(pageNo)) navigate(`/wird/page/${pages[0]}`, { replace: true });
   };
 
@@ -710,6 +712,9 @@ export default function MushafPage({ wird = false }) {
             <span className="wird-bar-date">{wirdDate}</span>
             <span className="wird-bar-rule" aria-hidden="true" />
           </div>
+          {wirdCfg && wirdCfg.behind > 0 && (
+            <div className="wird-bar-behind">بقي عليك ورد {arDays(wirdCfg.owed)}</div>
+          )}
           <div className="wird-bar-row">
             <button
               type="button"
@@ -717,8 +722,17 @@ export default function MushafPage({ wird = false }) {
               aria-pressed={wirdDone}
               onClick={() => {
                 const next = !wirdDone;
-                setWirdDoneState(next);
                 setWirdDone(next);
+                const after = wirdConfig();
+                setWirdDoneState(after.done);
+                if (next && !after.done) {
+                  setWirdCfgState(after);
+                  setWirdDraft({ count: String(after.count), start: String(after.start) });
+                } else {
+                  setWirdCfgState((old) => (old
+                    ? { ...old, due: after.due, behind: after.behind, owed: after.owed, done: after.done }
+                    : old));
+                }
               }}
             >
               {wirdDone ? '✓ تم الورد' : 'تم الورد'}
