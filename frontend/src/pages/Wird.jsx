@@ -5,9 +5,10 @@ import { Link, Navigate } from 'react-router-dom';
 import { arNum } from '../prayer';
 import { Skeleton } from '../components/Loading';
 
-// The daily wird: two pages of the Quran a day, the same page order as the printed Mushaf.
-// The page starts come from Tanzil's quran-data.xml (604 pages), the text is the same
-// unmodified Tanzil file the reader uses, so this works offline like the rest of the Mushaf.
+// The daily wird: the number of pages he set, read in order and moved on by one whole block
+// every day, in the same page order as the printed Mushaf. The page starts come from Tanzil's
+// quran-data.xml (604 pages), the text is the same unmodified Tanzil file the reader uses, so
+// this works offline like the rest of the Mushaf.
 const TEXT_URL = '/quran/quran-uthmani.txt';
 const META_URL = '/quran/surahs.json';
 const PAGES_URL = '/quran/pages.json';
@@ -34,22 +35,28 @@ function loadBase() {
   return cache;
 }
 
+const TOTAL_PAGES = 604;
+const FIRST_PAGE = 1;
+const DEFAULT_COUNT = 2;
+
+// اليوم كما يراه الجهاز: التاريخ المحلي، لا توقيت UTC، حتى لا ينتقل الورد في منتصف الليل.
 function dayNumber(d = new Date()) {
   return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
 }
 
-export function todayPages() {
-  const idx = dayNumber() * 2;
-  const first = (idx % 604) + 1;
-  const second = first === 604 ? 1 : first + 1;
-  return [first, second];
+function dayKey(d = new Date()) {
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
+
+function dayNumberOfKey(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
 }
 
 export function todayKey() {
-  const d = new Date();
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
-  return `qa_wird_${d.getFullYear()}-${mm}-${dd}`;
+  return `qa_wird_${dayKey()}`;
 }
 
 export function isWirdDone() {
@@ -65,31 +72,77 @@ export function setWirdDone(on) {
   }
 }
 
-// كم صفحة يقرأ، ومن أي صفحة يبدأ: محفوظ على الجهاز حتى يغيّره، فورد الغد هو نفسه ما لم يضبط
-// غيره. الافتراضي هو ما كان عليه الورد قبل هذا الضبط: صفحتان.
+// كم صفحة يقرأ، ومن أي صفحة: محفوظ على الجهاز مع اليوم الذي تخصّه هذه الصفحات، فكل يوم يمرّ
+// يقدّم الورد بمقدار ما ضبطه من صفحات، ولا يعود إلى ما قرأه.
 const CONFIG_KEY = 'qa_wird_config';
-const DEFAULT_COUNT = 2;
-export function wirdConfig() {
-  let saved = null;
-  try { saved = JSON.parse(localStorage.getItem(CONFIG_KEY) || 'null'); } catch (e) { saved = null; }
-  const s = saved ? Number(saved.start) : NaN;
-  const c = saved ? Number(saved.count) : NaN;
-  const start = Number.isFinite(s) && s >= 1 && s <= 604 ? Math.round(s) : todayPages()[0];
-  const count = Number.isFinite(c) && c >= 1 && c <= 20 ? Math.round(c) : DEFAULT_COUNT;
-  return { start, count };
+
+function wrapPage(p) {
+  return ((((Math.round(p) - 1) % TOTAL_PAGES) + TOTAL_PAGES) % TOTAL_PAGES) + 1;
 }
-export function setWirdConfig(next) {
+
+function clampCount(value, fallback = DEFAULT_COUNT) {
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 1 && n <= 20 ? Math.round(n) : fallback;
+}
+
+function clampPage(value, fallback = FIRST_PAGE) {
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 1 && n <= TOTAL_PAGES ? Math.round(n) : fallback;
+}
+
+function savedConfig() {
+  try { return JSON.parse(localStorage.getItem(CONFIG_KEY) || 'null'); } catch (e) { return null; }
+}
+
+// الصفحة التي يبدأ منها الورد واليوم الذي تخصّه. ما حُفظ قبل أن يتقدّم الورد يومًا بيوم لا
+// يحمل يومًا، فصفحاته هي صفحات اليوم.
+function savedBlock(saved) {
+  const start = saved ? Number(saved.start) : NaN;
+  if (!Number.isFinite(start) || start < 1 || start > TOTAL_PAGES) return null;
+  const day = saved && typeof saved.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(saved.day)
+    ? saved.day
+    : null;
+  return { start: Math.round(start), day };
+}
+
+function persistBlock(start, count, day) {
   try {
-    localStorage.setItem(CONFIG_KEY, JSON.stringify({ start: Math.round(next.start), count: Math.round(next.count) }));
+    localStorage.setItem(CONFIG_KEY, JSON.stringify({ start, count, day }));
   } catch (e) {
     /* ignore */
   }
 }
-// صفحات ورد اليوم: من صفحة البداية التي اختارها، بعدد الصفحات التي اختارها، وتلتف حول المصحف.
+
+// صفحات ورد اليوم: من حيث انتهى ورده السابق، بعدد الصفحات الذي ضبطه، وتلتف حول المصحف.
+export function wirdConfig() {
+  const saved = savedConfig();
+  const count = clampCount(saved ? saved.count : NaN);
+  const block = savedBlock(saved);
+  if (!block) return { start: FIRST_PAGE, count };
+  if (!block.day) {
+    // A wird saved before it moved on day by day carries no day: those pages are today's, and
+    // they are written down with today so tomorrow can move past them.
+    persistBlock(block.start, count, dayKey());
+    return { start: block.start, count };
+  }
+  const passed = Math.max(0, dayNumber() - dayNumberOfKey(block.day));
+  return { start: wrapPage(block.start + passed * count), count };
+}
+
+// المحفوظ هو ورد اليوم نفسه مع يومه، فتغيير العدد أو صفحة البداية يثبّت الورد على صفحات اليوم
+// بدل أن يرجعه إلى يوم سابق.
+export function setWirdConfig(next) {
+  const current = wirdConfig();
+  const count = clampCount(next && next.count, current.count);
+  const start = clampPage(next && next.start, current.start);
+  persistBlock(start, count, dayKey());
+}
+
+// صفحات ورد اليوم كاملة، بترتيب المصحف.
 export function wirdPagesNow() {
   const { start, count } = wirdConfig();
   const out = [];
-  for (let i = 0; i < count; i += 1) out.push(((start - 1 + i) % 604) + 1);
+  for (let i = 0; i < count; i += 1) out.push(wrapPage(start + i));
   return out;
 }
 
@@ -112,8 +165,6 @@ function pageVerses(p, data) {
 export function WirdCard() {
   const [pages] = useState(wirdPagesNow);
   const [done, setDone] = useState(isWirdDone);
-  // النص كما هو مكتوب في الحقلين، لا الرقم بعد تصحيحه: وإلا امتلأ الحقل بالواحد عند محوه.
-  const [draft, setDraft] = useState(() => ({ count: String(cfg.count), start: String(cfg.start) }));
 
   function toggle() {
     const next = !done;
@@ -122,7 +173,7 @@ export function WirdCard() {
   }
 
   // Once the student ticks the daily wird the card leaves the home page for the rest of
-  // the day. tomorrow has a new key, so it comes back with the next two pages.
+  // the day. tomorrow has a new key, and the wird itself moves on to the pages after them.
   if (done) return null;
 
   return (
@@ -159,6 +210,21 @@ export default function Wird() {
   const [draft, setDraft] = useState(() => ({ count: String(cfg.count), start: String(cfg.start) }));
   // The pages are the reading; the card above them carries the count, the start and the tick box.
   const onReadingTap = useReadingFocus(!!data);
+
+  // An app left open across midnight comes back on the new day's pages, not on yesterday's.
+  useEffect(() => {
+    const sync = () => {
+      const next = wirdConfig();
+      setCfg((old) => (old.start === next.start && old.count === next.count ? old : next));
+      setDone(isWirdDone());
+    };
+    document.addEventListener('visibilitychange', sync);
+    window.addEventListener('focus', sync);
+    return () => {
+      document.removeEventListener('visibilitychange', sync);
+      window.removeEventListener('focus', sync);
+    };
+  }, []);
 
   useEffect(() => {
     loadBase().then(setData).catch(() => setError(true));
@@ -207,7 +273,7 @@ export default function Wird() {
               : 'صفحة ' + arNum(pages[0])}
             {' · '}{arNum(pages.length)} {pages.length === 1 ? 'صفحة' : 'صفحات'}
           </h3>
-          <p className="muted small-note">وردك اليومي من المصحف، ويبقى كما ضبطته حتى تغيّره.</p>
+          <p className="muted small-note">وردك اليومي من المصحف: العدد كما ضبطته، والصفحات تتقدّم كل يوم من حيث انتهى وردك السابق.</p>
           <div className="wird-config">
             <label>
               عدد الصفحات
