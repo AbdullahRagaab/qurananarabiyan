@@ -113,6 +113,24 @@ function persistBlock(start, count, day) {
   }
 }
 
+// آخر يوم أكمل فيه ورده، من العلامات اليومية التي كتبها التطبيق قبل أن يتقدّم الورد يومًا بيوم.
+function lastDoneDay() {
+  let latest = null;
+  try {
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (!key || !key.startsWith('qa_wird_') || key === CONFIG_KEY) continue;
+      if (localStorage.getItem(key) !== '1') continue;
+      const day = key.slice('qa_wird_'.length);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
+      if (!latest || day > latest) latest = day;
+    }
+  } catch (e) {
+    return null;
+  }
+  return latest && dayNumberOfKey(latest) <= dayNumber() ? latest : null;
+}
+
 // صفحات ورد اليوم: من حيث انتهى ورده السابق، بعدد الصفحات الذي ضبطه، وتلتف حول المصحف.
 export function wirdConfig() {
   const saved = savedConfig();
@@ -120,10 +138,14 @@ export function wirdConfig() {
   const block = savedBlock(saved);
   if (!block) return { start: FIRST_PAGE, count };
   if (!block.day) {
-    // A wird saved before it moved on day by day carries no day: those pages are today's, and
-    // they are written down with today so tomorrow can move past them.
-    persistBlock(block.start, count, dayKey());
-    return { start: block.start, count };
+    // A wird saved before it moved on day by day carries no day. Its pages are the ones he has
+    // been reading, and the last day he marked them done is the day they belong to, so the wird
+    // he opens now is the pages after them rather than the same ones once more. With no day ever
+    // marked, those pages are today's.
+    const anchor = lastDoneDay() || dayKey();
+    persistBlock(block.start, count, anchor);
+    const moved = Math.max(0, dayNumber() - dayNumberOfKey(anchor));
+    return { start: wrapPage(block.start + moved * count), count };
   }
   const passed = Math.max(0, dayNumber() - dayNumberOfKey(block.day));
   return { start: wrapPage(block.start + passed * count), count };
