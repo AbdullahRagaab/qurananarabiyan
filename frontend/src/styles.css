@@ -751,6 +751,18 @@ body.qa-welcome .welcome-logo { box-shadow: 0 16px 36px rgba(20, 83, 45, 0.16); 
 }
 [data-theme='dark'] .wird-behind { color: var(--mpage-band); }
 
+/* السطر الذي يقول ما فاته من ورد، فوق الورقة نفسها: يُقرأ قبل أول سطر، بلا لمسة وبلا شريط. */
+.wird-notice {
+  flex: 0 0 auto;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 6px;
+  margin: 0 0 2px; padding: 3px 10px;
+  border: 1px solid var(--mpage-frame); border-radius: 6px;
+  background: var(--mpage-paper); color: var(--mpage-ink);
+  font-size: 12px; line-height: 1.45; text-align: center;
+}
+.wird-notice b { font-size: 13px; font-weight: 700; color: #7a6229; }
+[data-theme='dark'] .wird-notice b { color: var(--mpage-band); }
+
 /* Teacher photo */
 .avatar-img { object-fit: cover; border: 1px solid var(--border); background: var(--soft-bg); }
 .avatar-row { display: flex; align-items: center; gap: 10px; }
