@@ -85,12 +85,14 @@ function savedBlock(saved) {
   const start = saved ? Number(saved.start) : NaN;
   if (!Number.isFinite(start) || start < 1 || start > TOTAL_PAGES) return null;
   const due = saved && (isDayKey(saved.due) ? saved.due : (isDayKey(saved.day) ? saved.day : null));
-  return { start: Math.round(start), due };
+  const read = saved && Number.isFinite(Number(saved.read)) ? Math.max(0, Math.round(Number(saved.read))) : 0;
+  const was = saved && isDayKey(saved.was) ? saved.was : null;
+  return { start: Math.round(start), due, read, was };
 }
 
-function persistBlock(start, count, due) {
+function persistBlock(start, count, due, read = 0, was = null) {
   try {
-    localStorage.setItem(CONFIG_KEY, JSON.stringify({ start, count, due }));
+    localStorage.setItem(CONFIG_KEY, JSON.stringify({ start, count, due, read, was }));
   } catch (e) {
     /* ignore */
   }
@@ -103,15 +105,22 @@ function shiftDay(key, days) {
 }
 
 // الورد كما هو الآن: صفحته الأولى، وعدده، وكم يومًا فاته، وهل علّم على ورد اليوم.
-function wirdState(start, count, due) {
+// ما فاته من أورد لا يُترك خلفه ولا يُقفز عنه: يُضاف إلى ورد اليوم. فصفحات ورد اليوم = عدد
+// صفحاته × (ما فاته + 1)، ورقم واحد `pages` يقود الصفحات والعدّ والنص، فلا يقول الشريط شيئًا
+// وتقرأ الصفحة غيره.
+function wirdState(start, count, due, read = 0, was = null) {
   const passed = dayNumber() - dayNumberOfKey(due);
   const behind = Math.max(0, passed);
+  const owed = behind + 1;
   return {
     start,
     count,
     due,
+    read,
+    was,
     behind,
-    owed: behind + 1,
+    owed,
+    pages: count * owed,
     done: passed < 0,
   };
 }
@@ -125,17 +134,17 @@ export function wirdConfig() {
   if (!block.due) {
     // A wird saved by the old build carries no day. It keeps the page he set and his count exactly
     // as they are: the days owed start from today, so nothing of his is moved, skipped or reset.
-    persistBlock(block.start, count, dayKey());
+    persistBlock(block.start, count, dayKey(), 0);
     return wirdState(block.start, count, dayKey());
   }
-  return wirdState(block.start, count, block.due);
+  return wirdState(block.start, count, block.due, block.read, block.was);
 }
 
 // ورد اليوم كاملًا، بترتيب المصحف.
 export function wirdPagesNow() {
-  const { start, count } = wirdConfig();
+  const { start, pages } = wirdConfig();
   const out = [];
-  for (let i = 0; i < count; i += 1) out.push(wrapPage(start + i));
+  for (let i = 0; i < pages; i += 1) out.push(wrapPage(start + i));
   return out;
 }
 
@@ -143,9 +152,17 @@ export function wirdPagesNow() {
 // والتراجع عن العلامة يرجّع الورد الذي قُرئ.
 export function setWirdDone(on) {
   const current = wirdConfig();
+  // One tick per day: a second press is the reader undoing it, not a second wird read.
+  if (on && current.done) return;
   if (!on && !current.done) return;
-  const step = on ? 1 : -1;
-  persistBlock(wrapPage(current.start + step * current.count), current.count, shiftDay(current.due, step));
+  if (on) {
+    // The day it was read for is kept, so undoing puts the wird back where it was.
+    persistBlock(wrapPage(current.start + current.pages), current.count, shiftDay(dayKey(), 1), current.pages, current.due);
+  } else {
+    // Undoing puts back exactly what was read, not one day of it.
+    const read = current.read || current.count;
+    persistBlock(wrapPage(current.start - read), current.count, current.was || dayKey(), 0, null);
+  }
 }
 
 export function isWirdDone() {
@@ -165,7 +182,7 @@ export function setWirdConfig(next) {
   const current = wirdConfig();
   const count = clampCount(next && next.count, current.count);
   const start = clampPage(next && next.start, current.start);
-  persistBlock(start, count, start === current.start ? current.due : dayKey());
+  persistBlock(start, count, start === current.start ? current.due : dayKey(), 0);
 }
 
 // Verses between the start of page p and the start of the next page.
@@ -185,13 +202,19 @@ function pageVerses(p, data) {
 }
 
 export function WirdCard() {
-  const [pages] = useState(wirdPagesNow);
+  const [cfg, setCfg] = useState(wirdConfig);
   const [done, setDone] = useState(isWirdDone);
+  const pages = useMemo(() => {
+    const out = [];
+    for (let i = 0; i < cfg.pages; i += 1) out.push(wrapPage(cfg.start + i));
+    return out;
+  }, [cfg]);
 
   function toggle() {
     const next = !done;
     setDone(next);
     setWirdDone(next);
+    setCfg(wirdConfig());
   }
 
   // Once the student ticks the daily wird the card leaves the home page for the rest of
@@ -204,6 +227,11 @@ export function WirdCard() {
         <strong>ورد اليوم: {pages.length > 1 ? 'صفحة ' + arNum(pages[0]) + ' إلى ' + arNum(pages[pages.length - 1]) : 'صفحة ' + arNum(pages[0])}</strong>
         <Link className="btn small" to="/wird">اقرأ الورد</Link>
       </div>
+      {cfg.behind > 0 && (
+        <p className="wird-behind" style={{ margin: '6px 0 0' }}>
+          بقي عليك ورد {arDays(cfg.owed)}، وورد اليوم {arNum(cfg.pages)} صفحات.
+        </p>
+      )}
       <label className="wird-check" style={{ marginTop: 8 }}>
         <input type="checkbox" checked={done} onChange={toggle} />
         ضع علامة بعد الانتهاء من القراءة
@@ -222,7 +250,7 @@ export default function Wird() {
   const [cfg, setCfg] = useState(wirdConfig);
   const pages = useMemo(() => {
     const out = [];
-    for (let i = 0; i < cfg.count; i += 1) out.push(((cfg.start - 1 + i) % 604) + 1);
+    for (let i = 0; i < cfg.pages; i += 1) out.push(((cfg.start - 1 + i) % 604) + 1);
     return out;
   }, [cfg]);
   const [data, setData] = useState(null);
@@ -288,12 +316,8 @@ export default function Wird() {
     setWirdDone(next);
     const after = wirdConfig();
     setDone(after.done);
-    if (next && !after.done) {
-      setCfg(after);
-      setDraft({ count: String(after.count), start: String(after.start) });
-    } else {
-      setCfg((old) => ({ ...old, due: after.due, behind: after.behind, owed: after.owed, done: after.done }));
-    }
+    setCfg(after);
+    setDraft({ count: String(after.count), start: String(after.start) });
   }
 
   return (
@@ -309,7 +333,9 @@ export default function Wird() {
           </h3>
           <p className={cfg.behind > 0 ? 'wird-behind' : 'muted small-note'}>
             {cfg.behind > 0
-              ? 'بقي عليك ورد ' + arDays(cfg.owed) + '. علّم على الورد بعد قراءته لينتقل وردك إلى الورد الذي بعده.'
+              ? 'بقي عليك ورد ' + arDays(cfg.owed) + '، وورد اليوم ' + arNum(cfg.pages) + ' صفحات: من صفحة '
+                + arNum(pages[0]) + ' إلى ' + arNum(pages[pages.length - 1])
+                + '. علّم على الورد بعد قراءته لينتقل وردك إلى الورد الذي بعده.'
               : (cfg.done
                 ? 'أكملت ورد اليوم، وغدًا يتقدّم وردك إلى الصفحات التالية.'
                 : 'وردك اليومي من المصحف، ولا يتقدّم إلا بعد أن تعلّم عليه بعد القراءة.')}

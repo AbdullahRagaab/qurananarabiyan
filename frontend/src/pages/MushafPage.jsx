@@ -164,7 +164,7 @@ export default function MushafPage({ wird = false }) {
   const wirdPages = useMemo(() => {
     if (!wird || !wirdCfg) return null;
     const out = [];
-    for (let i = 0; i < wirdCfg.count; i += 1) out.push(((wirdCfg.start - 1 + i) % 604) + 1);
+    for (let i = 0; i < wirdCfg.pages; i += 1) out.push(((wirdCfg.start - 1 + i) % 604) + 1);
     return out;
   }, [wird, wirdCfg]);
   const wirdPick = (n) => (wirdPages && wirdPages.includes(n) ? n : wirdPages ? wirdPages[0] : n);
@@ -298,7 +298,7 @@ export default function MushafPage({ wird = false }) {
     setWirdDoneState(after.done);
     setWirdDraft({ count: String(after.count), start: String(after.start) });
     const pages = [];
-    for (let i = 0; i < after.count; i += 1) pages.push(((after.start - 1 + i) % 604) + 1);
+    for (let i = 0; i < after.pages; i += 1) pages.push(((after.start - 1 + i) % 604) + 1);
     if (!pages.includes(pageNo)) navigate(`/wird/page/${pages[0]}`, { replace: true });
   };
 
@@ -662,6 +662,14 @@ export default function MushafPage({ wird = false }) {
 
   return (
     <Shell>
+      {/* A missed wird is said on the page itself, before he reads: no tap, no bar. */}
+      {wird && wirdCfg && wirdCfg.behind > 0 && wirdPages && (
+        <div className="wird-notice" role="status">
+          <b>بقي عليك ورد {arDays(wirdCfg.owed)}</b>
+          <span aria-hidden="true">·</span>
+          <span>ورد اليوم {arNum(wirdCfg.pages)} صفحات: من صفحة {arNum(wirdPages[0])} إلى {arNum(wirdPages[wirdPages.length - 1])}</span>
+        </div>
+      )}
       <div
         className="mpage-stage"
         onClick={() => setTools((v) => !v)}
@@ -713,7 +721,9 @@ export default function MushafPage({ wird = false }) {
             <span className="wird-bar-rule" aria-hidden="true" />
           </div>
           {wirdCfg && wirdCfg.behind > 0 && (
-            <div className="wird-bar-behind">بقي عليك ورد {arDays(wirdCfg.owed)}</div>
+            <div className="wird-bar-behind">
+              بقي عليك ورد {arDays(wirdCfg.owed)} · ورد اليوم {arNum(wirdCfg.pages)} صفحات
+            </div>
           )}
           <div className="wird-bar-row">
             <button
@@ -725,14 +735,8 @@ export default function MushafPage({ wird = false }) {
                 setWirdDone(next);
                 const after = wirdConfig();
                 setWirdDoneState(after.done);
-                if (next && !after.done) {
-                  setWirdCfgState(after);
-                  setWirdDraft({ count: String(after.count), start: String(after.start) });
-                } else {
-                  setWirdCfgState((old) => (old
-                    ? { ...old, due: after.due, behind: after.behind, owed: after.owed, done: after.done }
-                    : old));
-                }
+                setWirdCfgState(after);
+                setWirdDraft({ count: String(after.count), start: String(after.start) });
               }}
             >
               {wirdDone ? '✓ تم الورد' : 'تم الورد'}
