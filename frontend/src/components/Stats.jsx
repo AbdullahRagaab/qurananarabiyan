@@ -9,7 +9,7 @@ import '../stats.css';
 const PLATFORM_AR = { android: 'أندرويد', ios: 'آيفون', desktop: 'كمبيوتر', other: 'أخرى' };
 
 // The periods the chart, the funnel and the period figures are read over. The totals at the
-// top never move with this choice. «منذ الانطلاق» reads from the first day the site was live
+// top never move with this choice. «منذ الانطلاق» reads from the launch day the server names
 // until now, with no fixed length.
 const PERIODS = [
   { key: '1', days: 1, label: 'اليوم', phrase: 'خلال اليوم' },
@@ -215,7 +215,10 @@ export default function Stats() {
   const { totals, periods, days, platforms, lastInstallAt, launch, countingStart } = data;
   const chosen = PERIODS.find((p) => p.key === periodKey) || PERIODS[PERIODS.length - 1];
   const window = periods[periodKey] || {};
-  const shown = chosen.days ? days.slice(-chosen.days) : days.filter((d) => !countingStart || d.date >= countingStart);
+  // «منذ الانطلاق» draws the chart from the launch day the figures are counted from, so the
+  // line under the filter, the columns and the numbers all say the same thing.
+  const shownFrom = chosen.days ? null : (launch || countingStart);
+  const shown = chosen.days ? days.slice(-chosen.days) : days.filter((d) => !shownFrom || d.date >= shownFrom);
   const empty = !totals.visits && !totals.installs;
   const deviceRows = platforms.filter((p) => p.installs > 0);
   const deviceTop = Math.max(1, ...platforms.map((p) => p.installs));
