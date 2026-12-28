@@ -14,10 +14,11 @@ export function myTeacherId() {
   return String(u._id || u.id || '');
 }
 
-export const studentTeacherId = (st) => String((st && st.teacher && (st.teacher._id || st.teacher)) || '');
-
 // The roster and its marks for the classes on screen, shared by the admin's «الحصص» tab and
 // the teacher's «حصصي»: one request draws every roster, and a mark belongs to one class.
+// For a teacher the server answers with his own students only (his class rosters and the ones
+// who picked him), so the roster is not filtered again here: that hid every student who never
+// picked him and left him a class he could not take attendance for.
 export default function useAttendance(sessions) {
   const [students, setStudents] = useState([]);
   const [marks, setMarks] = useState({});
@@ -25,9 +26,8 @@ export default function useAttendance(sessions) {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    const mine = myTeacherId();
     api('/api/users?role=student')
-      .then((d) => setStudents((d.users || []).filter((u) => isRosteredStudent(u) && (!mine || studentTeacherId(u) === mine))))
+      .then((d) => setStudents((d.users || []).filter(isRosteredStudent)))
       .catch(() => {});
   }, []);
 

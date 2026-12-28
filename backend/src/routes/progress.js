@@ -22,6 +22,11 @@ router.post('/', requireRole('teacher', 'admin'), async (req, res) => {
     }
     const student = await User.findOne({ _id: studentId, role: 'student' });
     if (!student) return res.status(404).json({ message: 'الطالب غير موجود' });
+    // Every entry a teacher writes is about a student he teaches: the same rule for a class
+    // report as for an attendance mark, so a report can never land on somebody else's student.
+    if (req.user.role === 'teacher' && !(await teacherOwnsStudent(studentId, req.user))) {
+      return res.status(403).json({ message: 'هذا الطالب ليس من طلابك' });
+    }
     const pagesNum = pages === '' || pages == null ? null : Number(pages);
     if (pagesNum != null && (!Number.isFinite(pagesNum) || pagesNum < 0 || pagesNum > 604)) {
       return res.status(400).json({ message: 'عدد الصفحات غير صحيح' });
@@ -37,9 +42,6 @@ router.post('/', requireRole('teacher', 'admin'), async (req, res) => {
       const session = sessionId || null;
       // A teacher marks his own class only; the admin marks any class.
       if (req.user.role === 'teacher') {
-        if (!(await teacherOwnsStudent(studentId, req.user))) {
-          return res.status(403).json({ message: 'هذا الطالب ليس من طلابك' });
-        }
         if (session) {
           const owned = await Session.findOne({ _id: session, teacher: req.user._id }).select('_id');
           if (!owned) return res.status(403).json({ message: 'هذه الحصة ليست من حصصك' });

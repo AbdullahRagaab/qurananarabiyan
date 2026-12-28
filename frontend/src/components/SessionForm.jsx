@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { DateFields, TimeFields } from './DateTimeFields';
 import { fmtDate, arDigits } from '../helpers';
-import { myTeacherId, studentTeacherId } from './useAttendance';
+import { isRosteredStudent, myTeacherId } from './useAttendance';
 
 const WEEKDAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
@@ -49,8 +49,11 @@ export default function SessionForm({ isAdmin, onCreated }) {
 
   useEffect(() => {
     const mine = myTeacherId();
+    // A teacher's list is already his own students: the server answers /api/users with the
+    // students on his class rosters and the ones who picked him. Filtering it again by the
+    // teacher on the account dropped the roster students and left him an empty picker.
     api('/api/users?role=student')
-      .then((d) => setStudents((d.users || []).filter((u) => u.active && (!mine || studentTeacherId(u) === mine))))
+      .then((d) => setStudents((d.users || []).filter((u) => (mine ? isRosteredStudent(u) : u.active))))
       .catch(() => {});
     if (isAdmin) api('/api/users?role=teacher').then((d) => setTeachers((d.users || []).filter((t) => t.active))).catch(() => {});
   }, [isAdmin]);
