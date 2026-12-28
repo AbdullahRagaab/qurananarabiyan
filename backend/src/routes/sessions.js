@@ -2,7 +2,7 @@ import { Router } from 'express';
 import Session from '../models/Session.js';
 import Progress from '../models/Progress.js';
 import { authRequired, requireRole } from '../middleware/auth.js';
-import { isPaidStudent } from '../services/access.js';
+import { isPaidStudent, teacherStudentIds } from '../services/access.js';
 import { effectiveStatus, withinJoinWindow } from '../services/attendance.js';
 
 const router = Router();
@@ -95,6 +95,14 @@ router.post('/', requireRole('admin', 'teacher'), async (req, res) => {
       return res.status(400).json({ message: 'رابط الحصة يجب أن يبدأ بـ https://' });
     }
     const teacherId = req.user.role === 'teacher' ? req.user._id : (req.body.teacherId || req.user._id);
+    // A teacher builds his classes from his own students only: the same list his picker shows
+    // him, checked again here so a name he does not teach can never reach a roster.
+    if (req.user.role === 'teacher') {
+      const mine = await teacherStudentIds(req.user);
+      if (studentIds.some((id) => !mine.has(String(id)))) {
+        return res.status(403).json({ message: 'يمكنك اختيار طلابك فقط' });
+      }
+    }
     // A repeating class: the same class on the chosen weekdays for a number of weeks, saved as
     // separate classes so each one keeps its own roster, its own attendance and its own link.
     const repeat = req.body.repeat;
@@ -182,6 +190,12 @@ router.patch('/:id', requireRole('admin', 'teacher'), async (req, res) => {
       // Same rule as creating one: a class cannot be left with nobody on it.
       if (!req.body.studentIds.length) {
         return res.status(400).json({ message: 'اختر طالبًا واحدًا على الأقل. الحصة لا تبقى بلا طلاب.' });
+      }
+      if (req.user.role === 'teacher') {
+        const mine = await teacherStudentIds(req.user);
+        if (req.body.studentIds.some((id) => !mine.has(String(id)))) {
+          return res.status(403).json({ message: 'يمكنك اختيار طلابك فقط' });
+        }
       }
       session.students = req.body.studentIds;
     }

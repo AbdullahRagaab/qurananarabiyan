@@ -197,6 +197,9 @@ router.get('/', requireRole('admin', 'teacher'), async (req, res) => {
   }
   if (req.query.status) filter.status = req.query.status;
   if (/^\d{4}-\d{2}$/.test(String(req.query.month || ''))) filter.month = String(req.query.month);
+  // One student's rows, for the teacher's file on him. The scoping above still applies, so a
+  // teacher can only narrow his own list and never reach another teacher's student.
+  if (req.query.studentId) filter.student = String(req.query.studentId);
   const q = String(req.query.q || '').trim();
   if (q) {
     const rx = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');

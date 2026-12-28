@@ -13,6 +13,7 @@ import NotifyCard from '../components/NotifyCard';
 import Account from '../components/Account';
 import TeacherSubscriptions from '../components/TeacherSubscriptions';
 import Memorization, { useSurahs } from '../components/Memorization';
+import StudentFile from '../components/StudentFile';
 import { progressTypeAr, todayLocal } from '../helpers';
 
 function MySessions() {
@@ -121,6 +122,7 @@ function Students() {
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
   const [memoVersion, setMemoVersion] = useState(0);
+  const [fileFor, setFileFor] = useState(null);
 
   useEffect(() => {
     api('/api/users?role=student').then((d) => setStudents(d.users)).catch((e) => setError(e.message));
@@ -181,9 +183,10 @@ function Students() {
               <strong>{s.name}</strong>
               <span className="muted" dir="ltr">{s.phone || s.email}</span>
             </div>
-            <div className="row-side">
-              <button className="btn small primary" onClick={() => { setTarget(s); setMemoFor(null); setMsg(''); setError(''); }}>تقرير الحصة</button>
-              <button className="btn small" onClick={() => { setMemoFor(s); setTarget(null); setMsg(''); }}>الحفظ والمراجعة</button>
+            <div className="row-side wrap">
+              <button className="btn small primary" onClick={() => { setTarget(s); setMemoFor(null); setFileFor(null); setMsg(''); setError(''); }}>تقرير الحصة</button>
+              <button className="btn small" onClick={() => { setMemoFor(s); setTarget(null); setFileFor(null); setMsg(''); }}>الحفظ والمراجعة</button>
+              <button className="btn small" onClick={() => { setFileFor(s); setTarget(null); setMemoFor(null); setMsg(''); setError(''); }}>ملف الطالب</button>
             </div>
           </div>
         ))}
@@ -194,6 +197,12 @@ function Students() {
         )}
         {students.length > 0 && !shown.length && <p className="muted">لا توجد نتائج مطابقة.</p>}
       </div>
+
+      {fileFor && (
+        <div style={{ marginTop: 10 }}>
+          <StudentFile student={fileFor} onClose={() => setFileFor(null)} />
+        </div>
+      )}
 
       {target && (
         <form className="card form-card" onSubmit={submit}>

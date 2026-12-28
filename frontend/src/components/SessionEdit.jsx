@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, getCachedUser } from '../api';
 import { DateFields, TimeFields } from './DateTimeFields';
-import { myTeacherId, studentTeacherId } from './useAttendance';
+import { isRosteredStudent, myTeacherId } from './useAttendance';
 
 // Fix a class after it was created: its wording, its time, its Meet link, and who it is for.
 export default function SessionEdit({ session, isAdmin, onClose, onSaved }) {
@@ -25,8 +25,10 @@ export default function SessionEdit({ session, isAdmin, onClose, onSaved }) {
 
   useEffect(() => {
     const mine = myTeacherId();
+    // The server already narrowed this list to the teacher's own students, so the form shows
+    // exactly who he teaches instead of re-filtering by the teacher on the account.
     api('/api/users?role=student')
-      .then((d) => setStudents((d.users || []).filter((u) => u.active && (!mine || studentTeacherId(u) === mine))))
+      .then((d) => setStudents((d.users || []).filter((u) => (mine ? isRosteredStudent(u) : u.active))))
       .catch(() => {});
     if (isAdmin) api('/api/users?role=teacher').then((d) => setTeachers((d.users || []).filter((t) => t.active))).catch(() => {});
   }, [isAdmin]);
